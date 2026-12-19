@@ -4,6 +4,8 @@ import {
   cancellationTerms,
   checkBookingWindow,
   describePolicy,
+  duePaymentReminder,
+  refundAmountMinor,
   mergePolicies,
   paymentDeadline,
   paymentReminderTimes,
@@ -76,5 +78,24 @@ describe('changes', () => {
 describe('describePolicy', () => {
   it('produces Arabic lines', () => {
     expect(describePolicy(DEFAULT_POLICY, 'ar')[0]).toContain('ساعتين');
+  });
+});
+
+describe('payment reminders and refunds', () => {
+  const deadline = new Date(now.getTime() + 120 * 60_000);
+  it('sends each reminder once, only the latest due', () => {
+    expect(duePaymentReminder(DEFAULT_POLICY, now, deadline, [], new Date(now.getTime() + 10 * 60_000))).toBeNull();
+    expect(duePaymentReminder(DEFAULT_POLICY, now, deadline, [], new Date(now.getTime() + 31 * 60_000))).toBe(30);
+    expect(duePaymentReminder(DEFAULT_POLICY, now, deadline, [30], new Date(now.getTime() + 40 * 60_000))).toBeNull();
+    // job was down: 95 minutes in, 30 and 90 are both due — only 90 goes out
+    expect(duePaymentReminder(DEFAULT_POLICY, now, deadline, [], new Date(now.getTime() + 95 * 60_000))).toBe(90);
+  });
+  it('stops at the deadline', () => {
+    expect(duePaymentReminder(DEFAULT_POLICY, now, deadline, [], new Date(deadline.getTime() + 1))).toBeNull();
+  });
+  it('refunds the on-time or late share', () => {
+    expect(refundAmountMinor(DEFAULT_POLICY, 25000, true)).toBe(25000);
+    expect(refundAmountMinor(DEFAULT_POLICY, 25000, false)).toBe(0);
+    expect(refundAmountMinor({ ...DEFAULT_POLICY, refundOnTimePercent: 50 }, 25000, true)).toBe(12500);
   });
 });

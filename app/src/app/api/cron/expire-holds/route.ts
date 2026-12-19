@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { env } from '@/lib/env';
 import { getDataProvider } from '@/lib/data';
+import { notifyBookingExpired, notifyPaymentReminder } from '@/lib/notify';
+import { isMessagingEnabled } from '@/lib/messaging';
+import { duePaymentReminder, policyForHold } from '@/lib/booking/policy';
 
 export const dynamic = 'force-dynamic';
 
@@ -38,14 +41,13 @@ export async function POST(req: NextRequest) {
       holdExpiresAt: { lt: now },
       activeSlotKey: { not: null },
     },
-    select: { id: true, openemrAppointmentId: true },
+    select: { id: true, status: true, patientIdentityId: true, openemrAppointmentId: true },
     take: 500,
   });
 
-  if (stale.length === 0) return NextResponse.json({ ok: true, expired: 0 });
-
   const dp = getDataProvider();
   let expired = 0;
+  const reminded = await sendPaymentReminders(now);
 
   for (const hold of stale) {
     try {
@@ -59,6 +61,13 @@ export async function POST(req: NextRequest) {
         }),
       ]);
       expired += 1;
+
+      if (hold.status === 'pending_payment') {
+        // The patient was asked to pay and didn't: close the open payment, record why, tell them.
+        await prisma.payment.updateMany({ where: { bookingHoldId: hold.id, status: 'pending' }, data: { status: 'failed' } });
+        await prisma.bookingChange.create({ data: { bookingId: hold.id, type: 'EXPIRED', changedById: 'system:cron', newData: { reason: 'payment_deadline_passed' } } });
+        if (hold.patientIdentityId) void notifyBookingExpired(hold.id);
+      }
 
       // A hold that got as far as writing to OpenEMR leaves an appointment
       // behind; cancel it so the EMR calendar matches what we just released.
@@ -80,5 +89,42 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  return NextResponse.json({ ok: true, expired });
+  return NextResponse.json({ ok: true, expired, paymentReminders: reminded });
 }
+
+/**
+ * Remind patients with an unpaid booking, per policy (default: 30 and 90
+ * minutes after booking). Only the latest due reminder goes out, each once —
+ * a PAYMENT_REMINDER_SENT entry (with the offset) is the dedupe key.
+ */
+async function sendPaymentReminders(now: Date): Promise<number> {
+  if (!isMessagingEnabled()) return 0;
+  const waiting = await prisma.bookingHold.findMany({
+    where: { status: 'pending_payment', holdExpiresAt: { gt: now }, patientIdentityId: { not: null } },
+    include: { changes: { where: { type: { in: ['PAYMENT_STARTED', 'PAYMENT_REMINDER_SENT'] } }, orderBy: { changedAt: 'asc' } } },
+    take: 200,
+  });
+
+  let sent = 0;
+  for (const hold of waiting) {
+    // Cash bookings are already confirmed; only online-payment waits get reminders.
+    const started = hold.changes.find((c) => c.type === 'PAYMENT_STARTED' && (c.newData as { method?: string } | null)?.method === 'card');
+    if (!started) continue;
+    const policy = await policyForHold(hold);
+    if (policy.paymentReminderMinutes.length === 0) continue;
+    const alreadySent = hold.changes
+      .filter((c) => c.type === 'PAYMENT_REMINDER_SENT')
+      .map((c) => Number((c.newData as { offsetMinutes?: number } | null)?.offsetMinutes))
+      .filter(Number.isFinite);
+    const offset = duePaymentReminder(policy, started.changedAt, hold.holdExpiresAt, alreadySent, now);
+    if (offset === null) continue;
+    // Claim first so a parallel run can't send the same reminder.
+    await prisma.bookingChange.create({
+      data: { bookingId: hold.id, type: 'PAYMENT_REMINDER_SENT', changedById: 'system:cron', newData: { offsetMinutes: offset } },
+    });
+    void notifyPaymentReminder(hold.id, hold.holdExpiresAt);
+    sent += 1;
+  }
+  return sent;
+}
+

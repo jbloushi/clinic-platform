@@ -50,6 +50,11 @@ export function ReviewActions({
         );
         return;
       }
+      if (data.redirectUrl) {
+        // Online payment: hand over to the (simulated) KNET checkout.
+        window.location.href = data.redirectUrl;
+        return;
+      }
       router.push(`/book/confirmed?id=${holdId}`);
       router.refresh();
     } finally {
@@ -100,7 +105,7 @@ export function ReviewActions({
       <p className="mt-4 flex gap-2 rounded-control bg-muted p-3 text-[11.5px] leading-relaxed text-muted-foreground">
         <Lock className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
         {paymentMethod === 'card'
-          ? 'Your appointment is confirmed once payment succeeds.'
+          ? 'You will be taken to a secure checkout. Your appointment is confirmed once payment succeeds.'
           : 'Your slot is reserved now and payment is taken at reception when you arrive.'}
       </p>
 

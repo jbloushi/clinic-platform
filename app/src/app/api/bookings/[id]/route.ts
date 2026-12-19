@@ -7,6 +7,8 @@ import { getDataProvider } from '@/lib/data';
 import { getBookableService } from '@/lib/data/service-catalog';
 import { ensureEmrPatientId, slotKey } from '@/lib/data/patient-link';
 import { cancellationTerms, countReschedules, policyForHold, rescheduleTerms } from '@/lib/booking/policy';
+import { refundForCancellation } from '@/lib/payments/checkout';
+import { notifyBookingCancelled } from '@/lib/notify';
 
 const bodySchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('cancel') }),
@@ -94,11 +96,20 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     await prisma.payment
       .updateMany({ where: { bookingHoldId: booking.id, status: 'pending' }, data: { status: 'failed' } })
       .catch(() => {});
+    // Refund per policy: in time → the on-time share; staff cancelling inside
+    // the cutoff (patients can't) → the late share.
+    const onTime = cancellationTerms(await policyForHold(booking), booking.startAt).allowed;
+    const refundedMinor = booking.status === 'confirmed' ? await refundForCancellation(booking, onTime) : 0;
+    await prisma.bookingChange.create({
+      data: { bookingId: booking.id, type: 'CANCELLED', changedById: actor, newData: { refundedMinor, onTime } },
+    });
     await audit(actor, 'booking.cancelled', booking.id, {
       openemrAppointmentId: booking.openemrAppointmentId,
+      refundedMinor,
     });
+    if (booking.status === 'confirmed') void notifyBookingCancelled(booking.id, refundedMinor);
 
-    return NextResponse.json({ ok: true, status: 'cancelled' });
+    return NextResponse.json({ ok: true, status: 'cancelled', refundedMinor });
   }
 
   // ---- reschedule ----

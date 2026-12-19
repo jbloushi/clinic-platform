@@ -742,7 +742,14 @@ model Payment {
   method         String   // card_mock | cash | wallet | transfer
   status         String   // pending | succeeded | failed | refunded
   externalRef    String?
+  /// Set when the payment settles.
+  paidAt         DateTime?
+  /// Amount returned to the patient (full or partial). status becomes `refunded` once > 0.
+  refundedMinor  Int      @default(0)
+  refundedAt     DateTime?
   createdAt      DateTime @default(now())
+
+  @@index([bookingHoldId])
 }
 
 /// Audit log — every meaningful action.

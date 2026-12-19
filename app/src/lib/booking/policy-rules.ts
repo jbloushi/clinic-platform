@@ -201,3 +201,30 @@ export function describePolicy(p: PolicyRules, lang: 'en' | 'ar' = 'en'): string
   lines.push(p.refundLatePercent > 0 ? `Late cancellations and no-shows are refunded ${p.refundLatePercent}%.` : 'Late cancellations and no-shows are not refunded.');
   return lines;
 }
+
+/**
+ * Which unpaid-booking reminder (if any) to send now. Reminders are minutes
+ * after the booking was made; only the latest one already due is sent, so a
+ * job that was down doesn't fire a burst of catch-up messages. Nothing is sent
+ * once the deadline has passed or for an offset already sent.
+ */
+export function duePaymentReminder(
+  p: PolicyRules,
+  bookedAt: Date,
+  deadline: Date,
+  alreadySent: number[],
+  now = new Date(),
+): number | null {
+  if (now >= deadline) return null;
+  const due = paymentReminderTimes(p, bookedAt, deadline)
+    .filter((r) => r.at <= now)
+    .map((r) => r.offsetMinutes);
+  const latest = due.length ? Math.max(...due) : null;
+  return latest !== null && !alreadySent.includes(latest) ? latest : null;
+}
+
+/** Refund for a booking being cancelled: the on-time or late share of what was paid. */
+export function refundAmountMinor(p: PolicyRules, paidMinor: number, onTime: boolean): number {
+  const percent = onTime ? p.refundOnTimePercent : p.refundLatePercent;
+  return Math.round((paidMinor * Math.min(100, Math.max(0, percent))) / 100);
+}
