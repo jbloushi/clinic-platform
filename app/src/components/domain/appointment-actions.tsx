@@ -1,4 +1,5 @@
 'use client';
+import { policyErrorMessage } from '@/lib/booking/policy-messages';
 
 import { useState } from 'react';
 import Link from 'next/link';
@@ -40,9 +41,10 @@ export function AppointmentActions({
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         setError(
-          data.error === 'already_started'
-            ? 'This visit has already started — please call the clinic.'
-            : 'We could not cancel this visit. Please try again or contact the clinic.',
+          policyErrorMessage(data) ??
+            (data.error === 'already_started'
+              ? 'This visit has already started — please call the clinic.'
+              : 'We could not cancel this visit. Please try again or contact the clinic.'),
         );
         return;
       }

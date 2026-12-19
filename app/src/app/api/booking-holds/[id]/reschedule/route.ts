@@ -64,7 +64,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
           ? 400
           : result.reason === 'offering_invalid'
             ? 400
-            : 409;
+            : result.reason === 'policy_violation'
+              ? 422
+              : 409;
     return NextResponse.json(
       { error: result.reason, details: 'details' in result ? result.details : undefined },
       { status },

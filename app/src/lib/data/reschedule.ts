@@ -7,6 +7,7 @@ import {
   type CreateHoldResult,
 } from './booking-hold-engine';
 import { finalizeBooking } from './finalization';
+import { countReschedules, policyForHold, rescheduleTerms } from '@/lib/booking/policy';
 
 /**
  * Branch/doctor/service-changing reschedule for holds created by the new
@@ -59,7 +60,8 @@ export type RescheduleResult =
   | { ok: false; reason: 'start_in_past' }
   | { ok: false; reason: 'no_op' }
   | { ok: false; reason: 'no_availability' }
-  | { ok: false; reason: 'offering_invalid'; details: string[] };
+  | { ok: false; reason: 'offering_invalid'; details: string[] }
+  | { ok: false; reason: 'policy_violation'; details: string[] };
 
 const RESCHEDULABLE = new Set(['held', 'pending_payment', 'confirmed']);
 
@@ -70,6 +72,18 @@ export async function rescheduleBookingHold(input: RescheduleInput): Promise<Res
     return { ok: false, reason: 'hold_not_active', status: current.status };
   }
   if (input.startAt < new Date()) return { ok: false, reason: 'start_in_past' };
+
+  // Booking policy binds patients; staff may move a visit at any time (audited
+  // through BookingChange.changedById).
+  const byPatient = input.actor.startsWith('patient:');
+  if (byPatient) {
+    const terms = rescheduleTerms(await policyForHold(current), current.startAt, await countReschedules(current));
+    if (!terms.allowed) {
+      const detail =
+        terms.reason === 'past_cutoff' ? `past_cutoff:${terms.cutoffHours}` : terms.reason === 'too_many_reschedules' ? `too_many_reschedules:${terms.maxReschedules}` : terms.reason;
+      return { ok: false, reason: 'policy_violation', details: [detail] };
+    }
+  }
 
   const targetBranchId = input.branchId ?? current.branchId;
   const targetServiceId = input.serviceId ?? current.serviceId;
@@ -102,6 +116,7 @@ export async function rescheduleBookingHold(input: RescheduleInput): Promise<Res
     reason: input.reason ?? current.reason ?? undefined,
     bookingEntryPath: current.bookingEntryPath ?? 'SERVICE_PATH',
     rescheduledFromBookingId: current.id,
+    skipPolicy: !byPatient,
   };
 
   let result: CreateHoldResult;

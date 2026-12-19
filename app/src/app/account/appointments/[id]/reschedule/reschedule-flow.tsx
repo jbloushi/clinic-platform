@@ -1,4 +1,5 @@
 'use client';
+import { policyErrorMessage } from '@/lib/booking/policy-messages';
 import { CLINIC_TIME_ZONE, clinicDayKey, dayKeyToDate } from '@/lib/clinic-time';
 
 import { useMemo, useState } from 'react';
@@ -74,9 +75,10 @@ export function RescheduleFlow({
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(
-          data.error === 'slot_conflict'
-            ? 'That time was just taken. Your original appointment is unchanged — please pick another.'
-            : 'We could not move this appointment. Your original time is unchanged.',
+          policyErrorMessage(data) ??
+            (data.error === 'slot_conflict'
+              ? 'That time was just taken. Your original appointment is unchanged — please pick another.'
+              : 'We could not move this appointment. Your original time is unchanged.'),
         );
         setSelected(null);
         router.refresh();

@@ -5,6 +5,7 @@ import { CheckoutSummary } from '@/components/domain/checkout-summary';
 import { getSession } from '@/lib/auth/session';
 import { prisma } from '@/lib/db';
 import { ReviewActions } from './review-actions';
+import { describePolicy, policyForHold } from '@/lib/booking/policy';
 
 export const dynamic = 'force-dynamic';
 
@@ -38,6 +39,7 @@ export default async function BookV2ReviewPage({
   const revealDoctor = settings?.showDoctorNameBeforePayment ?? true;
   const showDoctor = revealDoctor || hold.assignmentMode !== 'AUTO';
   const feeMinor = hold.servicePriceSnapshot ?? 0;
+  const policy = await policyForHold(hold);
 
   return (
     <BookShell backHref={`/book/v2/details?holdId=${hold.id}`} backLabel="Back" title="Review & pay">
@@ -53,7 +55,13 @@ export default async function BookV2ReviewPage({
         totalMinor={feeMinor}
         className="mb-5"
       />
-      <ReviewActions holdId={hold.id} feeMinor={feeMinor} retry={hold.status === 'finalization_failed'} />
+      <ReviewActions
+        holdId={hold.id}
+        feeMinor={feeMinor}
+        retry={hold.status === 'finalization_failed'}
+        allowPayLater={policy.allowPayAtClinic || !policy.paymentRequired}
+        policyLines={describePolicy(policy)}
+      />
     </BookShell>
   );
 }

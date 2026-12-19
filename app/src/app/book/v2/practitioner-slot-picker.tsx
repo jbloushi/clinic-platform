@@ -1,4 +1,5 @@
 'use client';
+import { policyErrorMessage } from '@/lib/booking/policy-messages';
 import { addDays, clinicDayKey, clinicTodayKey, dayKeyToDate, formatClinicTime, formatInClinic } from '@/lib/clinic-time';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -135,9 +136,10 @@ export function PractitionerSlotPicker({
       const data = await res.json();
       if (!res.ok) {
         setReserveError(
-          data.error === 'no_availability'
+          policyErrorMessage(data) ??
+          (data.error === 'no_availability'
             ? 'This time was just taken. Pick another time below.'
-            : 'We could not reserve this slot. Please try again.',
+            : 'We could not reserve this slot. Please try again.'),
         );
         setRefreshKey((k) => k + 1);
         return;

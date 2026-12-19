@@ -1,4 +1,5 @@
 'use client';
+import { policyErrorMessage } from '@/lib/booking/policy-messages';
 import { addDays, clinicDayKey, clinicTodayKey, dayKeyToDate, formatClinicTime, formatInClinic } from '@/lib/clinic-time';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -198,11 +199,12 @@ export function ChangeFlow({
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setSubmitError(
-          data.error === 'no_availability'
-            ? 'That time was just taken. Your original appointment is unchanged — pick another.'
-            : data.error === 'no_op'
-              ? 'That matches your current appointment already.'
-              : 'We could not move this appointment. Your original one is unchanged.',
+          policyErrorMessage(data) ??
+            (data.error === 'no_availability'
+              ? 'That time was just taken. Your original appointment is unchanged — pick another.'
+              : data.error === 'no_op'
+                ? 'That matches your current appointment already.'
+                : 'We could not move this appointment. Your original one is unchanged.'),
         );
         return;
       }

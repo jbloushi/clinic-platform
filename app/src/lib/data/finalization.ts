@@ -4,6 +4,7 @@ import { getDataProvider } from '@/lib/data';
 import { ensureEmrPatientId } from './patient-link';
 import { notifyBookingConfirmed } from '@/lib/notify';
 import { formatClinicWhen } from '@/lib/clinic-time';
+import { policyForHold } from '@/lib/booking/policy';
 
 /**
  * The step that turns a paid (or pay-later) hold into a real OpenEMR
@@ -44,10 +45,15 @@ export async function finalizeBooking(holdId: string): Promise<FinalizeResult> {
     where: { bookingHoldId: holdId },
     orderBy: { createdAt: 'desc' },
   });
+  // Pay-at-clinic only counts when the booking policy offers it (or doesn't
+  // require payment at all); the finalize route refuses it otherwise, this is
+  // the backstop for any other caller.
+  const policy = await policyForHold(hold);
+  const payLaterAllowed = policy.allowPayAtClinic || !policy.paymentRequired;
   const paymentSatisfied =
     (hold.servicePriceSnapshot ?? 0) === 0 ||
     payment?.status === 'succeeded' ||
-    payment?.method === 'cash';
+    (payment?.method === 'cash' && payLaterAllowed);
   if (!paymentSatisfied) return { ok: false, reason: 'payment_pending' };
 
   await prisma.bookingChange.create({

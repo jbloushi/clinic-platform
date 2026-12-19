@@ -46,8 +46,12 @@ export interface DataProvider {
      * Restricts availability to rules scoped to this branch (plus any rule with
      * no branch, which means "all branches"). Optional so the ~8 existing call
      * sites keep working unchanged.
+     *
+     * When given, slots outside the patient booking window for this branch
+     * (and service, if known) come back `available: false` — see
+     * lib/booking/policy.ts. Pass `ignorePolicy` for staff-only views.
      */
-    opts?: { branchId?: string },
+    opts?: { branchId?: string; serviceId?: string; ignorePolicy?: boolean },
   ): Promise<Slot[]>;
   getAppointments(q?: AppointmentQuery): Promise<Appointment[]>;
   getAppointmentById(id: string): Promise<Appointment | null>;

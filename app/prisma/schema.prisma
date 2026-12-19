@@ -69,6 +69,14 @@ enum BookingChangeType {
   CANCELLED
   REFUNDED
   RESTORED
+  /// Appointment reminder delivered (dedupe key for the reminder cron).
+  REMINDER_SENT
+  /// Unpaid-booking reminder delivered; newData.offsetMinutes is the dedupe key.
+  PAYMENT_REMINDER_SENT
+  /// A payment link was sent to the patient (WhatsApp bot / reception).
+  PAYMENT_LINK_SENT
+  /// Released by the system — unpaid past its deadline, or an abandoned hold.
+  EXPIRED
 }
 
 /// Staff (reception/doctor/admin/finance). Maps to OpenEMR practitioner UUID for doctors.
@@ -450,6 +458,64 @@ model ServiceOpenemrMapping {
 
   @@unique([serviceId, entityType])
   @@index([entityType, externalId])
+}
+
+/// Which level a booking policy row applies to. Resolution is per field, most
+/// specific first: SERVICE → DEPARTMENT → BRANCH → CLINIC.
+enum BookingPolicyScope {
+  CLINIC
+  BRANCH
+  DEPARTMENT
+  SERVICE
+}
+
+/// Patient-facing booking rules (lead time, payment, cancellation, reminders).
+///
+/// Exactly one CLINIC row holds a value for every field; it is the default.
+/// BRANCH / DEPARTMENT / SERVICE rows are overrides: a NULL field means
+/// "inherit", so an override only states what is different. See
+/// lib/booking/policy.ts for resolution and enforcement.
+model BookingPolicy {
+  id      String             @id @default(cuid())
+  scope   BookingPolicyScope
+  /// Branch / Department / Service id; NULL for the CLINIC row.
+  scopeId String?
+  active  Boolean            @default(true)
+  /// Free-text reason for the override, shown to staff only.
+  note    String?            @db.Text
+
+  /// Earliest a visit can be booked, in minutes from now.
+  minLeadMinutes                    Int?
+  /// Furthest ahead a visit can be booked, in days.
+  maxAdvanceDays                    Int?
+  /// Whether payment is needed before the booking is confirmed.
+  paymentRequired                   Boolean?
+  /// Whether "pay at the clinic" is offered at all.
+  allowPayAtClinic                  Boolean?
+  /// Minutes after booking within which payment must arrive.
+  paymentDeadlineMinutes            Int?
+  /// …but never later than this many minutes before the visit.
+  paymentDeadlineBeforeVisitMinutes Int?
+  /// Minutes after booking at which unpaid reminders go out, e.g. [30, 90].
+  paymentReminderMinutes            Json?
+  /// Free cancellation until this many hours before the visit.
+  cancelCutoffHours                 Int?
+  /// Rescheduling allowed until this many hours before the visit.
+  rescheduleCutoffHours             Int?
+  /// How many times one booking may be moved.
+  maxReschedules                    Int?
+  /// Refund (percent of the amount paid) for a cancellation before the cutoff.
+  refundOnTimePercent               Int?
+  /// Refund for a late cancellation or no-show.
+  refundLatePercent                 Int?
+  /// Hours before the visit to send the appointment reminder; 0 = none.
+  appointmentReminderHours          Int?
+
+  updatedBy String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([scope, scopeId])
 }
 
 /// Staff-managed ranking and hold policy. A single row; kept in the database

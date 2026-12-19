@@ -5,6 +5,7 @@ import { getPaymentProvider } from '@/lib/payments';
 import { resolveChargeAmountMinor } from '@/lib/payments/amount';
 import { finalizeRequestSchema as bodySchema } from '@/lib/payments/finalize-request';
 import { finalizeBooking } from '@/lib/data/finalization';
+import { policyForHold } from '@/lib/booking/policy';
 
 /**
  * Pays for and finalizes a hold. Amount is always read from
@@ -33,6 +34,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   }
   if (hold.holdExpiresAt < new Date() && hold.status !== 'finalization_failed') {
     return NextResponse.json({ error: 'hold_expired' }, { status: 409 });
+  }
+
+  if (parsed.data.paymentMethod === 'cash') {
+    const policy = await policyForHold(hold);
+    if (policy.paymentRequired && !policy.allowPayAtClinic && (hold.servicePriceSnapshot ?? 0) > 0) {
+      return NextResponse.json({ error: 'pay_at_clinic_not_allowed' }, { status: 409 });
+    }
   }
 
   // Only create a new payment session if this hold hasn't already got one —

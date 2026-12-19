@@ -85,6 +85,8 @@ export async function POST(req: NextRequest) {
     bookingEntryPath: data.bookingEntryPath,
     followUpFromBookingId: data.followUpFromBookingId,
     isFollowUp: Boolean(data.followUpFromBookingId),
+    // Staff booking on someone's behalf may go inside the patient booking window.
+    skipPolicy: Boolean(session.staff),
   };
 
   const result =
@@ -97,7 +99,7 @@ export async function POST(req: NextRequest) {
       : await createAutoAssignedBookingHold(engineInput);
 
   if (!result.ok) {
-    const status = result.reason === 'offering_invalid' ? 400 : 409;
+    const status = result.reason === 'offering_invalid' ? 400 : result.reason === 'policy_violation' ? 422 : 409;
     return NextResponse.json(
       { error: result.reason, details: 'details' in result ? result.details : undefined },
       { status },

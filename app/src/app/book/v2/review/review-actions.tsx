@@ -11,11 +11,17 @@ export function ReviewActions({
   holdId,
   feeMinor,
   retry,
+  allowPayLater,
+  policyLines,
 }: {
   holdId: string;
   feeMinor: number;
   /** A previous finalization attempt failed after payment — retrying must not charge again. */
   retry: boolean;
+  /** Booking policy: pay at the clinic is offered (or payment isn't required at all). */
+  allowPayLater: boolean;
+  /** Patient-facing booking policy summary. */
+  policyLines: string[];
 }) {
   const router = useRouter();
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('card');
@@ -36,6 +42,8 @@ export function ReviewActions({
         setError(
           data.error === 'hold_expired'
             ? 'Your reserved slot expired. Please start again.'
+            : data.error === 'pay_at_clinic_not_allowed'
+              ? 'This appointment must be paid online to be confirmed.'
             : data.error === 'finalization_failed'
               ? 'Payment succeeded, but we could not confirm the appointment. Please try again — you will not be charged twice.'
               : 'We could not complete this booking. Please try again.',
@@ -67,14 +75,27 @@ export function ReviewActions({
           label="Card payment"
           hint="Secure online checkout"
         />
-        <PaymentOption
-          selected={paymentMethod === 'cash'}
-          onSelect={() => setPaymentMethod('cash')}
-          icon={<Banknote className="h-[18px] w-[18px]" aria-hidden />}
-          label="Pay at the clinic"
-          hint={`Bring ${formatPrice(feeMinor, 'KWD')} to reception`}
-        />
+        {allowPayLater && (
+          <PaymentOption
+            selected={paymentMethod === 'cash'}
+            onSelect={() => setPaymentMethod('cash')}
+            icon={<Banknote className="h-[18px] w-[18px]" aria-hidden />}
+            label="Pay at the clinic"
+            hint={`Bring ${formatPrice(feeMinor, 'KWD')} to reception`}
+          />
+        )}
       </div>
+
+      {policyLines.length > 0 && (
+        <div className="mt-4 rounded-control border bg-surface p-3.5">
+          <h3 className="mb-1.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">Booking policy</h3>
+          <ul className="list-disc space-y-1 ps-4 text-[12.5px] leading-relaxed text-muted-foreground">
+            {policyLines.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <p className="mt-4 flex gap-2 rounded-control bg-muted p-3 text-[11.5px] leading-relaxed text-muted-foreground">
         <Lock className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />

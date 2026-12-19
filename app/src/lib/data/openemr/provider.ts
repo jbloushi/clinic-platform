@@ -33,6 +33,7 @@ import {
   type OpenEMRPractitionerDto,
 } from './mappers';
 import { computeAvailableSlots, generateSlotsFromBooked } from './slots';
+import { applyBookingWindow } from '@/lib/booking/policy-slots';
 import { env } from '@/lib/env';
 import { getBookingCountsSince, getServiceSpecialistUuids } from '../platform-repo';
 import { listAvailabilityRules } from '../availability-repo';
@@ -179,13 +180,13 @@ export const openemrProvider: DataProvider = {
     from: ISODate,
     to: ISODate,
     slotMinutes?: number,
-    opts?: { branchId?: string },
+    opts?: { branchId?: string; serviceId?: string; ignorePolicy?: boolean },
   ): Promise<Slot[]> {
     const [availability, numericId] = await Promise.all([
       listAvailabilityRules(practitionerId, opts?.branchId),
       resolvePractitionerNumericId(practitionerId),
     ]);
-    return computeAvailableSlots(practitionerId, availability, from, to, slotMinutes, numericId, opts?.branchId);
+    return applyBookingWindow(await computeAvailableSlots(practitionerId, availability, from, to, slotMinutes, numericId, opts?.branchId), opts);
   },
 
   async getAppointments(q: AppointmentQuery = {}): Promise<Appointment[]> {

@@ -12,6 +12,7 @@ import { listPractitionerOfferings, getEffectiveOfferingConfiguration } from './
 import { validateOffering, canSatisfySelectionMode } from './offering-resolution';
 import { getBookingCountsSince } from './platform-repo';
 import { getCrossBranchBufferRanges } from './travel-buffer';
+import { checkBookingWindow, resolvePolicy } from '@/lib/booking/policy';
 
 /**
  * Turns a ranked pool of doctors into a real, overlap-safe `BookingHold` row.
@@ -49,11 +50,31 @@ export type CreateHoldInput = {
   rescheduledFromBookingId?: string;
   previousPractitionerUuid?: string | null;
   isFollowUp?: boolean;
+  /**
+   * Staff booking on a patient's behalf (walk-ins, phone bookings) may go
+   * inside the patient-facing booking window; the override is audited by the
+   * caller. Patients never set this.
+   */
+  skipPolicy?: boolean;
 };
 
 export type CreateHoldFailure =
   | { ok: false; reason: 'no_availability' }
-  | { ok: false; reason: 'offering_invalid'; details: string[] };
+  | { ok: false; reason: 'offering_invalid'; details: string[] }
+  | { ok: false; reason: 'policy_violation'; details: string[] };
+
+/** Booking-window rules (earliest / furthest booking) for this branch + service. */
+async function policyWindowFailure(input: CreateHoldInput, departmentId?: string): Promise<CreateHoldFailure | null> {
+  if (input.skipPolicy) return null;
+  const policy = await resolvePolicy({ branchId: input.branchId, serviceId: input.serviceId, departmentId });
+  const check = checkBookingWindow(policy, input.startAt);
+  if (check.ok) return null;
+  return {
+    ok: false,
+    reason: 'policy_violation',
+    details: [check.reason === 'too_soon' ? `too_soon:${check.minLeadMinutes}` : `too_far:${check.maxAdvanceDays}`],
+  };
+}
 
 export type CreateHoldSuccess = { ok: true; hold: BookingHold };
 export type CreateHoldResult = CreateHoldSuccess | CreateHoldFailure;
@@ -113,6 +134,8 @@ export async function autoAssignPractitioner(
  * is a genuine "nothing available".
  */
 export async function createAutoAssignedBookingHold(input: CreateHoldInput): Promise<CreateHoldResult> {
+  const windowFailure = await policyWindowFailure(input);
+  if (windowFailure) return windowFailure;
   const ranked = await autoAssignPractitioner(input);
   if (ranked.length === 0) return { ok: false, reason: 'no_availability' };
 
@@ -144,6 +167,8 @@ export async function createAutoAssignedBookingHold(input: CreateHoldInput): Pro
 export async function createPractitionerSelectedBookingHold(
   input: CreateHoldInput & { specialistOpenemrUuid: string; departmentId: string },
 ): Promise<CreateHoldResult> {
+  const windowFailure = await policyWindowFailure(input, input.departmentId);
+  if (windowFailure) return windowFailure;
   const offering = await prisma.practitionerOffering.findUnique({
     where: {
       specialistOpenemrUuid_serviceId_departmentId_branchId: {

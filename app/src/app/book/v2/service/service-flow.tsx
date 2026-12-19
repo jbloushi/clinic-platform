@@ -1,4 +1,5 @@
 'use client';
+import { policyErrorMessage } from '@/lib/booking/policy-messages';
 import { addDays, clinicDayKey, clinicHour, clinicTodayKey, dayKeyToDate, formatClinicTime, formatInClinic } from '@/lib/clinic-time';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -187,9 +188,10 @@ export function SlotPicker({
       const data = await res.json();
       if (!res.ok) {
         setReserveError(
-          data.error === 'no_availability'
+          policyErrorMessage(data) ??
+          (data.error === 'no_availability'
             ? 'This time was just taken. Pick another time below.'
-            : 'We could not reserve this slot. Please try again.',
+            : 'We could not reserve this slot. Please try again.'),
         );
         // The taken slot is stale data now — refetch so it drops off the grid
         // instead of leaving a dead button the patient can only fail on again.

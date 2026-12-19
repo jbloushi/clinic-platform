@@ -6,6 +6,7 @@ import { getSession } from '@/lib/auth/session';
 import { getDataProvider } from '@/lib/data';
 import { getBookableService } from '@/lib/data/service-catalog';
 import { ensureEmrPatientId, slotKey } from '@/lib/data/patient-link';
+import { cancellationTerms, countReschedules, policyForHold, rescheduleTerms } from '@/lib/booking/policy';
 
 const bodySchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('cancel') }),
@@ -60,6 +61,27 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   const actor = staff ? `staff:${staff.id}` : `patient:${patient!.id}`;
   const dp = getDataProvider();
+
+  // Booking policy binds patients acting on their own booking; staff can
+  // always act (and are audited below).
+  if (!staffMayChange) {
+    const policy = await policyForHold(booking);
+    const terms =
+      parsed.data.action === 'cancel'
+        ? cancellationTerms(policy, booking.startAt)
+        : rescheduleTerms(policy, booking.startAt, await countReschedules(booking));
+    if (!terms.allowed) {
+      return NextResponse.json(
+        {
+          error: 'policy_violation',
+          reason: terms.reason,
+          cutoffHours: terms.reason === 'past_cutoff' ? terms.cutoffHours : undefined,
+          maxReschedules: terms.reason === 'too_many_reschedules' ? terms.maxReschedules : undefined,
+        },
+        { status: 422 },
+      );
+    }
+  }
 
   if (parsed.data.action === 'cancel') {
     await releaseBooking(booking.id, 'cancelled');
