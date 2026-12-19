@@ -322,6 +322,19 @@ export const openemrProvider: DataProvider = {
     });
   },
 
+  async createEncounter(input) {
+    const { writeEncounter } = await import('./encounter-write');
+    const id = await writeEncounter({
+      patientId: input.patientId,
+      practitionerId: input.practitionerId,
+      appointmentId: input.appointmentId ?? '',
+      chiefComplaint: input.chiefComplaint,
+      note: input.note,
+      prescription: input.prescription,
+    });
+    return { id };
+  },
+
   async getPatientMedicalHistory(patientId: string): Promise<MedicalHistory> {
     const empty: MedicalHistory = { problems: [], allergies: [], medications: [], vitals: [], documents: [] };
     if (!patientId) return empty;

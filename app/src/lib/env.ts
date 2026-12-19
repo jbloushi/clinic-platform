@@ -3,6 +3,14 @@ import { z } from 'zod';
 const envSchema = z.object({
   APP_ENV: z.enum(['local', 'staging', 'production']).default('local'),
   USE_MOCK_DATA: z.enum(['true', 'false']).default('false'),
+  /**
+   * Where patients, doctors, appointments and clinical records live:
+   *   database — the platform's own MariaDB (no OpenEMR needed)
+   *   openemr  — an OpenEMR install, over its REST/FHIR APIs
+   *   mock     — in-memory demo data (resets on restart)
+   * Unset: falls back to USE_MOCK_DATA (true → mock, otherwise openemr).
+   */
+  DATA_PROVIDER: z.enum(['database', 'openemr', 'mock']).optional(),
   ALLOW_WRITES: z.enum(['true', 'false']).default('true'),
 
   ADAPTER_DATABASE_URL: z.string().default('file:./prisma/dev.db'),
@@ -129,7 +137,12 @@ const envSchema = z.object({
 });
 
 export const env = envSchema.parse(process.env);
-export const useMock = env.USE_MOCK_DATA === 'true';
+export const dataProviderKind: 'database' | 'openemr' | 'mock' =
+  env.DATA_PROVIDER ?? (env.USE_MOCK_DATA === 'true' ? 'mock' : 'openemr');
+/** True only for the in-memory demo provider. */
+export const useMock = dataProviderKind === 'mock';
+/** True when an OpenEMR install is the system of record (needs its URL/credentials). */
+export const usesOpenEmr = dataProviderKind === 'openemr';
 export const allowWrites = env.ALLOW_WRITES === 'true';
 export const branchFilteringEnabled = env.BRANCH_FILTERING_ENABLED === 'true';
 export const autoAssignmentEnabled = env.AUTO_ASSIGNMENT_ENABLED === 'true';

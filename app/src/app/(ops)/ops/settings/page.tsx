@@ -1,7 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { PageHeader } from '@/components/domain/page-header';
-import { env, useMock } from '@/lib/env';
+import { dataProviderKind, env } from '@/lib/env';
 import Link from 'next/link';
 import { messagingStatus } from '@/lib/messaging';
 
@@ -18,7 +18,7 @@ export default function SettingsPage() {
         <CardHeader><CardTitle className="text-base">Environment</CardTitle></CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-2 text-sm">
           <Row label="APP_ENV" value={env.APP_ENV} />
-          <Row label="Data source" value={useMock ? 'Mock (in-memory)' : 'Live OpenEMR'} />
+          <Row label="Data source" value={dataProviderKind === 'mock' ? 'Mock (in-memory)' : dataProviderKind === 'database' ? 'Platform database' : 'Live OpenEMR'} />
           <Row label="Writes allowed" value={String(env.ALLOW_WRITES)} />
           <Row label="Payments" value={env.PAYMENTS_PROVIDER} />
           <Row label="OTP mode" value={env.OTP_MODE} />

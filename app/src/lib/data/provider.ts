@@ -70,4 +70,20 @@ export interface DataProvider {
   // Clinical (reads)
   getEncounters(q: { patientId?: string; practitionerId?: string }): Promise<Encounter[]>;
   getPatientMedicalHistory(patientId: string): Promise<MedicalHistory>;
+
+  // Clinical (writes)
+  /** Record a signed consultation (and its prescription, if any) in the patient's chart. */
+  createEncounter(data: EncounterInput): Promise<{ id: string }>;
+}
+
+export type EncounterInput = {
+  patientId: string;
+  /** Signing clinician; falls back to the appointment's practitioner. */
+  practitionerId?: string;
+  appointmentId?: string;
+  chiefComplaint: string;
+  note: string;
+  prescription?: { drug: string; dosage?: string };
+  /** Who signed, for the record (staff id). */
+  signedBy?: string;
 }

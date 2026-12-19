@@ -871,3 +871,196 @@ model AuditLog {
   createdAt DateTime @default(now())
   @@index([createdAt])
 }
+
+// =============================================================================
+// Clinic records (DATA_PROVIDER=database)
+//
+// The platform's own patient, doctor, appointment and clinical-record tables,
+// used instead of OpenEMR. Prefixed `Emr` so they stay apart from the booking
+// platform tables (PatientIdentity = the online login; EmrPatient = the chart).
+// =============================================================================
+
+model EmrFacility {
+  id        Int      @id @default(autoincrement())
+  name      String
+  address   String?
+  phone     String?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  practitioners EmrPractitioner[]
+  appointments  EmrAppointment[]
+}
+
+model EmrPractitioner {
+  id         String   @id @default(cuid())
+  firstName  String
+  lastName   String
+  title      String   @default("Dr.")
+  specialty  String   @default("")
+  /// doctor | nurse | technician | other — shown through formatSpecialistRole.
+  role       String   @default("doctor") @db.VarChar(30)
+  bio        String?  @db.Text
+  photoUrl   String?
+  npi        String?
+  email      String?
+  active     Boolean  @default(true)
+  facilityId Int?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  facility     EmrFacility?     @relation(fields: [facilityId], references: [id], onDelete: SetNull)
+  appointments EmrAppointment[]
+  encounters   EmrEncounter[]
+
+  @@index([active])
+}
+
+model EmrPatient {
+  id          String   @id @default(cuid())
+  /// Human-facing medical record number (what staff read out), assigned in order.
+  mrn         Int      @unique
+  firstName   String
+  lastName    String
+  mobile      String   @default("")
+  email       String?
+  dateOfBirth DateTime? @db.Date
+  sex         String   @default("unknown") @db.VarChar(10)
+  address     String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  appointments EmrAppointment[]
+  encounters   EmrEncounter[]
+  problems     EmrProblem[]
+  allergies    EmrAllergy[]
+  medications  EmrMedication[]
+  vitals       EmrVital[]
+  documents    EmrDocument[]
+
+  @@index([lastName, firstName])
+  @@index([mobile])
+}
+
+model EmrAppointment {
+  id             String   @id @default(cuid())
+  patientId      String
+  practitionerId String
+  facilityId     Int?
+  startAt        DateTime
+  endAt          DateTime
+  /// draft | held | pending_payment | confirmed | checked_in | completed | cancelled | no_show
+  status         String   @default("confirmed") @db.VarChar(20)
+  reason         String?  @db.Text
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  patient      EmrPatient      @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  practitioner EmrPractitioner @relation(fields: [practitionerId], references: [id], onDelete: Restrict)
+  facility     EmrFacility?    @relation(fields: [facilityId], references: [id], onDelete: SetNull)
+  encounters   EmrEncounter[]
+
+  @@index([practitionerId, startAt])
+  @@index([patientId, startAt])
+  @@index([startAt])
+}
+
+/// One documented visit. `signedAt` is set when the clinician signs; from then on
+/// the note is not edited (corrections are added as addenda — see phase 2).
+model EmrEncounter {
+  id             String    @id @default(cuid())
+  patientId      String
+  practitionerId String
+  appointmentId  String?
+  occurredAt     DateTime
+  reason         String?   @db.Text
+  note           String?   @db.Text
+  signedAt       DateTime?
+  signedBy       String?   @db.VarChar(191)
+  createdAt      DateTime  @default(now())
+
+  patient      EmrPatient       @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  practitioner EmrPractitioner  @relation(fields: [practitionerId], references: [id], onDelete: Restrict)
+  appointment  EmrAppointment?  @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  medications  EmrMedication[]
+
+  @@index([patientId, occurredAt])
+  @@index([appointmentId])
+}
+
+model EmrProblem {
+  id        String    @id @default(cuid())
+  patientId String
+  code      String?
+  label     String
+  onsetDate DateTime? @db.Date
+  active    Boolean   @default(true)
+  createdAt DateTime  @default(now())
+
+  patient EmrPatient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId])
+}
+
+model EmrAllergy {
+  id        String   @id @default(cuid())
+  patientId String
+  substance String
+  reaction  String?
+  severity  String?
+  createdAt DateTime @default(now())
+
+  patient EmrPatient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId])
+}
+
+/// Medication list and prescriptions in one table; `encounterId` is set when it
+/// was prescribed during a visit.
+model EmrMedication {
+  id          String    @id @default(cuid())
+  patientId   String
+  encounterId String?
+  name        String
+  dosage      String?
+  startDate   DateTime? @db.Date
+  active      Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+
+  patient   EmrPatient    @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  encounter EmrEncounter? @relation(fields: [encounterId], references: [id], onDelete: SetNull)
+
+  @@index([patientId])
+}
+
+model EmrVital {
+  id           String   @id @default(cuid())
+  patientId    String
+  takenAt      DateTime
+  systolic     Int?
+  diastolic    Int?
+  pulse        Int?
+  temperatureC Float?
+  heightCm     Float?
+  weightKg     Float?
+  createdAt    DateTime @default(now())
+
+  patient EmrPatient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId, takenAt])
+}
+
+model EmrDocument {
+  id          String   @id @default(cuid())
+  patientId   String
+  title       String
+  category    String   @default("Document")
+  /// Set once document upload exists (phase 3); a path under the private storage root.
+  storagePath String?
+  mimeType    String?
+  createdAt   DateTime @default(now())
+
+  patient EmrPatient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId, createdAt])
+}

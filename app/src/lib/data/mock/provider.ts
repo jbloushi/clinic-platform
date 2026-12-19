@@ -344,4 +344,8 @@ export const mockProvider: DataProvider = {
   async getPatientMedicalHistory(patientId) {
     return clone(medicalHistory(patientId));
   },
+  async createEncounter() {
+    // Mock mode keeps no chart; the signed note is still in the audit log.
+    return { id: `mock-encounter-${crypto.randomUUID()}` };
+  },
 };

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
-import { env, useMock } from '@/lib/env';
+import { dataProviderKind, env } from '@/lib/env';
 import { restJson } from '@/lib/data/openemr/client';
 import { messagingStatus } from '@/lib/messaging';
 
@@ -31,7 +31,7 @@ export async function GET() {
     {
       ok: database.ok,
       environment: env.APP_ENV,
-      dataSource: useMock ? 'mock' : 'openemr',
+      dataSource: dataProviderKind,
       writesAllowed: env.ALLOW_WRITES,
       checks: { database, emr, notifications },
       time: new Date().toISOString(),
@@ -50,7 +50,8 @@ async function checkDatabase(): Promise<Check> {
 }
 
 async function checkOpenEmr(): Promise<Check> {
-  if (useMock) return { ok: true, detail: 'mock provider — OpenEMR not contacted' };
+  if (dataProviderKind === 'mock') return { ok: true, detail: 'mock provider — OpenEMR not contacted' };
+  if (dataProviderKind === 'database') return { ok: true, detail: 'clinic records are in the platform database — OpenEMR not used' };
   try {
     // A tiny authenticated read: proves the base URL resolves, OAuth succeeds,
     // and the API answers, without pulling patient data to do it.
