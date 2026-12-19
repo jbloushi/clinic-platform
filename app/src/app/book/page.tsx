@@ -7,7 +7,9 @@ import { getEligibleServicesForSpecialist } from '@/lib/data/service-catalog';
 import { getBranchBySlug, listBranches } from '@/lib/data/reference-repo';
 import { getT } from '@/lib/i18n/server';
 import { doctorFullName, specialtyLabel } from '@/lib/specialist-meta';
-import { BookingForm } from './form';
+import { StartHold } from './start-hold';
+import { listPractitionerOfferings } from '@/lib/data/offering-repo';
+import { formatPrice } from '@/lib/utils';
 
 export const dynamic = 'force-dynamic';
 
@@ -88,39 +90,75 @@ export default async function BookPage({
     );
   }
 
-  const doctor = await getDataProvider().getPractitionerById(practitionerId);
-  if (!doctor) redirect('/doctors');
-  // Only services this specialist is eligible for (unrestricted, or explicitly linked).
-  const services = await getEligibleServicesForSpecialist(practitionerId);
-  const preselected = serviceId ? services.find((s) => s.id === serviceId) : undefined;
-  const offered = preselected ? [preselected] : services;
-  const slotHref = `/doctors/${practitionerId}?branch=${branch}#booking`;
+  // Which service(s) this doctor offers at this branch. The offering also
+  // names the department the booking engine needs.
+  const offerings = await listPractitionerOfferings({
+    branchId: selectedBranch.id,
+    specialistOpenemrUuid: practitionerId,
+    allowPatientChoice: true,
+    activeOnly: true,
+    publishedOnly: true,
+  });
+  const slotHref = `/doctors/${practitionerId}?branch=${selectedBranch.slug}#booking`;
+  const chosen = serviceId ? offerings.find((o) => o.serviceId === serviceId) : offerings.length === 1 ? offerings[0] : undefined;
+
+  if (offerings.length === 0 || (serviceId && !chosen)) {
+    return (
+      <BookShell backHref={slotHref} backLabel={t('direct.changeSlot')} title={t('direct.noOffering')} description={t('direct.noOfferingDesc')}>
+        <Link href="/book/v2" className="text-[13px] font-semibold text-primary hover:underline">
+          {t('direct.findAnother')}
+        </Link>
+      </BookShell>
+    );
+  }
+
+  // Several services and none chosen yet: ask, keeping the time the patient picked.
+  if (!chosen) {
+    const base = new URLSearchParams({ practitionerId, start, end, branch: selectedBranch.slug });
+    if (followUpFrom) base.set('followUpFrom', followUpFrom);
+    const seen = new Set<string>();
+    return (
+      <BookShell backHref={slotHref} backLabel={t('direct.changeSlot')} title={t('direct.chooseService')} description={t('direct.chooseServiceDesc')}>
+        <ul className="space-y-2.5">
+          {offerings
+            .filter((o) => (seen.has(o.serviceId) ? false : (seen.add(o.serviceId), true)))
+            .map((o) => (
+              <li key={o.serviceId}>
+                <Link
+                  href={`/book?${base}&serviceId=${o.serviceId}`}
+                  className="press-scale flex min-h-[56px] w-full items-center justify-between gap-3 rounded-card border bg-surface p-4 hover:border-primary"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate text-[14px] font-semibold">
+                      {(locale === 'ar' ? o.service.nameAr : null) ?? o.service.name}
+                    </span>
+                    <span className="block text-[12px] text-muted-foreground">
+                      {t('common.minutes', { n: o.service.durationMinutes })}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-[13px] font-semibold tabular-nums">
+                    {formatPrice(o.service.priceMinor, o.service.currency, locale)}
+                  </span>
+                </Link>
+              </li>
+            ))}
+        </ul>
+      </BookShell>
+    );
+  }
 
   return (
-    <BookShell
-      backHref={slotHref}
-      backLabel={t('direct.changeSlot')}
-      title={followUpFrom ? t('direct.confirmFollowUp') : t('direct.yourDetails')}
-    >
-      <BookingForm
+    <BookShell backHref={slotHref} backLabel={t('direct.changeSlot')} title={t('direct.starting')}>
+      <StartHold
+        serviceId={chosen.serviceId}
+        departmentId={chosen.departmentId}
+        branchId={selectedBranch.id}
+        branchSlug={selectedBranch.slug}
         practitionerId={practitionerId}
-        followUpFromBookingId={followUpFrom}
-        practitionerName={doctorFullName(doctor, locale)}
-        practitionerSpecialty={specialtyLabel(doctor.specialty, locale)}
-        practitionerPhotoUrl={doctor.photoUrl}
         start={start}
         end={end}
-        consultationFeeMinor={preselected?.priceMinor ?? doctor.consultationFeeMinor}
-        currency={doctor.currency}
-        branchName={branchName}
-        branchSlug={selectedBranch.slug}
-        editHref={slotHref}
-        services={offered.map((s) => ({
-          id: s.id,
-          name: (locale === 'ar' ? s.nameAr : null) ?? s.name,
-          durationMinutes: s.durationMinutes,
-          priceMinor: s.priceMinor,
-        }))}
+        followUpFromBookingId={followUpFrom}
+        backHref={slotHref}
       />
     </BookShell>
   );

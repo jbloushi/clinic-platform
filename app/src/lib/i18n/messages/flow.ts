@@ -113,4 +113,11 @@ export const flow = defineMessages({
   'direct.whichBranchDesc': { en: 'Choose where you’d like to be seen. Your selected time stays the same.', ar: 'اختر المكان الذي تفضّل أن تُراجع فيه. يبقى الوقت الذي اخترته كما هو.' },
   'direct.confirmFollowUp': { en: 'Confirm your follow-up', ar: 'تأكيد موعد المتابعة' },
   'direct.yourDetails': { en: 'Your details', ar: 'بياناتك' },
+  'direct.starting': { en: 'Reserving your time…', ar: 'جارٍ حجز موعدك…' },
+  'direct.chooseService': { en: 'What is the visit for?', ar: 'ما سبب الزيارة؟' },
+  'direct.chooseServiceDesc': { en: 'Choose a service with this doctor. Your selected time stays the same.', ar: 'اختر الخدمة مع هذا الطبيب. يبقى الوقت الذي اخترته كما هو.' },
+  'direct.noOffering': { en: 'This doctor is not bookable online here', ar: 'لا يمكن حجز هذا الطبيب إلكترونياً هنا' },
+  'direct.noOfferingDesc': { en: 'Try another doctor or branch.', ar: 'جرّب طبيباً أو فرعاً آخر.' },
+  'direct.findAnother': { en: 'Start a new search', ar: 'ابدأ بحثاً جديداً' },
+  'direct.backToDoctor': { en: 'Choose another time', ar: 'اختر وقتاً آخر' },
 });
