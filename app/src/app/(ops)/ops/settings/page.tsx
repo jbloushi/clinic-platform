@@ -2,14 +2,13 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { PageHeader } from '@/components/domain/page-header';
 import { env, useMock } from '@/lib/env';
-import { isWhatsAppConfigured } from '@/lib/whatsapp';
-import { isChatwootConfigured } from '@/lib/chatwoot';
+import Link from 'next/link';
+import { messagingStatus } from '@/lib/messaging';
 
 export const dynamic = 'force-dynamic';
 
 export default function SettingsPage() {
-  const whatsappReady = isWhatsAppConfigured();
-  const chatwootReady = isChatwootConfigured();
+  const messaging = messagingStatus();
 
   return (
     <div className="space-y-6">
@@ -41,15 +40,12 @@ export default function SettingsPage() {
       <Card>
         <CardHeader><CardTitle className="text-base">Patient messaging</CardTitle></CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-2 text-sm">
-          <Row
-            label="WhatsApp delivery"
-            value={whatsappReady ? 'Configured (Cloud API)' : 'Not configured'}
-          />
-          <Row
-            label="Chatwoot agent notes"
-            value={chatwootReady ? 'Configured' : 'Not configured'}
-          />
+          <Row label="Transport" value={`${messaging.transport}${messaging.ready ? '' : ' (not ready)'}`} />
+          <Row label="Detail" value={messaging.detail} />
           <Row label="Scheduled jobs" value={env.CRON_SECRET ? 'Enabled' : 'Disabled (no CRON_SECRET)'} />
+          <p className="sm:col-span-2 text-muted-foreground">
+            Send a test and see every patient message in <Link className="text-primary underline" href="/ops/messages">Messages</Link>.
+          </p>
         </CardContent>
       </Card>
 

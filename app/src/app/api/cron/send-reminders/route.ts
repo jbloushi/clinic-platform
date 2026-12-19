@@ -1,10 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { env } from '@/lib/env';
-import { getDataProvider } from '@/lib/data';
 import { notifyAppointmentReminder } from '@/lib/notify';
-import { isWhatsAppConfigured } from '@/lib/whatsapp';
-import { formatClinicWhen } from '@/lib/clinic-time';
+import { isMessagingEnabled } from '@/lib/messaging';
 import { policyForHold } from '@/lib/booking/policy';
 
 export const dynamic = 'force-dynamic';
@@ -30,7 +28,7 @@ export async function POST(req: NextRequest) {
   if (provided !== env.CRON_SECRET) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   }
-  if (!isWhatsAppConfigured()) {
+  if (!isMessagingEnabled()) {
     return NextResponse.json({ ok: true, skipped: 'messaging_not_configured' });
   }
 
@@ -44,7 +42,6 @@ export async function POST(req: NextRequest) {
     take: 500,
   });
 
-  const dp = getDataProvider();
   let reminded = 0;
 
   for (const booking of upcoming) {
@@ -53,28 +50,15 @@ export async function POST(req: NextRequest) {
     const dueAt = booking.startAt.getTime() - policy.appointmentReminderHours * 3_600_000;
     if (dueAt > now || dueAt < now - CATCH_UP_HOURS * 3_600_000) continue;
 
-    const identity = booking.patientIdentityId
-      ? await prisma.patientIdentity.findUnique({ where: { id: booking.patientIdentityId } })
-      : null;
     // Walk-ins booked straight into OpenEMR have no platform identity, so there
     // is no number to reach — reception handles those.
-    if (!identity?.mobile) continue;
+    if (!booking.patientIdentityId) continue;
 
     // Claim before sending so a concurrent run can't send it too.
     await prisma.bookingChange.create({
       data: { bookingId: booking.id, type: 'REMINDER_SENT', changedById: 'system:cron', newData: { hoursBefore: policy.appointmentReminderHours } },
     });
-
-    const doctor = await dp.getPractitionerById(booking.practitionerOpenemrId).catch(() => null);
-    notifyAppointmentReminder({
-      mobile: identity.mobile,
-      patientName: [identity.firstName, identity.lastName].filter(Boolean).join(' ') || 'there',
-      doctorName: doctor
-        ? `${doctor.title} ${doctor.firstName} ${doctor.lastName}`.trim()
-        : booking.practitionerNameSnapshot ?? 'your specialist',
-      when: formatClinicWhen(booking.startAt),
-      branchName: booking.branchNameSnapshot ?? 'the clinic',
-    });
+    void notifyAppointmentReminder(booking.id);
     reminded += 1;
   }
 

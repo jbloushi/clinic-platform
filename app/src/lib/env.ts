@@ -39,14 +39,45 @@ const envSchema = z.object({
   WHATSAPP_REMINDER_TEMPLATE_NAME: z.string().default(''),
   WHATSAPP_TEMPLATE_LANG: z.string().default('en'),
 
-  // Chatwoot (inbox.mawthook.io) — private-note logging only, so a human agent
-  // picking up a conversation can see what the system already sent.
+  /**
+   * How patient messages leave the system (see lib/messaging):
+   *  - mock     — nothing is sent; every message is recorded in /ops/messages.
+   *  - chatwoot — posted into the patient's Chatwoot conversation on
+   *               CHATWOOT_WHATSAPP_INBOX_ID; the inbox's channel delivers it
+   *               (Evolution API for the prototype, WhatsApp Cloud in production).
+   *  - meta     — straight to the WhatsApp Cloud API (templates only).
+   */
+  MESSAGING_TRANSPORT: z.enum(['mock', 'chatwoot', 'meta']).default('mock'),
+  /** Public base URL used in links sent to patients (payment links). */
+  APP_PUBLIC_URL: z.string().default('http://localhost:3000'),
+
+  // Chatwoot — the single gateway for WhatsApp (MESSAGING_TRANSPORT=chatwoot),
+  // agent handover to department teams, and the WhatsApp booking bot.
   CHATWOOT_BASE_URL: z.string().default(''),
   CHATWOOT_ACCOUNT_ID: z.string().default(''),
   CHATWOOT_API_TOKEN: z.string().default(''),
   CHATWOOT_WHATSAPP_INBOX_ID: z.string().default(''),
+  /**
+   * `text` — plain messages; right for Evolution API (no template rules).
+   * `template` — approved WhatsApp templates via `template_params`; required
+   * for the WhatsApp Cloud inbox outside the 24-hour window. Switching from
+   * the prototype to production is this setting plus the inbox id.
+   */
+  CHATWOOT_MESSAGE_MODE: z.enum(['text', 'template']).default('text'),
+  /** Template language code as registered with Meta, e.g. `ar` or `en_US`. */
+  CHATWOOT_TEMPLATE_LANG: z.string().default('ar'),
+  CHATWOOT_TEMPLATE_OTP: z.string().default(''),
+  CHATWOOT_TEMPLATE_BOOKING_CONFIRMED: z.string().default(''),
+  CHATWOOT_TEMPLATE_APPOINTMENT_REMINDER: z.string().default(''),
+  CHATWOOT_TEMPLATE_PAYMENT_LINK: z.string().default(''),
+  CHATWOOT_TEMPLATE_PAYMENT_REMINDER: z.string().default(''),
+  CHATWOOT_TEMPLATE_BOOKING_EXPIRED: z.string().default(''),
+  CHATWOOT_TEMPLATE_BOOKING_CANCELLED: z.string().default(''),
+  /** Team that receives handovers when no department team applies (general reception). */
+  CHATWOOT_DEFAULT_TEAM_ID: z.string().default(''),
+  /** Legacy names, still honoured as fallbacks. */
   CHATWOOT_OTP_TEMPLATE_NAME: z.string().default(''),
-  CHATWOOT_OTP_TEMPLATE_LANG: z.string().default('en'),
+  CHATWOOT_OTP_TEMPLATE_LANG: z.string().default(''),
 
   OPENEMR_BASE_URL: z.string().url().default('http://localhost/openemr'),
   OPENEMR_API_URL: z.string().url().default('http://localhost/openemr/apis/default/api'),

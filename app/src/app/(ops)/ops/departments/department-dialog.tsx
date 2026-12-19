@@ -23,6 +23,7 @@ type DepartmentRow = {
   nameAr: string;
   summaryEn: string;
   summaryAr: string;
+  chatwootTeamId?: number | null;
 };
 
 /**
@@ -41,6 +42,8 @@ export function DepartmentDialog(
   const [nameAr, setNameAr] = useState(existing?.nameAr ?? '');
   const [summaryEn, setSummaryEn] = useState(existing?.summaryEn ?? '');
   const [summaryAr, setSummaryAr] = useState(existing?.summaryAr ?? '');
+  const [teamId, setTeamId] = useState<string>(existing?.chatwootTeamId ? String(existing.chatwootTeamId) : '');
+  const [teams, setTeams] = useState<{ id: number; name: string }[] | null>(null);
   const [regenerateSlug, setRegenerateSlug] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -50,8 +53,14 @@ export function DepartmentDialog(
     setNameAr(existing?.nameAr ?? '');
     setSummaryEn(existing?.summaryEn ?? '');
     setSummaryAr(existing?.summaryAr ?? '');
+    setTeamId(existing?.chatwootTeamId ? String(existing.chatwootTeamId) : '');
     setRegenerateSlug(false);
     setError(null);
+    // Team names come from Chatwoot when it's connected; otherwise a plain id field.
+    fetch('/api/messaging/teams')
+      .then((r) => (r.ok ? r.json() : { teams: [] }))
+      .then((d) => setTeams(d.teams ?? []))
+      .catch(() => setTeams([]));
   }
 
   async function save() {
@@ -66,6 +75,7 @@ export function DepartmentDialog(
           nameAr,
           summaryEn,
           summaryAr,
+          chatwootTeamId: teamId ? Number(teamId) : null,
           ...(editing ? { regenerateSlug } : {}),
         }),
       });
@@ -143,6 +153,35 @@ export function DepartmentDialog(
               onChange={(e) => setSummaryAr(e.target.value)}
               className="w-full rounded-md border bg-background p-2 text-sm"
             />
+          </Field>
+
+          <Field label="WhatsApp handover team (Chatwoot)" htmlFor="chatwootTeamId">
+            {teams && teams.length > 0 ? (
+              <select
+                id="chatwootTeamId"
+                value={teamId}
+                onChange={(e) => setTeamId(e.target.value)}
+                className="h-10 w-full rounded-md border bg-background px-2 text-sm"
+              >
+                <option value="">General reception (default team)</option>
+                {teams.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <Input
+                id="chatwootTeamId"
+                inputMode="numeric"
+                placeholder="Team id, or leave empty for general reception"
+                value={teamId}
+                onChange={(e) => setTeamId(e.target.value.replace(/\D/g, ''))}
+              />
+            )}
+            <p className="mt-1 text-xs text-muted-foreground">
+              When a patient asks the WhatsApp assistant for a person about this department, the chat goes to this team.
+            </p>
           </Field>
 
           {editing && (

@@ -11,6 +11,8 @@ const patchSchema = z.object({
   summaryAr: z.string().optional(),
   published: z.boolean().optional(),
   sortOrder: z.number().int().optional(),
+  /** Chatwoot team for WhatsApp handovers about this department; null = general reception. */
+  chatwootTeamId: z.number().int().positive().nullable().optional(),
   /** Only when ops deliberately wants the public URL to change. */
   regenerateSlug: z.boolean().optional(),
 });

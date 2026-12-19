@@ -2,8 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { env, useMock } from '@/lib/env';
 import { restJson } from '@/lib/data/openemr/client';
-import { isWhatsAppConfigured } from '@/lib/whatsapp';
-import { isChatwootConfigured } from '@/lib/chatwoot';
+import { messagingStatus } from '@/lib/messaging';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,14 +24,8 @@ type Check = { ok: boolean; detail?: string };
 export async function GET() {
   const [database, emr] = await Promise.all([checkDatabase(), checkOpenEmr()]);
 
-  const notifications: Check = {
-    ok: isWhatsAppConfigured(),
-    detail: isWhatsAppConfigured()
-      ? isChatwootConfigured()
-        ? 'whatsapp + chatwoot notes'
-        : 'whatsapp only (no agent notes)'
-      : 'not configured — no patient messages will be sent',
-  };
+  const messaging = messagingStatus();
+  const notifications: Check = { ok: messaging.ready, detail: messaging.detail };
 
   return NextResponse.json(
     {

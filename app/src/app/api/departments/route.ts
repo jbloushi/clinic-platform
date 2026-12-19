@@ -11,6 +11,7 @@ const bodySchema = z.object({
   summaryAr: z.string().default(''),
   published: z.boolean().default(true),
   sortOrder: z.number().int().optional(),
+  chatwootTeamId: z.number().int().positive().nullable().optional(),
 });
 
 export async function POST(req: NextRequest) {

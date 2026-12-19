@@ -3,7 +3,6 @@ import { prisma } from '@/lib/db';
 import { getDataProvider } from '@/lib/data';
 import { ensureEmrPatientId } from './patient-link';
 import { notifyBookingConfirmed } from '@/lib/notify';
-import { formatClinicWhen } from '@/lib/clinic-time';
 import { policyForHold } from '@/lib/booking/policy';
 
 /**
@@ -89,7 +88,7 @@ export async function finalizeBooking(holdId: string): Promise<FinalizeResult> {
     });
     // Only this branch transitions a hold to confirmed, so the message goes out
     // once per booking even though finalizeBooking itself is retried.
-    void sendConfirmation(confirmed);
+    void notifyBookingConfirmed(confirmed.id);
     return { ok: true, hold: confirmed };
   } catch (e: any) {
     return await failFinalization(hold, e?.message ?? String(e));
@@ -107,26 +106,3 @@ async function failFinalization(hold: BookingHold, message: string): Promise<Fin
 /** Same function, safe to call again — see the idempotency check above. */
 export const retryFinalization = finalizeBooking;
 
-/** Best-effort WhatsApp confirmation; never affects the booking result. */
-async function sendConfirmation(hold: BookingHold): Promise<void> {
-  try {
-    if (!hold.patientIdentityId) return;
-    const [identity, doctor, branch] = await Promise.all([
-      prisma.patientIdentity.findUnique({ where: { id: hold.patientIdentityId } }),
-      getDataProvider().getPractitionerById(hold.practitionerOpenemrId).catch(() => null),
-      hold.branchId ? prisma.branch.findUnique({ where: { id: hold.branchId } }) : Promise.resolve(null),
-    ]);
-    if (!identity?.mobile) return;
-    notifyBookingConfirmed({
-      mobile: identity.mobile,
-      patientName: [identity.firstName, identity.lastName].filter(Boolean).join(' ') || 'there',
-      doctorName: doctor
-        ? `${doctor.title} ${doctor.firstName} ${doctor.lastName}`.trim()
-        : hold.practitionerNameSnapshot ?? 'your specialist',
-      when: formatClinicWhen(hold.startAt),
-      branchName: branch?.nameEn ?? hold.branchNameSnapshot ?? 'the clinic',
-    });
-  } catch (error) {
-    console.error('[finalization] confirmation message failed:', error);
-  }
-}

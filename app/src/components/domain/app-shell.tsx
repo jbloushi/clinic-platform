@@ -15,6 +15,7 @@ import {
   Link2,
   LogOut,
   Menu,
+  MessageSquare,
   Pill,
   Scan,
   ScrollText,
@@ -57,6 +58,7 @@ const NAV: Record<Variant, NavGroup[]> = {
     {
       label: 'Business',
       items: [
+        { href: '/ops/messages', label: 'Messages', icon: MessageSquare },
         { href: '/ops/billing', label: 'Billing', icon: Wallet },
         { href: '/ops/reports', label: 'Reports', icon: FileText },
       ],

@@ -101,6 +101,9 @@ model PatientIdentity {
   email          String?
   openemrPatientUuid String? @unique
   lastLoginAt    DateTime?
+  /// 'ar' | 'en' — language for WhatsApp messages. NULL means the clinic
+  /// default (Arabic), set from the website locale or the bot conversation.
+  preferredLanguage String? @db.VarChar(5)
   createdAt      DateTime @default(now())
 }
 
@@ -177,6 +180,9 @@ model Department {
   summaryAr   String   @db.Text
   published   Boolean  @default(true)
   sortOrder   Int      @default(0)
+  /// Chatwoot team that takes over WhatsApp conversations about this
+  /// department when a patient asks for a person. NULL = general reception team.
+  chatwootTeamId Int?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   services    Service[]
@@ -458,6 +464,29 @@ model ServiceOpenemrMapping {
 
   @@unique([serviceId, entityType])
   @@index([entityType, externalId])
+}
+
+/// Every patient message the system sends (or, in mock mode, would send).
+/// Gives staff one place to see what a patient was told and whether delivery
+/// worked. Login codes are never stored in clear outside mock mode.
+model OutboundMessage {
+  id        String   @id @default(cuid())
+  mobile    String
+  /// otp | booking_confirmed | appointment_reminder | payment_link | payment_reminder | booking_expired | booking_cancelled | handover | test | bot_reply
+  kind      String   @db.VarChar(40)
+  language  String   @db.VarChar(5)
+  body      String   @db.Text
+  /// mock | chatwoot | meta
+  transport String   @db.VarChar(20)
+  /// sent | failed | mocked
+  status    String   @db.VarChar(20)
+  error     String?  @db.Text
+  bookingId String?
+  chatwootConversationId Int?
+  createdAt DateTime @default(now())
+
+  @@index([mobile, createdAt])
+  @@index([createdAt])
 }
 
 /// Which level a booking policy row applies to. Resolution is per field, most

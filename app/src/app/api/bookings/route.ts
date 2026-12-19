@@ -1,4 +1,4 @@
-import { CLINIC_TIME_ZONE, clinicDayKey } from '@/lib/clinic-time';
+import { clinicDayKey } from '@/lib/clinic-time';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/db';
@@ -230,26 +230,8 @@ export async function POST(req: NextRequest) {
   // Fire-and-forget: the appointment exists regardless of whether the
   // confirmation message lands, and the patient is about to see the
   // confirmation screen either way.
-  const doctor = await dp.getPractitionerById(practitionerId).catch(() => null);
-  notifyBookingConfirmed({
-    mobile,
-    patientName: `${parsed.data.firstName} ${parsed.data.lastName}`.trim(),
-    doctorName: doctor
-      ? `${doctor.title} ${doctor.firstName} ${doctor.lastName}`.trim()
-      : 'your specialist',
-    when: formatVisitTime(parsed.data.start),
-    branchName: bookingBranch?.nameEn ?? 'the clinic',
-  });
+  void notifyBookingConfirmed(booking.id);
 
   return NextResponse.json({ ok: true, bookingId: booking.id });
 }
 
-/** Human-readable visit time for a notification body. */
-function formatVisitTime(iso: string): string {
-  const date = new Date(iso);
-  return `${date.toLocaleDateString('en-GB', { timeZone: CLINIC_TIME_ZONE,
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-  })} at ${date.toLocaleTimeString('en-US', { timeZone: CLINIC_TIME_ZONE, hour: 'numeric', minute: '2-digit' })}`;
-}
