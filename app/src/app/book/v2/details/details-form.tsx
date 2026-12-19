@@ -1,4 +1,5 @@
 'use client';
+import { otpErrorMessage } from '@/lib/auth/otp-messages';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -33,7 +34,7 @@ export function DetailsForm({ holdId, branchSlug }: { holdId: string; branchSlug
         body: JSON.stringify({ mobile }),
       });
       if (!res.ok) {
-        setError('We could not send the verification code. Check the number and try again.');
+        setError(otpErrorMessage(await res.json().catch(() => ({})), 'request'));
         return;
       }
       setCode('');
@@ -54,7 +55,7 @@ export function DetailsForm({ holdId, branchSlug }: { holdId: string; branchSlug
         body: JSON.stringify({ mobile, code, firstName, lastName }),
       });
       if (!verifyRes.ok) {
-        setError('That code is wrong or has expired. Request a new one and try again.');
+        setError(otpErrorMessage(await verifyRes.json().catch(() => ({})), 'verify'));
         return;
       }
 

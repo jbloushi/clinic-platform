@@ -1,3 +1,4 @@
+import { clinicDayKey } from '@/lib/clinic-time';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getDataProvider } from '@/lib/data';
@@ -19,7 +20,7 @@ export async function POST(req: NextRequest) {
   try {
     // Race check: refetch and ensure no conflict for this practitioner in this slot.
     const dp = getDataProvider();
-    const day = parsed.data.start.slice(0, 10);
+    const day = clinicDayKey(parsed.data.start);
     const dayAppointments = await dp
       .getAppointments({ practitionerId: parsed.data.practitionerId, from: day, to: day })
       .catch(() => []);

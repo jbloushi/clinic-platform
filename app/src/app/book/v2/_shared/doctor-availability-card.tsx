@@ -1,4 +1,5 @@
 'use client';
+import { CLINIC_TIME_ZONE, addDays, clinicDayKey, clinicTodayKey } from '@/lib/clinic-time';
 
 import { Card, CardContent } from '@/components/ui/card';
 import { DoctorAvatar } from '@/components/domain/avatar';
@@ -100,11 +101,9 @@ export function DoctorAvailabilityCard({
 }
 
 function formatDayLabel(startIso: string): string {
-  const date = new Date(startIso);
-  const today = new Date();
-  if (date.toDateString() === today.toDateString()) return 'Today';
-  const tomorrow = new Date(today);
-  tomorrow.setDate(today.getDate() + 1);
-  if (date.toDateString() === tomorrow.toDateString()) return 'Tomorrow';
-  return date.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' });
+  const day = clinicDayKey(startIso);
+  const today = clinicTodayKey();
+  if (day === today) return 'Today';
+  if (day === addDays(today, 1)) return 'Tomorrow';
+  return new Date(startIso).toLocaleDateString('en-US', { timeZone: CLINIC_TIME_ZONE, weekday: 'short', day: 'numeric' });
 }

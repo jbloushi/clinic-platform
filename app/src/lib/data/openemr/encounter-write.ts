@@ -1,3 +1,4 @@
+import { clinicTodayKey } from '@/lib/clinic-time';
 import { restJson } from './client';
 import { env } from '@/lib/env';
 
@@ -34,7 +35,7 @@ export type EncounterInput = {
  * already holds the note verbatim for recovery.
  */
 export async function writeEncounter(input: EncounterInput): Promise<string> {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = clinicTodayKey();
 
   const created = await restJson<any>(
     `/patient/${encodeURIComponent(input.patientId)}/encounter`,

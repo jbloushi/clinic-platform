@@ -1,4 +1,5 @@
 'use client';
+import { CLINIC_TIME_ZONE, addDays, clinicDayKey, clinicTodayKey, dayKeyToDate } from '@/lib/clinic-time';
 
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -47,7 +48,7 @@ export function SlotPicker({
   const byDate = useMemo(() => {
     const map = new Map<string, Slot[]>();
     for (const slot of slots) {
-      const day = slot.start.slice(0, 10);
+      const day = clinicDayKey(slot.start);
       const list = map.get(day) ?? [];
       list.push(slot);
       map.set(day, list);
@@ -57,11 +58,8 @@ export function SlotPicker({
 
   const days = useMemo<AvailabilityDay[]>(() => {
     const list: AvailabilityDay[] = [];
-    const start = new Date(`${from}T00:00:00`);
     for (let i = 0; i < WINDOW_DAYS; i++) {
-      const day = new Date(start);
-      day.setDate(start.getDate() + i);
-      const date = toDateKey(day);
+      const date = addDays(from, i);
       list.push({
         date,
         count: (byDate.get(date) ?? []).filter((slot) => slot.available).length,
@@ -104,7 +102,7 @@ export function SlotPicker({
     );
   }
 
-  const selectedDayLabel = new Date(`${selectedDate}T00:00:00`).toLocaleDateString('en-US', {
+  const selectedDayLabel = dayKeyToDate(selectedDate).toLocaleDateString('en-US', { timeZone: CLINIC_TIME_ZONE,
     weekday: 'short',
     day: 'numeric',
     month: 'short',
@@ -117,7 +115,7 @@ export function SlotPicker({
         days={days}
         value={selectedDate}
         onSelect={chooseDate}
-        min={toDateKey(new Date())}
+        min={clinicTodayKey()}
       />
 
       <h2 className="mb-2.5 mt-6 text-[14.5px] font-semibold">Available times</h2>
@@ -165,9 +163,3 @@ export function SlotPicker({
   );
 }
 
-/** Local-date key, avoiding the UTC shift `toISOString()` introduces. */
-function toDateKey(date: Date): string {
-  const month = `${date.getMonth() + 1}`.padStart(2, '0');
-  const day = `${date.getDate()}`.padStart(2, '0');
-  return `${date.getFullYear()}-${month}-${day}`;
-}

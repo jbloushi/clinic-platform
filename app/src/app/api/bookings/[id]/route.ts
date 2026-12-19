@@ -1,3 +1,4 @@
+import { clinicDayKey } from '@/lib/clinic-time';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/db';
@@ -89,7 +90,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   // The new time must be genuinely open for the same specialist — a reschedule
   // keeps the doctor, so there's no candidate pool to fall back through.
-  const day = start.slice(0, 10);
+  const day = clinicDayKey(start);
   const slots = await dp
     .getAvailableSlots(practitionerId, day, day, service?.durationMinutes, {
       branchId: booking.branchId ?? undefined,

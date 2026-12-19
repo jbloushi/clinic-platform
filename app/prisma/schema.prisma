@@ -100,11 +100,17 @@ model PatientIdentity {
 model OtpCode {
   id         String   @id @default(cuid())
   mobile     String
+  /// SHA-256 of the code, keyed with AUTH_SESSION_SECRET — never the code itself.
   code       String
   expiresAt  DateTime
   consumedAt DateTime?
+  /// Wrong guesses against this code; it is dead once this reaches the cap.
+  attempts   Int      @default(0)
+  /// Requester IP, for per-IP throttling of code requests.
+  requestIp  String?
   createdAt  DateTime @default(now())
   @@index([mobile])
+  @@index([requestIp, createdAt])
 }
 
 /// Session store (iron-session uses cookies but we log active sessions for audit).

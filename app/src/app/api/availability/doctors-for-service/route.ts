@@ -1,3 +1,4 @@
+import { clinicDayKey } from '@/lib/clinic-time';
 import { NextRequest, NextResponse } from 'next/server';
 import { getDataProvider } from '@/lib/data';
 import { listPractitionerOfferings, getEffectiveOfferingConfiguration } from '@/lib/data/offering-repo';
@@ -84,8 +85,8 @@ export async function GET(req: NextRequest) {
       if (!a.nextSlot) return 1; // no availability sorts last
       if (!b.nextSlot) return -1;
 
-      const dayA = a.nextSlot.start.slice(0, 10);
-      const dayB = b.nextSlot.start.slice(0, 10);
+      const dayA = clinicDayKey(a.nextSlot.start);
+      const dayB = clinicDayKey(b.nextSlot.start);
       if (dayA !== dayB) return dayA.localeCompare(dayB);
 
       const tier = PRIORITY_TIER_ORDER[a.assignmentPriorityTier] - PRIORITY_TIER_ORDER[b.assignmentPriorityTier];

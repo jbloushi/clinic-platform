@@ -1,3 +1,4 @@
+import { addDays, clinicTodayKey } from '@/lib/clinic-time';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { ChevronLeft } from 'lucide-react';
@@ -30,9 +31,8 @@ export default async function DoctorProfilePage({
   const doctor = await dp.getPractitionerById(id);
   if (!doctor) notFound();
 
-  const from = date ?? toDateKey(new Date());
-  const windowEnd = new Date(`${from}T00:00:00`);
-  windowEnd.setDate(windowEnd.getDate() + 6);
+  const from = date ?? clinicTodayKey();
+  const windowEnd = addDays(from, 6);
   // A doctor who doesn't work at the selected branch has nothing to offer here,
   // and showing their profile with an empty calendar reads as a fault rather
   // than a boundary. Send the patient back to the list for that branch.
@@ -43,7 +43,7 @@ export default async function DoctorProfilePage({
 
   const [slots, services] = await Promise.all([
     dp
-      .getAvailableSlots(id, from, toDateKey(windowEnd), undefined, {
+      .getAvailableSlots(id, from, windowEnd, undefined, {
         branchId: selectedBranch?.id,
       })
       .catch(() => []),
@@ -153,9 +153,3 @@ function shortestDuration(durations: (number | undefined)[]): number | null {
   return valid.length > 0 ? Math.min(...valid) : null;
 }
 
-/** Local-date key, avoiding the UTC shift `toISOString()` introduces. */
-function toDateKey(date: Date): string {
-  const month = `${date.getMonth() + 1}`.padStart(2, '0');
-  const day = `${date.getDate()}`.padStart(2, '0');
-  return `${date.getFullYear()}-${month}-${day}`;
-}

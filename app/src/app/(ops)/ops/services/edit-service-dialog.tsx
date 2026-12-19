@@ -1,4 +1,5 @@
 'use client';
+import { toMajor, toMinor } from '@/lib/utils';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -53,7 +54,7 @@ export function EditServiceDialog({
     summaryAr: service.summaryAr ?? '',
     departmentId: service.departmentId ?? '',
     durationMinutes: String(service.durationMinutes),
-    price: (service.priceMinor / 1000).toFixed(3),
+    price: toMajor(service.priceMinor).toFixed(3),
     publishedOnWeb: service.publishedOnWeb,
   });
   const [regenerateSlug, setRegenerateSlug] = useState(false);
@@ -68,7 +69,7 @@ export function EditServiceDialog({
       summaryAr: service.summaryAr ?? '',
       departmentId: service.departmentId ?? '',
       durationMinutes: String(service.durationMinutes),
-      price: (service.priceMinor / 1000).toFixed(3),
+      price: toMajor(service.priceMinor).toFixed(3),
       publishedOnWeb: service.publishedOnWeb,
     });
     setRegenerateSlug(false);
@@ -90,7 +91,7 @@ export function EditServiceDialog({
           departmentId: form.departmentId || null,
           durationMinutes: Number(form.durationMinutes),
           // Prices are entered in dinars and stored in fils.
-          priceMinor: Math.round(Number(form.price) * 1000),
+          priceMinor: toMinor(form.price),
           publishedOnWeb: form.publishedOnWeb,
           regenerateSlug,
         }),

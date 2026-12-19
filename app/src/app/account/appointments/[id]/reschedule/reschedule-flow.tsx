@@ -1,4 +1,5 @@
 'use client';
+import { CLINIC_TIME_ZONE, clinicDayKey, dayKeyToDate } from '@/lib/clinic-time';
 
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -41,7 +42,7 @@ export function RescheduleFlow({
       // The time they already hold isn't a move — leave it out so it can't be
       // "rescheduled" onto itself.
       if (slot.start === currentStart) continue;
-      const day = slot.start.slice(0, 10);
+      const day = clinicDayKey(slot.start);
       const list = map.get(day) ?? [];
       list.push(slot);
       map.set(day, list);
@@ -107,7 +108,7 @@ export function RescheduleFlow({
   }
 
   const selectedDayLabel = selectedDate
-    ? new Date(`${selectedDate}T00:00:00`).toLocaleDateString('en-US', {
+    ? dayKeyToDate(selectedDate).toLocaleDateString('en-US', { timeZone: CLINIC_TIME_ZONE,
         weekday: 'short',
         day: 'numeric',
         month: 'short',

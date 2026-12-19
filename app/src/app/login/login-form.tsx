@@ -1,4 +1,5 @@
 'use client';
+import { otpErrorMessage } from '@/lib/auth/otp-messages';
 
 import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -33,7 +34,7 @@ export function PatientLoginForm() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setError('Could not send code');
+        setError(otpErrorMessage(data, 'request'));
         return;
       }
       setStep('code');
@@ -54,7 +55,7 @@ export function PatientLoginForm() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setError('Wrong or expired code');
+        setError(otpErrorMessage(data, 'verify'));
         return;
       }
       router.push(returnTo || data.redirect || '/account/appointments');

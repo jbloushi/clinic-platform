@@ -1,3 +1,4 @@
+import { CLINIC_TIME_ZONE, clinicTodayKey } from '@/lib/clinic-time';
 import { CalendarDays, LayoutDashboard, Stethoscope, Users, Wallet } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -13,7 +14,7 @@ import type { Appointment, Practitioner } from '@/lib/data/types';
 export const dynamic = 'force-dynamic';
 
 export default async function OpsDashboardPage() {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = clinicTodayKey();
   const dp = getDataProvider();
 
   let practitioners: Practitioner[] = [];
@@ -44,7 +45,7 @@ export default async function OpsDashboardPage() {
         eyebrow="Overview"
         icon={<LayoutDashboard className="h-5 w-5" />}
         title="Today at a glance"
-        description={new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+        description={new Date().toLocaleDateString('en-US', { timeZone: CLINIC_TIME_ZONE, weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
       />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

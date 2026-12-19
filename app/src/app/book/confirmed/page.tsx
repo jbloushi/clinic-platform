@@ -1,3 +1,4 @@
+import { CLINIC_TIME_ZONE } from '@/lib/clinic-time';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { CalendarPlus, Check, IdCard, LifeBuoy } from 'lucide-react';
@@ -26,7 +27,7 @@ export default async function ConfirmedPage({
 
   const awaitingPayment = booking.status === 'pending_payment' || booking.status === 'held';
   const reference = `AJ-${booking.id.slice(-4).toUpperCase()}`;
-  const when = booking.startAt.toLocaleDateString('en-US', {
+  const when = booking.startAt.toLocaleDateString('en-US', { timeZone: CLINIC_TIME_ZONE,
     weekday: 'short',
     day: 'numeric',
     month: 'short',

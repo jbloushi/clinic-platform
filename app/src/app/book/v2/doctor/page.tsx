@@ -1,3 +1,4 @@
+import { clinicDayKey } from '@/lib/clinic-time';
 import { redirect } from 'next/navigation';
 import { BookShell } from '@/components/domain/book-shell';
 import { getBranchBySlug } from '@/lib/data/reference-repo';
@@ -94,8 +95,8 @@ export default async function BookV2DoctorPage({
       if (!a.nextAvailable) return 1;
       if (!b.nextAvailable) return -1;
 
-      const dayA = a.nextAvailable.start.slice(0, 10);
-      const dayB = b.nextAvailable.start.slice(0, 10);
+      const dayA = clinicDayKey(a.nextAvailable.start);
+      const dayB = clinicDayKey(b.nextAvailable.start);
       if (dayA !== dayB) return dayA.localeCompare(dayB);
 
       const tier = PRIORITY_TIER_ORDER[a.assignmentPriorityTier] - PRIORITY_TIER_ORDER[b.assignmentPriorityTier];

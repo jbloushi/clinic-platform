@@ -1,4 +1,5 @@
 import type { Appointment, AppointmentStatus, Facility, Patient, Practitioner } from '../types';
+import { clinicDateTimeToUtc, clinicDayKey, clinicTimeOfDay } from '@/lib/clinic-time';
 import { env } from '@/lib/env';
 
 /**
@@ -233,9 +234,9 @@ export function toAppointment(dto: OpenEMRAppointmentDto): Appointment {
 
 function combineDateTime(date?: string, time?: string): string {
   if (!date) return '';
-  const t = time || '00:00:00';
-  // Interpret as local time — OpenEMR stores calendar events in server local time
-  return new Date(`${date}T${t}`).toISOString();
+  const t = (time || '00:00').slice(0, 5);
+  // OpenEMR stores calendar events as clinic wall-clock time, not UTC.
+  return clinicDateTimeToUtc(date, t).toISOString();
 }
 
 /**
@@ -286,11 +287,9 @@ export function toApptStatusCode(status: AppointmentStatus): string {
 }
 
 export function splitDateTime(iso: string): { date: string; time: string } {
-  const d = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, '0');
   return {
-    date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+    date: clinicDayKey(iso),
     // OpenEMR appointment API validates pc_startTime as exactly 5 chars (HH:MM)
-    time: `${pad(d.getHours())}:${pad(d.getMinutes())}`,
+    time: clinicTimeOfDay(iso),
   };
 }

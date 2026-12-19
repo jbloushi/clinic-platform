@@ -1,4 +1,5 @@
 'use client';
+import { clinicDayKey } from '@/lib/clinic-time';
 
 import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
@@ -122,7 +123,7 @@ function DoctorPicker({
           specialty={d.specialty}
           photoUrl={d.photoUrl}
           previewSlots={d.previewSlots}
-          onSlotClick={(slot) => onSelect(d, slot.start.slice(0, 10))}
+          onSlotClick={(slot) => onSelect(d, clinicDayKey(slot.start))}
           onMoreTimes={() => onSelect(d)}
           moreTimesLabel="Choose a time"
         />

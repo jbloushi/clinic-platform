@@ -162,10 +162,11 @@ const DEPARTMENT_SPECIALTIES: Record<string, string[]> = {
 
 /** Prices for the four public services, in fils. Previously hardcoded to 2500. */
 const CATALOG_SERVICE_PRICE_MINOR: Record<string, number> = {
-  'bariatric-consultation': 3000,
-  'gastroenterology-consultation': 2500,
-  'nutrition-consultation': 1800,
-  'surgical-consultation': 2500,
+  // Fils (1 KD = 1000): 30 / 25 / 18 / 25 KD.
+  'bariatric-consultation': 30000,
+  'gastroenterology-consultation': 25000,
+  'nutrition-consultation': 18000,
+  'surgical-consultation': 25000,
 };
 
 function specialtyKey(value: string): string {
@@ -295,7 +296,7 @@ async function mergeCatalogServices() {
         summaryAr: service.summary.ar,
         departmentId: department?.id ?? null,
         durationMinutes: service.durationMinutes ?? 30,
-        priceMinor: CATALOG_SERVICE_PRICE_MINOR[service.slug] ?? 2500,
+        priceMinor: CATALOG_SERVICE_PRICE_MINOR[service.slug] ?? 25000,
         currency: 'KWD',
         active: true,
         showInServiceSearch: true,

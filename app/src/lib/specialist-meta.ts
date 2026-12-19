@@ -1,3 +1,4 @@
+import { CLINIC_TIME_ZONE, addDays, clinicDayKey, clinicTodayKey } from '@/lib/clinic-time';
 /**
  * Display helpers for specialist identity and availability.
  *
@@ -34,18 +35,16 @@ export function formatSpecialistRole(physicianType?: string | null): string | nu
  */
 export function availabilityTone(nextAvailable?: NextAvailable): 'today' | 'soon' | 'none' {
   if (!nextAvailable) return 'none';
-  return new Date(nextAvailable.iso).toDateString() === new Date().toDateString() ? 'today' : 'soon';
+  return clinicDayKey(nextAvailable.iso) === clinicTodayKey() ? 'today' : 'soon';
 }
 
 /** Human label for a slot's ISO start: "Today at 9:00 AM" / "Tomorrow at …" / "Mon, Jul 14 · …". */
 export function formatNextAvailable(iso: string): string {
   const d = new Date(iso);
-  const today = new Date();
-  const tomorrow = new Date();
-  tomorrow.setDate(today.getDate() + 1);
-  const isSame = (a: Date, b: Date) => a.toDateString() === b.toDateString();
-  const time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  if (isSame(d, today)) return `Today at ${time}`;
-  if (isSame(d, tomorrow)) return `Tomorrow at ${time}`;
-  return `${d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })} · ${time}`;
+  const day = clinicDayKey(iso);
+  const today = clinicTodayKey();
+  const time = d.toLocaleTimeString('en-US', { timeZone: CLINIC_TIME_ZONE, hour: 'numeric', minute: '2-digit' });
+  if (day === today) return `Today at ${time}`;
+  if (day === addDays(today, 1)) return `Tomorrow at ${time}`;
+  return `${d.toLocaleDateString('en-US', { timeZone: CLINIC_TIME_ZONE, weekday: 'short', month: 'short', day: 'numeric' })} · ${time}`;
 }

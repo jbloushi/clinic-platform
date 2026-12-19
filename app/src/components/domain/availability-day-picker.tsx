@@ -1,4 +1,5 @@
 'use client';
+import { CLINIC_TIME_ZONE, dayKeyToDate } from '@/lib/clinic-time';
 
 import { CalendarDays } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -38,7 +39,7 @@ export function AvailabilityDayPicker({
     <div className={cn('space-y-2.5', className)}>
       <div className="rail" role="group" aria-label="Choose a day">
         {days.map((day) => {
-          const date = new Date(day.date);
+          const date = dayKeyToDate(day.date);
           const active = day.date === value;
           const disabled = day.count === 0;
           return (
@@ -48,7 +49,7 @@ export function AvailabilityDayPicker({
               disabled={disabled}
               aria-pressed={active}
               onClick={() => onSelect(day.date)}
-              aria-label={`${date.toLocaleDateString('en-US', {
+              aria-label={`${date.toLocaleDateString('en-US', { timeZone: CLINIC_TIME_ZONE,
                 weekday: 'long',
                 month: 'long',
                 day: 'numeric',
@@ -61,10 +62,10 @@ export function AvailabilityDayPicker({
               )}
             >
               <span className={cn('text-[11px]', active ? 'opacity-80' : 'text-muted-foreground')}>
-                {date.toLocaleDateString('en-US', { weekday: 'short' })}
+                {date.toLocaleDateString('en-US', { timeZone: CLINIC_TIME_ZONE, weekday: 'short' })}
               </span>
               <span className="font-editorial text-[17px] font-semibold leading-tight tabular-nums">
-                {date.getDate()}
+                {Number(day.date.slice(8))}
               </span>
             </button>
           );

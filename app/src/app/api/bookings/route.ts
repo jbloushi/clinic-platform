@@ -1,3 +1,4 @@
+import { CLINIC_TIME_ZONE, clinicDayKey } from '@/lib/clinic-time';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/db';
@@ -124,7 +125,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'practitioner_not_at_branch' }, { status: 400 });
   }
   const candidatePool = parsed.data.practitionerId ? [parsed.data.practitionerId] : eligibleUuids;
-  const targetDate = parsed.data.start.slice(0, 10);
+  const targetDate = clinicDayKey(parsed.data.start);
   const availability = await Promise.all(
     candidatePool.map(async (candidate) => ({
       candidate,
@@ -246,9 +247,9 @@ export async function POST(req: NextRequest) {
 /** Human-readable visit time for a notification body. */
 function formatVisitTime(iso: string): string {
   const date = new Date(iso);
-  return `${date.toLocaleDateString('en-GB', {
+  return `${date.toLocaleDateString('en-GB', { timeZone: CLINIC_TIME_ZONE,
     weekday: 'short',
     day: 'numeric',
     month: 'short',
-  })} at ${date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
+  })} at ${date.toLocaleTimeString('en-US', { timeZone: CLINIC_TIME_ZONE, hour: 'numeric', minute: '2-digit' })}`;
 }

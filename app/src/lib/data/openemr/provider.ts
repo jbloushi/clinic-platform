@@ -1,3 +1,4 @@
+import { clinicDayKey } from '@/lib/clinic-time';
 import type { DataProvider } from '../provider';
 import type {
   Appointment,
@@ -210,8 +211,8 @@ export const openemrProvider: DataProvider = {
 
     // OpenEMR's /api/appointment ignores date_start/date_end — filter locally so
     // day/range views are correct. Compare on the calendar date (local).
-    if (q.from) items = items.filter((a) => a.start.slice(0, 10) >= q.from!);
-    if (q.to) items = items.filter((a) => a.start.slice(0, 10) <= q.to!);
+    if (q.from) items = items.filter((a) => clinicDayKey(a.start) >= q.from!);
+    if (q.to) items = items.filter((a) => clinicDayKey(a.start) <= q.to!);
     // Same for the practitioner filter, in case OpenEMR returned extras.
     if (q.practitionerId) {
       const numeric = /^\d+$/.test(q.practitionerId) ? q.practitionerId : pracMap.byUuid.get(q.practitionerId);
@@ -399,7 +400,7 @@ export async function getAvailableSlotsBulk(
       .map(toAppointment)
       .filter((a) => a.status !== 'cancelled')
       // OpenEMR ignores the date filter — enforce it locally (same as getAppointments).
-      .filter((a) => a.start.slice(0, 10) >= from && a.start.slice(0, 10) <= to);
+      .filter((a) => clinicDayKey(a.start) >= from && clinicDayKey(a.start) <= to);
   } catch {
     items = []; // fail open — an empty booked list just means "show all slots as free"
   }
@@ -455,7 +456,7 @@ export async function rankSpecialistsForSlot(
     return a.localeCompare(b);
   });
 
-  const day = startIso.slice(0, 10);
+  const day = clinicDayKey(startIso);
   const startMs = +new Date(startIso);
   const endMs = +new Date(endIso);
 
@@ -464,7 +465,7 @@ export async function rankSpecialistsForSlot(
     const raw = await restJson<any>('/appointment', { query: { date_start: day, date_end: day } });
     items = extractArray<OpenEMRAppointmentDto>(raw)
       .map(toAppointment)
-      .filter((a) => a.status !== 'cancelled' && a.start.slice(0, 10) === day);
+      .filter((a) => a.status !== 'cancelled' && clinicDayKey(a.start) === day);
   } catch {
     items = []; // fail open — treating every candidate as free when the read fails is
     // safer than blocking every booking; the BookingHold unique-constraint gate and

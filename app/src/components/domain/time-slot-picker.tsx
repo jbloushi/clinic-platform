@@ -1,4 +1,5 @@
 'use client';
+import { clinicHour } from '@/lib/clinic-time';
 
 import { Sun, Sunrise, Sunset } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -91,7 +92,7 @@ function bucketSlots(slots: Slot[]): Bucket[] {
   const afternoon: Slot[] = [];
   const evening: Slot[] = [];
   for (const slot of slots) {
-    const hour = new Date(slot.start).getHours();
+    const hour = clinicHour(slot.start);
     if (hour < 12) morning.push(slot);
     else if (hour < 17) afternoon.push(slot);
     else evening.push(slot);

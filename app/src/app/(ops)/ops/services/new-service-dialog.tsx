@@ -1,4 +1,5 @@
 'use client';
+import { toMinor } from '@/lib/utils';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -36,7 +37,7 @@ export function NewServiceDialog() {
         body: JSON.stringify({
           name,
           durationMinutes: Number(duration),
-          priceMinor: Math.round(Number(price) * 100),
+          priceMinor: toMinor(price),
           showInServiceSearch: showInSearch,
         }),
       });

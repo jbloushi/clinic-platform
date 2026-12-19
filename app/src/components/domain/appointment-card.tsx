@@ -1,3 +1,4 @@
+import { CLINIC_TIME_ZONE } from '@/lib/clinic-time';
 import Link from 'next/link';
 import { DoctorAvatar } from './avatar';
 import { AppointmentStatusBadge, appointmentStatusBand } from './status-badge';
@@ -49,7 +50,7 @@ export function AppointmentCard({
   className?: string;
 }) {
   const date = new Date(start);
-  const exact = date.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' });
+  const exact = date.toLocaleDateString('en-US', { timeZone: CLINIC_TIME_ZONE, weekday: 'short', day: 'numeric', month: 'short' });
   const relative = formatRelativeDay(start);
   const awaitingPayment = status === 'pending_payment' || status === 'held';
 

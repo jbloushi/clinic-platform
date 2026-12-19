@@ -1,3 +1,4 @@
+import { CLINIC_TIME_ZONE } from '@/lib/clinic-time';
 import Link from 'next/link';
 import { DoctorAvatar } from './avatar';
 import { cn, formatTime } from '@/lib/utils';
@@ -30,7 +31,7 @@ export function BookingSummary({
   className?: string;
 }) {
   const date = new Date(start);
-  const when = `${date.toLocaleDateString('en-US', {
+  const when = `${date.toLocaleDateString('en-US', { timeZone: CLINIC_TIME_ZONE,
     weekday: 'short',
     day: 'numeric',
     month: 'short',

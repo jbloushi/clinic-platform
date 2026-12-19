@@ -1,4 +1,5 @@
 'use client';
+import { clinicDayKey } from '@/lib/clinic-time';
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -54,14 +55,17 @@ export function DoctorRecommendationStep({
   const [reservingSlot, setReservingSlot] = useState<{ uuid: string; start: string } | null>(null);
   const [browsingDoctor, setBrowsingDoctor] = useState<DoctorForService | null>(null);
 
+  // Primitive deps: a new `range` object with the same dates must not refetch.
+  const rangeFrom = range?.from;
+  const rangeTo = range?.to;
   useEffect(() => {
     let cancelled = false;
     setDoctors(null);
     setError(null);
     const query = new URLSearchParams({ serviceId: service.id, branchId });
-    if (range) {
-      query.set('from', range.from);
-      query.set('to', range.to);
+    if (rangeFrom && rangeTo) {
+      query.set('from', rangeFrom);
+      query.set('to', rangeTo);
     }
     fetch(`/api/availability/doctors-for-service?${query}`)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error('failed'))))
@@ -74,7 +78,7 @@ export function DoctorRecommendationStep({
     return () => {
       cancelled = true;
     };
-  }, [service.id, branchId, range?.from, range?.to]);
+  }, [service.id, branchId, rangeFrom, rangeTo]);
 
   // No offering here allows a named pick — fall back to the blind,
   // auto-assign-only flow rather than showing an empty screen. Deferred to an
@@ -100,7 +104,7 @@ export function DoctorRecommendationStep({
         bookingEntryPath="SERVICE_PATH"
         onBack={() => setBrowsingDoctor(null)}
         backLabel="Back to doctors"
-        initialDate={browsingDoctor.nextSlot?.start.slice(0, 10)}
+        initialDate={browsingDoctor.nextSlot ? clinicDayKey(browsingDoctor.nextSlot.start) : undefined}
       />
     );
   }

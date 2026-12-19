@@ -1,5 +1,10 @@
+import { clinicDayKey } from '@/lib/clinic-time';
 import type { DataProvider } from '../provider';
 import { getCrossBranchBufferRanges } from '../travel-buffer';
+import { listAvailabilityRules } from '../availability-repo';
+import { generateSlotsFromBooked } from '../openemr/slots';
+import { prisma } from '@/lib/db';
+import { clinicDateTimeToUtc, clinicDayRange, clinicTodayKey } from '@/lib/clinic-time';
 import type {
   Appointment,
   AppointmentQuery,
@@ -9,8 +14,27 @@ import type {
   MedicalHistory,
   Patient,
   Practitioner,
-  Slot,
-} from '../types';
+  } from '../types';
+
+/**
+ * Mock-mode state.
+ *
+ * Kept on `globalThis` because Next compiles route handlers and server
+ * components into separate bundles, each with its own copy of this module: an
+ * appointment pushed by the finalize API route was invisible to the ops
+ * calendar page. One process-wide store fixes that, and `hydrate()` rebuilds
+ * patients and appointments from the platform DB after a dev-server restart,
+ * since BookingHold rows outlive the in-memory roster.
+ */
+type MockStore = {
+  practitioners: Practitioner[];
+  facilities: Facility[];
+  facilitySequence: number;
+  patients: Patient[];
+  appointments: Appointment[];
+  sequence: number;
+  hydrated: Promise<void> | null;
+};
 
 const availability: Practitioner['availability'] = [
   { dayOfWeek: 0, startTime: '09:00', endTime: '13:00', slotMinutes: 30 },
@@ -20,13 +44,13 @@ const availability: Practitioner['availability'] = [
   { dayOfWeek: 4, startTime: '09:00', endTime: '13:00', slotMinutes: 30 },
 ];
 
-let practitioners: Practitioner[] = [
-  ['mock-practitioner-1', 'Mariam', 'Al-Sabah', 'Obesity & bariatric surgery', 3000],
-  ['mock-practitioner-2', 'Omar', 'Haddad', 'Gastroenterology, endoscopy & liver', 2500],
-  ['mock-practitioner-3', 'Noor', 'Khalil', 'Clinical nutrition', 1800],
-  ['mock-practitioner-4', 'Yousef', 'Rahman', 'Plastic & reconstructive surgery', 3000],
-  ['mock-practitioner-5', 'Dana', 'Nasser', 'General & specialist surgery', 2500],
-  ['mock-practitioner-6', 'Fahad', 'Saleh', 'Gastroenterology, endoscopy & liver', 2500],
+const seedPractitioners = (): Practitioner[] => [
+  ['mock-practitioner-1', 'Mariam', 'Al-Sabah', 'Obesity & bariatric surgery', 30000],
+  ['mock-practitioner-2', 'Omar', 'Haddad', 'Gastroenterology, endoscopy & liver', 25000],
+  ['mock-practitioner-3', 'Noor', 'Khalil', 'Clinical nutrition', 18000],
+  ['mock-practitioner-4', 'Yousef', 'Rahman', 'Plastic & reconstructive surgery', 30000],
+  ['mock-practitioner-5', 'Dana', 'Nasser', 'General & specialist surgery', 25000],
+  ['mock-practitioner-6', 'Fahad', 'Saleh', 'Gastroenterology, endoscopy & liver', 25000],
 ].map(([id, firstName, lastName, specialty, fee]) => ({
   id: String(id),
   firstName: String(firstName),
@@ -45,13 +69,12 @@ let practitioners: Practitioner[] = [
  * linking screen all behave in mock mode. Ids are numeric strings because
  * OpenEMR facility ids are numeric and `pc_facility` stores them that way.
  */
-let facilities: Facility[] = [
+const seedFacilities = (): Facility[] => [
   { id: '9001', name: 'Hawally branch', address: 'Hawally, Kuwait', active: true },
   { id: '9002', name: 'Jahra branch', address: 'Jahra, Kuwait', active: true },
 ];
-let facilitySequence = 9002;
 
-let patients: Patient[] = Array.from({ length: 25 }, (_, index) => ({
+const seedPatients = (): Patient[] => Array.from({ length: 25 }, (_, index) => ({
   id: `mock-patient-${index + 1}`,
   openemrPid: String(1000 + index),
   firstName: `Patient${index + 1}`,
@@ -68,12 +91,10 @@ let patients: Patient[] = Array.from({ length: 25 }, (_, index) => ({
  * relative to today so they don't age out. Mock-mode only; nothing here reaches
  * an OpenEMR-backed environment.
  */
-function seedAppointments(): Appointment[] {
-  const at = (hour: number, minute: number) => {
-    const date = new Date();
-    date.setHours(hour, minute, 0, 0);
-    return date.toISOString();
-  };
+function seedAppointments(patients: Patient[], practitioners: Practitioner[]): Appointment[] {
+  const today = clinicTodayKey();
+  const at = (hour: number, minute: number) =>
+    clinicDateTimeToUtc(today, `${hour}:${minute}`).toISOString();
 
   return [
     ['mock-appointment-1', 'mock-patient-1', 'mock-practitioner-2', 9, 'Obesity consult'],
@@ -98,8 +119,74 @@ function seedAppointments(): Appointment[] {
   });
 }
 
-let appointments: Appointment[] = seedAppointments();
-let sequence = 100;
+function createStore(): MockStore {
+  const practitioners = seedPractitioners();
+  const patients = seedPatients();
+  return {
+    practitioners,
+    facilities: seedFacilities(),
+    facilitySequence: 9002,
+    patients,
+    appointments: seedAppointments(patients, practitioners),
+    sequence: 100,
+    hydrated: null,
+  };
+}
+
+const globalStore = globalThis as unknown as { __clinicMockStore?: MockStore };
+const store: MockStore = (globalStore.__clinicMockStore ??= createStore());
+const { practitioners, facilities, patients, appointments } = store;
+
+/** Re-attach DB-backed patients and confirmed bookings once per process. */
+function hydrate(): Promise<void> {
+  store.hydrated ??= (async () => {
+    try {
+      const identities = await prisma.patientIdentity.findMany({
+        where: { openemrPatientUuid: { startsWith: 'mock-patient-' } },
+      });
+      for (const identity of identities) {
+        if (patients.some((p) => p.id === identity.openemrPatientUuid)) continue;
+        patients.push({
+          id: identity.openemrPatientUuid!,
+          firstName: identity.firstName ?? 'Patient',
+          lastName: identity.lastName ?? '',
+          mobile: identity.mobile,
+          sex: 'unknown',
+          createdAt: identity.createdAt.toISOString(),
+        } as Patient);
+      }
+      const holds = await prisma.bookingHold.findMany({
+        where: { status: 'confirmed', openemrAppointmentId: { startsWith: 'mock-appointment-' } },
+      });
+      const holdIdentities = new Map(
+        (
+          await prisma.patientIdentity.findMany({
+            where: { id: { in: holds.map((h) => h.patientIdentityId).filter((v): v is string => Boolean(v)) } },
+          })
+        ).map((i) => [i.id, i]),
+      );
+      for (const hold of holds) {
+        if (appointments.some((a) => a.id === hold.openemrAppointmentId)) continue;
+        const practitioner = practitioners.find((p) => p.id === hold.practitionerOpenemrId);
+        const identity = hold.patientIdentityId ? holdIdentities.get(hold.patientIdentityId) : undefined;
+        appointments.push({
+          id: hold.openemrAppointmentId!,
+          patientId: identity?.openemrPatientUuid ?? `identity-${hold.patientIdentityId}`,
+          patientName: identity ? [identity.firstName, identity.lastName].filter(Boolean).join(' ') : undefined,
+          practitionerId: hold.practitionerOpenemrId,
+          practitionerName: practitioner ? `${practitioner.title} ${practitioner.firstName} ${practitioner.lastName}` : undefined,
+          start: hold.startAt.toISOString(),
+          end: hold.endAt.toISOString(),
+          status: 'confirmed',
+          reason: hold.reason ?? undefined,
+        });
+      }
+    } catch (error) {
+      console.error('[mock] hydration from platform DB failed:', error);
+    }
+  })();
+  return store.hydrated;
+}
 
 function clone<T>(value: T): T {
   return structuredClone(value);
@@ -138,6 +225,7 @@ export const mockProvider: DataProvider = {
     return { items: clone(items), total };
   },
   async getPatientById(id) {
+    await hydrate();
     return clone(patients.find((patient) => patient.id === id) ?? null);
   },
   async createPatient(data) {
@@ -167,7 +255,7 @@ export const mockProvider: DataProvider = {
     return clone(practitioners.find((practitioner) => practitioner.id === id) ?? null);
   },
   async createPractitioner(data) {
-    const practitioner: Practitioner = { ...data, id: `mock-practitioner-${++sequence}` };
+    const practitioner: Practitioner = { ...data, id: `mock-practitioner-${++store.sequence}` };
     practitioners.push(practitioner);
     return clone(practitioner);
   },
@@ -189,62 +277,44 @@ export const mockProvider: DataProvider = {
     return clone(facilities.find((facility) => facility.id === id) ?? null);
   },
   async createFacility(data) {
-    const facility: Facility = { id: String(++facilitySequence), ...data, active: true };
+    const facility: Facility = { id: String(++store.facilitySequence), ...data, active: true };
     facilities.push(facility);
     return clone(facility);
   },
   async getAvailableSlots(practitionerId, from, to, slotMinutes, opts) {
+    await hydrate();
     const practitioner = practitioners.find((item) => item.id === practitionerId && item.active);
     if (!practitioner) return [];
-    // Same source as the OpenEMR provider: cross-branch buffer ranges live in
-    // the platform's own BookingHold table, not in the mock fixtures, so this
-    // reuses the identical helper for parity between the two providers.
-    const bufferRanges = opts?.branchId
-      ? await getCrossBranchBufferRanges(
-          practitionerId,
-          opts.branchId,
-          new Date(`${from}T00:00:00.000Z`),
-          new Date(`${to}T23:59:59.000Z`),
-        )
-      : [];
-    const slots: Slot[] = [];
-    for (let cursor = new Date(`${from}T00:00:00.000Z`); cursor <= new Date(`${to}T00:00:00.000Z`); cursor.setUTCDate(cursor.getUTCDate() + 1)) {
-      const date = cursor.toISOString().slice(0, 10);
-      const dayRules = practitioner.availability.filter(
-        (item) =>
-          item.dayOfWeek === cursor.getUTCDay() &&
-          // Same convention as the platform repo: a rule without a branch
-          // applies everywhere.
-          (!opts?.branchId || !item.branchId || item.branchId === opts.branchId),
-      );
-      for (const rule of dayRules) {
-        const minutes = slotMinutes ?? rule.slotMinutes;
-        const startOfDay = Date.parse(`${date}T${rule.startTime}:00.000Z`);
-        const endOfDay = Date.parse(`${date}T${rule.endTime}:00.000Z`);
-        for (let start = startOfDay; start + minutes * 60_000 <= endOfDay; start += minutes * 60_000) {
-          const end = start + minutes * 60_000;
-          const bookedElsewhere = appointments.some((appointment) => appointment.practitionerId === practitionerId && appointment.status !== 'cancelled' && Date.parse(appointment.start) < end && Date.parse(appointment.end) > start);
-          const buffered = bufferRanges.some((r) => r.start < end && r.end > start);
-          const available = !bookedElsewhere && !buffered;
-          slots.push({ practitionerId, start: new Date(start).toISOString(), end: new Date(end).toISOString(), available });
-        }
-      }
-    }
-    return slots;
+    // Same rule source and generator as the OpenEMR provider, so availability
+    // configured in /ops (and by `seed:offerings`) applies in mock mode too.
+    const range = clinicDayRange(from, to);
+    const [rules, bufferRanges] = await Promise.all([
+      listAvailabilityRules(practitionerId, opts?.branchId),
+      opts?.branchId
+        ? getCrossBranchBufferRanges(practitionerId, opts.branchId, range.start, range.end)
+        : Promise.resolve([]),
+    ]);
+    const booked = appointments
+      .filter((a) => a.practitionerId === practitionerId && a.status !== 'cancelled')
+      .map((a) => ({ start: Date.parse(a.start), end: Date.parse(a.end) }));
+    return generateSlotsFromBooked(practitionerId, rules, from, to, [...booked, ...bufferRanges], slotMinutes);
   },
   async getAppointments(query: AppointmentQuery = {}) {
+    await hydrate();
     let items = appointments;
     if (query.patientId) items = items.filter((item) => item.patientId === query.patientId);
     if (query.practitionerId) items = items.filter((item) => item.practitionerId === query.practitionerId);
-    if (query.from) items = items.filter((item) => item.start.slice(0, 10) >= query.from!);
-    if (query.to) items = items.filter((item) => item.start.slice(0, 10) <= query.to!);
+    if (query.from) items = items.filter((item) => clinicDayKey(item.start) >= query.from!);
+    if (query.to) items = items.filter((item) => clinicDayKey(item.start) <= query.to!);
     if (query.status) items = items.filter((item) => query.status!.includes(item.status));
     return clone(items);
   },
   async getAppointmentById(id) {
+    await hydrate();
     return clone(appointments.find((appointment) => appointment.id === id) ?? null);
   },
   async createAppointment(data) {
+    await hydrate();
     const practitioner = practitioners.find((item) => item.id === data.practitionerId);
     const patient = patients.find((item) => item.id === data.patientId);
     if (!practitioner || !patient) throw new Error('Patient or practitioner not found');

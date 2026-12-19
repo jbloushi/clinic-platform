@@ -1,4 +1,5 @@
 'use client';
+import { addDays, clinicTodayKey } from '@/lib/clinic-time';
 
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight, Check, Layers } from 'lucide-react';
@@ -199,10 +200,6 @@ function RangePicker({
   const [customFrom, setCustomFrom] = useState('');
   const [customTo, setCustomTo] = useState('');
 
-  function toISODate(d: Date) {
-    return d.toISOString().slice(0, 10);
-  }
-
   function continueWithRange() {
     if (preset === 'custom') {
       if (!customFrom || !customTo || customFrom > customTo) return;
@@ -210,11 +207,8 @@ function RangePicker({
       return;
     }
     const chosen = RANGE_PRESETS.find((p) => p.key === preset)!;
-    const from = new Date();
-    from.setDate(from.getDate() + (chosen.offsetDays ?? 0));
-    const to = new Date(from);
-    to.setDate(to.getDate() + chosen.days - 1);
-    onSelect({ from: toISODate(from), to: toISODate(to) });
+    const from = addDays(clinicTodayKey(), chosen.offsetDays ?? 0);
+    onSelect({ from, to: addDays(from, chosen.days - 1) });
   }
 
   const customInvalid = preset === 'custom' && customFrom && customTo && customFrom > customTo;
@@ -285,7 +279,7 @@ function RangePicker({
               <input
                 type="date"
                 value={customFrom}
-                min={toISODate(new Date())}
+                min={clinicTodayKey()}
                 onChange={(e) => setCustomFrom(e.target.value)}
                 className="mt-1 block w-full rounded-md border bg-card px-3 py-2 text-sm"
               />
@@ -295,7 +289,7 @@ function RangePicker({
               <input
                 type="date"
                 value={customTo}
-                min={customFrom || toISODate(new Date())}
+                min={customFrom || clinicTodayKey()}
                 onChange={(e) => setCustomTo(e.target.value)}
                 className="mt-1 block w-full rounded-md border bg-card px-3 py-2 text-sm"
               />

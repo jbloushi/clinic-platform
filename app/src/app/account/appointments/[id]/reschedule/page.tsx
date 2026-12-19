@@ -1,3 +1,4 @@
+import { CLINIC_TIME_ZONE, addDays, clinicTodayKey } from '@/lib/clinic-time';
 import { notFound, redirect } from 'next/navigation';
 import { BookShell } from '@/components/domain/book-shell';
 import { prisma } from '@/lib/db';
@@ -38,11 +39,10 @@ export default async function ReschedulePage({ params }: { params: Promise<{ id:
     getBookableService(booking.serviceId),
   ]);
 
-  const from = toDateKey(new Date());
-  const windowEnd = new Date();
-  windowEnd.setDate(windowEnd.getDate() + 13);
+  const from = clinicTodayKey();
+  const windowEnd = addDays(from, 13);
   const slots = await dp
-    .getAvailableSlots(booking.practitionerOpenemrId, from, toDateKey(windowEnd), service?.durationMinutes, {
+    .getAvailableSlots(booking.practitionerOpenemrId, from, windowEnd, service?.durationMinutes, {
       // Same branch as the original visit — a reschedule moves the time, not
       // the location, so offering times from another site would be wrong.
       branchId: booking.branchId ?? undefined,
@@ -52,7 +52,7 @@ export default async function ReschedulePage({ params }: { params: Promise<{ id:
   const doctorName = doctor
     ? `${doctor.title} ${doctor.firstName} ${doctor.lastName}`.trim()
     : 'your specialist';
-  const currently = `${booking.startAt.toLocaleDateString('en-US', {
+  const currently = `${booking.startAt.toLocaleDateString('en-US', { timeZone: CLINIC_TIME_ZONE,
     weekday: 'short',
     day: 'numeric',
     month: 'short',
@@ -76,9 +76,3 @@ export default async function ReschedulePage({ params }: { params: Promise<{ id:
   );
 }
 
-/** Local-date key, avoiding the UTC shift `toISOString()` introduces. */
-function toDateKey(date: Date): string {
-  const month = `${date.getMonth() + 1}`.padStart(2, '0');
-  const day = `${date.getDate()}`.padStart(2, '0');
-  return `${date.getFullYear()}-${month}-${day}`;
-}

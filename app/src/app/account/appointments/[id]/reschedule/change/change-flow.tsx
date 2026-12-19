@@ -1,4 +1,5 @@
 'use client';
+import { addDays, clinicDayKey, clinicTodayKey, dayKeyToDate, formatClinicTime, formatInClinic } from '@/lib/clinic-time';
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -51,7 +52,7 @@ export function ChangeFlow({
   const [doctorMode, setDoctorMode] = useState<DoctorMode>('same');
   const [chosenDoctorUuid, setChosenDoctorUuid] = useState('');
 
-  const [weekStart, setWeekStart] = useState(() => new Date().toISOString().slice(0, 10));
+  const [weekStart, setWeekStart] = useState(() => clinicTodayKey());
   const [selectedDate, setSelectedDate] = useState(weekStart);
   const [slots, setSlots] = useState<Slot[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -115,12 +116,7 @@ export function ChangeFlow({
 
   const days = useMemo(() => {
     const list: string[] = [];
-    const start = new Date(weekStart);
-    for (let i = 0; i < 7; i++) {
-      const d = new Date(start);
-      d.setDate(start.getDate() + i);
-      list.push(d.toISOString().slice(0, 10));
-    }
+    for (let i = 0; i < 7; i++) list.push(addDays(weekStart, i));
     return list;
   }, [weekStart]);
 
@@ -137,9 +133,8 @@ export function ChangeFlow({
     let cancelled = false;
     setSlots(null);
     setLoadError(null);
-    const to = new Date(weekStart);
-    to.setDate(to.getDate() + 6);
-    const toStr = to.toISOString().slice(0, 10);
+    const to = addDays(weekStart, 6);
+    const toStr = to;
 
     const url =
       doctorMode === 'auto'
@@ -162,20 +157,18 @@ export function ChangeFlow({
   const byDate = useMemo(() => {
     const m = new Map<string, Slot[]>();
     for (const s of slots ?? []) {
-      const d = s.start.slice(0, 10);
+      const d = clinicDayKey(s.start);
       const arr = m.get(d) ?? [];
       arr.push(s);
       m.set(d, arr);
     }
     return m;
   }, [slots]);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = clinicTodayKey();
   const daySlots = byDate.get(selectedDate) ?? [];
 
   function shift(deltaDays: number) {
-    const d = new Date(weekStart);
-    d.setDate(d.getDate() + deltaDays);
-    const next = d.toISOString().slice(0, 10);
+    const next = addDays(weekStart, deltaDays);
     setWeekStart(next);
     setSelectedDate(next);
   }
@@ -333,7 +326,7 @@ export function ChangeFlow({
             const count = (byDate.get(d) ?? []).length;
             const active = d === selectedDate;
             const isToday = d === today;
-            const date = new Date(d);
+            const date = dayKeyToDate(d);
             const disabled = slots !== null && count === 0;
             return (
               <button
@@ -350,9 +343,9 @@ export function ChangeFlow({
                 )}
               >
                 <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-                  {date.toLocaleDateString('en-US', { weekday: 'short' })}
+                  {formatInClinic(date, { weekday: 'short' })}
                 </span>
-                <span className="mt-0.5 text-lg font-semibold leading-none tabular-nums">{date.getDate()}</span>
+                <span className="mt-0.5 text-lg font-semibold leading-none tabular-nums">{Number(d.slice(8))}</span>
                 {isToday && <span className="mt-1 text-[9px] font-semibold uppercase tracking-widest text-primary">Today</span>}
               </button>
             );
@@ -388,7 +381,7 @@ export function ChangeFlow({
         ) : (
           <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4 md:grid-cols-6">
             {daySlots.map((s) => {
-              const label = new Date(s.start).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+              const label = formatClinicTime(s.start);
               return (
                 <button
                   key={s.start}

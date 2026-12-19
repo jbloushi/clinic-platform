@@ -1,3 +1,4 @@
+import { clinicDayKey } from '@/lib/clinic-time';
 import { NextRequest, NextResponse } from 'next/server';
 import { getDataProvider } from '@/lib/data';
 import { getBookableService, getServiceSpecialistIds } from '@/lib/data/service-catalog';
@@ -45,7 +46,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     configured.length > 0 ? roster.filter((p) => configured.includes(p.id)) : roster;
   const eligible = await restrictToBranch(configuredEligible, branch?.id);
 
-  const day = start.slice(0, 10);
+  const day = clinicDayKey(start);
   const free = await Promise.all(
     eligible.map(async (specialist) => {
       const slots = await dp

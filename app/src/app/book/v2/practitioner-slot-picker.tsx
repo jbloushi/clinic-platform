@@ -1,4 +1,5 @@
 'use client';
+import { addDays, clinicDayKey, clinicTodayKey, dayKeyToDate, formatClinicTime, formatInClinic } from '@/lib/clinic-time';
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -55,8 +56,8 @@ export function PractitionerSlotPicker({
   initialDate?: string;
 }) {
   const router = useRouter();
-  const [weekStart, setWeekStart] = useState(() => initialDate ?? new Date().toISOString().slice(0, 10));
-  const [selectedDate, setSelectedDate] = useState(() => initialDate ?? new Date().toISOString().slice(0, 10));
+  const [weekStart, setWeekStart] = useState(() => initialDate ?? clinicTodayKey());
+  const [selectedDate, setSelectedDate] = useState(() => initialDate ?? clinicTodayKey());
   const [slots, setSlots] = useState<Slot[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reserveError, setReserveError] = useState<string | null>(null);
@@ -65,12 +66,7 @@ export function PractitionerSlotPicker({
 
   const days = useMemo(() => {
     const list: string[] = [];
-    const start = new Date(weekStart);
-    for (let i = 0; i < 7; i++) {
-      const d = new Date(start);
-      d.setDate(start.getDate() + i);
-      list.push(d.toISOString().slice(0, 10));
-    }
+    for (let i = 0; i < 7; i++) list.push(addDays(weekStart, i));
     return list;
   }, [weekStart]);
 
@@ -78,13 +74,12 @@ export function PractitionerSlotPicker({
     let cancelled = false;
     setSlots(null);
     setError(null);
-    const to = new Date(weekStart);
-    to.setDate(to.getDate() + 6);
+    const to = addDays(weekStart, 6);
     const query = new URLSearchParams({
       practitionerId: practitionerUuid,
       branchId,
       from: weekStart,
-      to: to.toISOString().slice(0, 10),
+      to,
       durationMinutes: String(durationMinutes),
     });
     fetch(`/api/availability/practitioner?${query}`)
@@ -103,7 +98,7 @@ export function PractitionerSlotPicker({
   const byDate = useMemo(() => {
     const m = new Map<string, Slot[]>();
     for (const s of slots ?? []) {
-      const d = s.start.slice(0, 10);
+      const d = clinicDayKey(s.start);
       const arr = m.get(d) ?? [];
       arr.push(s);
       m.set(d, arr);
@@ -111,13 +106,11 @@ export function PractitionerSlotPicker({
     return m;
   }, [slots]);
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = clinicTodayKey();
   const daySlots = useMemo(() => byDate.get(selectedDate) ?? [], [byDate, selectedDate]);
 
   function shift(deltaDays: number) {
-    const d = new Date(weekStart);
-    d.setDate(d.getDate() + deltaDays);
-    const next = d.toISOString().slice(0, 10);
+    const next = addDays(weekStart, deltaDays);
     setWeekStart(next);
     setSelectedDate(next);
   }
@@ -190,7 +183,7 @@ export function PractitionerSlotPicker({
             const count = (byDate.get(d) ?? []).length;
             const active = d === selectedDate;
             const isToday = d === today;
-            const date = new Date(d);
+            const date = dayKeyToDate(d);
             const disabled = slots !== null && count === 0;
             return (
               <button
@@ -207,9 +200,9 @@ export function PractitionerSlotPicker({
                 )}
               >
                 <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-                  {date.toLocaleDateString('en-US', { weekday: 'short' })}
+                  {formatInClinic(date, { weekday: 'short' })}
                 </span>
-                <span className="mt-0.5 text-lg font-semibold leading-none tabular-nums">{date.getDate()}</span>
+                <span className="mt-0.5 text-lg font-semibold leading-none tabular-nums">{Number(d.slice(8))}</span>
                 {isToday && (
                   <span className="mt-1 text-[9px] font-semibold uppercase tracking-widest text-primary">Today</span>
                 )}
@@ -253,7 +246,7 @@ export function PractitionerSlotPicker({
         ) : (
           <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4 md:grid-cols-6">
             {daySlots.map((s) => {
-              const label = new Date(s.start).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+              const label = formatClinicTime(s.start);
               return (
                 <button
                   key={s.start}

@@ -1,3 +1,4 @@
+import { clinicTodayKey, dayKeyToDate, formatInClinic } from '@/lib/clinic-time';
 import Link from 'next/link';
 import { Card, CardContent } from '@/components/ui/card';
 import { PageHeader } from '@/components/domain/page-header';
@@ -13,7 +14,7 @@ export const dynamic = 'force-dynamic';
 export default async function DoctorSchedulePage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
   const staff = await requireStaff(['doctor', 'admin']);
   const { date } = await searchParams;
-  const day = date ?? new Date().toISOString().slice(0, 10);
+  const day = date ?? clinicTodayKey();
 
   const dp = getDataProvider();
   let practitioner: Practitioner | null = null;
@@ -40,7 +41,7 @@ export default async function DoctorSchedulePage({ searchParams }: { searchParam
     <div className="space-y-6">
       <PageHeader
         title="Today's schedule"
-        description={practitioner ? `${practitioner.title} ${practitioner.firstName} ${practitioner.lastName} · ${new Date(day).toDateString()}` : new Date(day).toDateString()}
+        description={practitioner ? `${practitioner.title} ${practitioner.firstName} ${practitioner.lastName} · ${formatInClinic(dayKeyToDate(day), { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}` : formatInClinic(dayKeyToDate(day), { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
       />
 
       {error ? (

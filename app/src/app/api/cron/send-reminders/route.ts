@@ -1,3 +1,4 @@
+import { CLINIC_TIME_ZONE } from '@/lib/clinic-time';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { env } from '@/lib/env';
@@ -65,11 +66,11 @@ export async function POST(req: NextRequest) {
       doctorName: doctor
         ? `${doctor.title} ${doctor.firstName} ${doctor.lastName}`.trim()
         : 'your specialist',
-      when: `${booking.startAt.toLocaleDateString('en-GB', {
+      when: `${booking.startAt.toLocaleDateString('en-GB', { timeZone: CLINIC_TIME_ZONE,
         weekday: 'short',
         day: 'numeric',
         month: 'short',
-      })} at ${booking.startAt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`,
+      })} at ${booking.startAt.toLocaleTimeString('en-US', { timeZone: CLINIC_TIME_ZONE, hour: 'numeric', minute: '2-digit' })}`,
       branchName: 'the clinic',
     });
     reminded += 1;

@@ -1,3 +1,4 @@
+import { CLINIC_TIME_ZONE, clinicDayKey, daysBetween } from '@/lib/clinic-time';
 import { type ClassValue, clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
@@ -5,8 +6,28 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+/**
+ * Minor units per major unit. KWD (and BHD, OMR, JOD) have three decimals —
+ * 1 KD = 1000 fils — so every stored `*Minor` amount in KWD is in fils.
+ */
+const MINOR_UNITS: Record<string, number> = { KWD: 1000, BHD: 1000, OMR: 1000, JOD: 1000 };
+
+export function minorPerMajor(currency = 'KWD'): number {
+  return MINOR_UNITS[currency] ?? 100;
+}
+
+/** Major-unit amount typed by staff ("25" or "12.5") → stored minor units. */
+export function toMinor(major: number | string, currency = 'KWD'): number {
+  return Math.round(Number(major) * minorPerMajor(currency));
+}
+
+/** Stored minor units → major-unit number. */
+export function toMajor(amountMinor: number, currency = 'KWD'): number {
+  return amountMinor / minorPerMajor(currency);
+}
+
 export function formatCurrency(amountMinor: number, currency = 'KWD'): string {
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(amountMinor / 100);
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(toMajor(amountMinor, currency));
 }
 
 /**
@@ -21,11 +42,12 @@ export function formatCurrency(amountMinor: number, currency = 'KWD'): string {
 const PRICE_SYMBOL: Record<string, string> = { KWD: 'KD' };
 
 export function formatPrice(amountMinor: number, currency = 'KWD'): string {
-  const major = amountMinor / 100;
-  const decimals = Number.isInteger(major) ? 0 : 2;
+  const major = toMajor(amountMinor, currency);
+  const fraction = Math.round(Math.log10(minorPerMajor(currency)));
+  const decimals = Number.isInteger(major) ? 0 : fraction;
   const amount = new Intl.NumberFormat('en-US', {
     minimumFractionDigits: decimals,
-    maximumFractionDigits: 2,
+    maximumFractionDigits: fraction,
   }).format(major);
   return `${PRICE_SYMBOL[currency] ?? currency} ${amount}`;
 }
@@ -56,8 +78,7 @@ export function ageFrom(dateOfBirth: string | null | undefined, now = new Date()
 
 /** Relative day label for appointment cards: "Today", "In 2 days", "3 days ago". */
 export function formatRelativeDay(iso: string, now = new Date()): string {
-  const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  const days = Math.round((startOfDay(new Date(iso)) - startOfDay(now)) / 86_400_000);
+  const days = daysBetween(clinicDayKey(now), clinicDayKey(iso));
   if (days === 0) return 'Today';
   if (days === 1) return 'Tomorrow';
   if (days === -1) return 'Yesterday';
@@ -66,11 +87,11 @@ export function formatRelativeDay(iso: string, now = new Date()): string {
 }
 
 export function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+  return new Date(iso).toLocaleDateString('en-US', { timeZone: CLINIC_TIME_ZONE, year: 'numeric', month: 'short', day: 'numeric' });
 }
 
 export function formatTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  return new Date(iso).toLocaleTimeString('en-US', { timeZone: CLINIC_TIME_ZONE, hour: 'numeric', minute: '2-digit' });
 }
 
 export function formatDateTime(iso: string): string {

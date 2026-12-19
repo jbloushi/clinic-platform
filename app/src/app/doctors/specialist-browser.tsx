@@ -1,4 +1,5 @@
 'use client';
+import { clinicDayKey, clinicTodayKey } from '@/lib/clinic-time';
 
 import { useMemo, useState } from 'react';
 import { Search, Stethoscope, X } from 'lucide-react';
@@ -59,7 +60,7 @@ export function SpecialistBrowser({
 
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase();
-    const today = new Date().toDateString();
+    const today = clinicTodayKey();
 
     return specialists.filter((specialist) => {
       // Set membership, matched on a normalised key. A strict `!==` against one
@@ -74,7 +75,7 @@ export function SpecialistBrowser({
       if (availability !== 'any') {
         const slot = nextAvailable[specialist.id];
         if (!slot) return false;
-        if (availability === 'today' && new Date(slot.iso).toDateString() !== today) return false;
+        if (availability === 'today' && clinicDayKey(slot.iso) !== today) return false;
       }
 
       if (!term) return true;
