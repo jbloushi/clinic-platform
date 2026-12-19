@@ -1,8 +1,8 @@
 -- DropIndex
-DROP INDEX `PractitionerBranch_specialistOpenemrUuid_idx` ON `practitionerbranch`;
+DROP INDEX `PractitionerBranch_specialistOpenemrUuid_idx` ON `PractitionerBranch`;
 
 -- AlterTable
-ALTER TABLE `bookinghold` ADD COLUMN `assignedAutomatically` BOOLEAN NOT NULL DEFAULT false,
+ALTER TABLE `BookingHold` ADD COLUMN `assignedAutomatically` BOOLEAN NOT NULL DEFAULT false,
     ADD COLUMN `assignmentMetadata` JSON NULL,
     ADD COLUMN `assignmentMode` ENUM('AUTO', 'PATIENT_SELECTED', 'OPS_ASSIGNED') NULL,
     ADD COLUMN `assignmentReason` VARCHAR(64) NULL,
@@ -18,7 +18,7 @@ ALTER TABLE `bookinghold` ADD COLUMN `assignedAutomatically` BOOLEAN NOT NULL DE
     ADD COLUMN `servicePriceSnapshot` INTEGER NULL;
 
 -- AlterTable
-ALTER TABLE `practitionerbranch` ADD COLUMN `active` BOOLEAN NOT NULL DEFAULT true,
+ALTER TABLE `PractitionerBranch` ADD COLUMN `active` BOOLEAN NOT NULL DEFAULT true,
     ADD COLUMN `sortOrder` INTEGER NOT NULL DEFAULT 0;
 
 -- CreateTable
