@@ -12,6 +12,7 @@ import { listPractitionerOfferings, getEffectiveOfferingConfiguration } from './
 import { validateOffering, canSatisfySelectionMode } from './offering-resolution';
 import { getBookingCountsSince } from './platform-repo';
 import { getCrossBranchBufferRanges } from './travel-buffer';
+import { hasExternalBusy } from '@/lib/calendar/busy';
 import { checkBookingWindow, resolvePolicy } from '@/lib/booking/policy';
 
 /**
@@ -278,6 +279,9 @@ async function tryCreateHold(args: {
     input.endAt,
   );
   if (conflictsBuffer.some((r) => r.start < +input.endAt && r.end > +input.startAt)) return null;
+
+  // The doctor's own calendar (Google / iCloud) counts too.
+  if (await hasExternalBusy(specialistOpenemrUuid, input.startAt, input.endAt)) return null;
 
   const practitioner = await getDataProvider()
     .getPractitionerById(specialistOpenemrUuid)

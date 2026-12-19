@@ -466,6 +466,77 @@ model ServiceOpenemrMapping {
   @@index([entityType, externalId])
 }
 
+/// A doctor's linked external calendar (Google, iCloud, or another CalDAV
+/// server). Appointments are written to it and its busy times block the
+/// doctor's bookable slots. Credentials (a Google refresh token, or an Apple
+/// app-specific password) are stored encrypted (lib/crypto.ts), never in clear.
+model CalendarConnection {
+  id                    String   @id @default(cuid())
+  /// The doctor (OpenEMR practitioner uuid) whose calendar this is.
+  specialistOpenemrUuid String
+  /// google | icloud | caldav
+  provider              String   @db.VarChar(10)
+  /// Shown to the doctor: the Google account email or Apple ID.
+  accountLabel          String
+  /// Google calendar id ("primary") or the CalDAV calendar URL.
+  calendarRef           String   @db.Text
+  calendarName          String?
+  /// AES-256-GCM encrypted JSON (lib/crypto.ts).
+  credentialsEnc        String   @db.Text
+  /// active | error (needs the doctor to reconnect)
+  status                String   @default("active") @db.VarChar(10)
+  /// Write the clinic's confirmed appointments into this calendar.
+  syncOutbound          Boolean  @default(true)
+  /// Block bookable slots while the doctor is busy in this calendar.
+  syncInbound           Boolean  @default(true)
+  lastSyncAt            DateTime?
+  lastError             String?  @db.Text
+  connectedBy           String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  events CalendarEvent[]
+  busy   ExternalBusyBlock[]
+
+  @@unique([specialistOpenemrUuid, provider, accountLabel], map: "CalendarConn_doctor_provider_account_key")
+  @@index([specialistOpenemrUuid, status])
+}
+
+/// The calendar entry written for one booking in one connection.
+model CalendarEvent {
+  id           String    @id @default(cuid())
+  connectionId String
+  bookingId    String
+  /// Google event id or CalDAV object URL.
+  externalId   String    @db.Text
+  etag         String?   @db.Text
+  startAt      DateTime
+  endAt        DateTime
+  /// Set once the entry was removed from the external calendar.
+  deletedAt    DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  connection CalendarConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  booking    BookingHold        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@unique([connectionId, bookingId])
+  @@index([bookingId])
+}
+
+/// A time the doctor is busy in an external calendar — only the times are
+/// kept; titles, attendees and notes are never read into the platform.
+model ExternalBusyBlock {
+  id           String   @id @default(cuid())
+  connectionId String
+  startAt      DateTime
+  endAt        DateTime
+
+  connection CalendarConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  @@index([connectionId, startAt])
+}
+
 /// One WhatsApp conversation with the booking assistant. Holds where the
 /// conversation is (booking draft, offered options, pending confirmation) so
 /// "2" or "yes" can be understood, plus a short transcript for the model and
@@ -738,6 +809,7 @@ model BookingHold {
 
   slotLocks PractitionerSlotLock[]
   changes   BookingChange[]
+  calendarEvents CalendarEvent[]
   createdAt             DateTime @default(now())
   updatedAt             DateTime @updatedAt
   @@unique([activeSlotKey])

@@ -33,7 +33,8 @@ import {
   type OpenEMRPractitionerDto,
 } from './mappers';
 import { computeAvailableSlots, generateSlotsFromBooked } from './slots';
-import { applyBookingWindow } from '@/lib/booking/policy-slots';
+import { applyBookingWindow, applyHeldSlots } from '@/lib/booking/policy-slots';
+import { applyExternalBusy } from '@/lib/calendar/busy';
 import { env } from '@/lib/env';
 import { getBookingCountsSince, getServiceSpecialistUuids } from '../platform-repo';
 import { listAvailabilityRules } from '../availability-repo';
@@ -186,7 +187,8 @@ export const openemrProvider: DataProvider = {
       listAvailabilityRules(practitionerId, opts?.branchId),
       resolvePractitionerNumericId(practitionerId),
     ]);
-    return applyBookingWindow(await computeAvailableSlots(practitionerId, availability, from, to, slotMinutes, numericId, opts?.branchId), opts);
+    const computed = await computeAvailableSlots(practitionerId, availability, from, to, slotMinutes, numericId, opts?.branchId);
+    return applyBookingWindow(await applyHeldSlots(await applyExternalBusy(computed, practitionerId)), opts);
   },
 
   async getAppointments(q: AppointmentQuery = {}): Promise<Appointment[]> {
@@ -418,7 +420,7 @@ export async function getAvailableSlotsBulk(
   await Promise.all(
     specialistUuids.map(async (uuid) => {
       const availability = await listAvailabilityRules(uuid);
-      result[uuid] = generateSlotsFromBooked(uuid, availability, from, to, bookedByUuid.get(uuid) ?? [], overrideSlotMinutes);
+      result[uuid] = await applyHeldSlots(await applyExternalBusy(generateSlotsFromBooked(uuid, availability, from, to, bookedByUuid.get(uuid) ?? [], overrideSlotMinutes), uuid));
     }),
   );
   return result;

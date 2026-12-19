@@ -3,7 +3,8 @@ import type { DataProvider } from '../provider';
 import { getCrossBranchBufferRanges } from '../travel-buffer';
 import { listAvailabilityRules } from '../availability-repo';
 import { generateSlotsFromBooked } from '../openemr/slots';
-import { applyBookingWindow } from '@/lib/booking/policy-slots';
+import { applyBookingWindow, applyHeldSlots } from '@/lib/booking/policy-slots';
+import { applyExternalBusy } from '@/lib/calendar/busy';
 import { prisma } from '@/lib/db';
 import { clinicDateTimeToUtc, clinicDayRange, clinicTodayKey } from '@/lib/clinic-time';
 import type {
@@ -298,7 +299,8 @@ export const mockProvider: DataProvider = {
     const booked = appointments
       .filter((a) => a.practitionerId === practitionerId && a.status !== 'cancelled')
       .map((a) => ({ start: Date.parse(a.start), end: Date.parse(a.end) }));
-    return applyBookingWindow(generateSlotsFromBooked(practitionerId, rules, from, to, [...booked, ...bufferRanges], slotMinutes), opts);
+    const generated = generateSlotsFromBooked(practitionerId, rules, from, to, [...booked, ...bufferRanges], slotMinutes);
+    return applyBookingWindow(await applyHeldSlots(await applyExternalBusy(generated, practitionerId)), opts);
   },
   async getAppointments(query: AppointmentQuery = {}) {
     await hydrate();

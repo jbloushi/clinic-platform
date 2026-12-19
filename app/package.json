@@ -40,6 +40,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "date-fns": "^4.1.0",
+    "ical.js": "^2.2.1",
     "iron-session": "^8.0.4",
     "lucide-react": "^0.462.0",
     "mysql2": "^3.22.5",
@@ -48,6 +49,7 @@
     "react-dom": "^19.0.0",
     "react-hook-form": "^7.53.2",
     "tailwind-merge": "^2.5.4",
+    "tsdav": "^2.5.2",
     "zod": "^3.23.8"
   },
   "devDependencies": {

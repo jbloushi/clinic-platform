@@ -8,6 +8,7 @@ import { getBookableService } from '@/lib/data/service-catalog';
 import { ensureEmrPatientId, slotKey } from '@/lib/data/patient-link';
 import { cancellationTerms, countReschedules, policyForHold, rescheduleTerms } from '@/lib/booking/policy';
 import { performCancellation } from '@/lib/booking/actions';
+import { queueCalendarSync } from '@/lib/calendar/sync';
 
 const bodySchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('cancel') }),
@@ -200,6 +201,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     openemrAppointmentId,
   });
 
+  queueCalendarSync(booking.id);
+  queueCalendarSync(replacement.id);
   return NextResponse.json({ ok: true, bookingId: replacement.id });
 }
 

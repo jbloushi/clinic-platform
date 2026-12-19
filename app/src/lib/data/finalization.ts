@@ -3,6 +3,7 @@ import { prisma } from '@/lib/db';
 import { getDataProvider } from '@/lib/data';
 import { ensureEmrPatientId } from './patient-link';
 import { notifyBookingConfirmed } from '@/lib/notify';
+import { queueCalendarSync } from '@/lib/calendar/sync';
 import { policyForHold } from '@/lib/booking/policy';
 
 /**
@@ -89,6 +90,7 @@ export async function finalizeBooking(holdId: string): Promise<FinalizeResult> {
     // Only this branch transitions a hold to confirmed, so the message goes out
     // once per booking even though finalizeBooking itself is retried.
     void notifyBookingConfirmed(confirmed.id);
+    queueCalendarSync(confirmed.id);
     return { ok: true, hold: confirmed };
   } catch (e: any) {
     return await failFinalization(hold, e?.message ?? String(e));

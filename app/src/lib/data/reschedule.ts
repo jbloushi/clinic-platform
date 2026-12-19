@@ -7,6 +7,7 @@ import {
   type CreateHoldResult,
 } from './booking-hold-engine';
 import { finalizeBooking } from './finalization';
+import { queueCalendarSync } from '@/lib/calendar/sync';
 import { countReschedules, policyForHold, rescheduleTerms } from '@/lib/booking/policy';
 
 /**
@@ -142,6 +143,8 @@ export async function rescheduleBookingHold(input: RescheduleInput): Promise<Res
 
   // The original hold is only ever touched after the replacement exists.
   await cancelSupersededHold(current, newHold.id, { branchChanged, doctorChanged, serviceChanged });
+  // The old time leaves the doctor's calendar; the new one is added when it confirms.
+  queueCalendarSync(current.id);
 
   if (current.openemrAppointmentId) {
     await getDataProvider().updateAppointmentStatus(current.openemrAppointmentId, 'cancelled').catch(() => {});

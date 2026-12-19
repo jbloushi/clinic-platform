@@ -1,4 +1,5 @@
 import { clinicDayKey } from '@/lib/clinic-time';
+import { queueCalendarSync } from '@/lib/calendar/sync';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/db';
@@ -231,6 +232,7 @@ export async function POST(req: NextRequest) {
   // confirmation message lands, and the patient is about to see the
   // confirmation screen either way.
   void notifyBookingConfirmed(booking.id);
+  queueCalendarSync(booking.id);
 
   return NextResponse.json({ ok: true, bookingId: booking.id });
 }

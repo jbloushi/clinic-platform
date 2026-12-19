@@ -30,14 +30,15 @@ credentials (`KNET_*` in `.env.local`) and integration documents.
 
 ## Scheduled jobs
 
-Both jobs are `POST` requests with `Authorization: Bearer $CRON_SECRET`.
+These jobs are `POST` requests with `Authorization: Bearer $CRON_SECRET`.
 
 | Job | Run every | Does |
 |---|---|---|
 | `/api/cron/expire-holds` | 5 minutes | Releases unpaid bookings past their deadline and abandoned reservations, tells patients, sends payment reminders |
 | `/api/cron/send-reminders` | 15 minutes | Sends appointment reminders at each booking policy's lead time (default 24 h) |
+| `/api/cron/calendar-sync` | 10 minutes | Refreshes doctors' busy times from Google/iCloud and re-sends calendar entries that failed (see [CALENDAR_SYNC.md](CALENDAR_SYNC.md)) |
 
-Both are safe to run twice: every message is recorded on the booking's timeline
+All are safe to run twice: every message is recorded on the booking's timeline
 first, so nothing is sent twice.
 
 ```powershell

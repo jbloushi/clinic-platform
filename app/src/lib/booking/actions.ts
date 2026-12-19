@@ -4,6 +4,7 @@ import { getDataProvider } from '@/lib/data';
 import { cancellationTerms, policyForHold } from '@/lib/booking/policy';
 import { refundForCancellation } from '@/lib/payments/checkout';
 import { notifyBookingCancelled } from '@/lib/notify';
+import { queueCalendarSync } from '@/lib/calendar/sync';
 
 /**
  * Cancel a booking: free the slot, tell OpenEMR, close open payments, refund
@@ -39,6 +40,7 @@ export async function performCancellation(booking: BookingHold, actor: string): 
     })
     .catch(() => undefined);
   if (booking.status === 'confirmed') void notifyBookingCancelled(booking.id, refundedMinor);
+  queueCalendarSync(booking.id);
   return { refundedMinor };
 }
 

@@ -24,12 +24,13 @@ export default async function ProviderPage({ params }: { params: Promise<{ id: s
   const provider = await dp.getPractitionerById(id);
   if (!provider) notFound();
 
-  const [availability, allServices, assignedServiceIds, travelBufferOverride, assignmentSettings] = await Promise.all([
+  const [availability, allServices, assignedServiceIds, travelBufferOverride, assignmentSettings, calendars] = await Promise.all([
     listAvailabilityRules(id),
     listServices(),
     getServicesForSpecialist(id),
     prisma.practitionerTravelBuffer.findUnique({ where: { specialistOpenemrUuid: id } }),
     prisma.assignmentSettings.upsert({ where: { id: 'singleton' }, create: {}, update: {} }),
+    prisma.calendarConnection.findMany({ where: { specialistOpenemrUuid: id }, select: { provider: true, accountLabel: true, status: true, lastSyncAt: true, lastError: true } }),
   ]);
 
   async function toggleActive() {
@@ -90,6 +91,31 @@ export default async function ProviderPage({ params }: { params: Promise<{ id: s
             allServices={allServices.map((s) => ({ id: s.id, name: s.name }))}
             selectedIds={assignedServiceIds}
           />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Calendar sync</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3 text-sm">
+          {calendars.length === 0 ? (
+            <p className="text-muted-foreground">No external calendar is connected for this doctor.</p>
+          ) : (
+            <ul className="space-y-1.5">
+              {calendars.map((c) => (
+                <li key={`${c.provider}-${c.accountLabel}`} className="flex flex-wrap items-center gap-2">
+                  <span className="font-medium">{c.provider === 'google' ? 'Google' : c.provider === 'icloud' ? 'Apple (iCloud)' : 'CalDAV'}</span>
+                  <span className="text-muted-foreground">{c.accountLabel}</span>
+                  <Badge variant={c.status === 'active' ? 'default' : 'destructive'}>{c.status === 'active' ? 'Connected' : 'Needs attention'}</Badge>
+                  {c.lastError && <span className="text-xs text-red-600">{c.lastError.slice(0, 90)}</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+          <Button asChild variant="outline" size="sm">
+            <Link href={`/doctor/calendar?doctor=${encodeURIComponent(id)}`}>Manage this doctor&apos;s calendars</Link>
+          </Button>
         </CardContent>
       </Card>
 

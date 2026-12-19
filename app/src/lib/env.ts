@@ -85,6 +85,21 @@ const envSchema = z.object({
   LLM_MODEL: z.string().default(''),
   /** Shared secret Chatwoot's webhook must present (?token= or signature). */
   CHATWOOT_BOT_WEBHOOK_SECRET: z.string().default(''),
+  /**
+   * Doctor calendar sync. Google needs an OAuth client (Google Cloud Console →
+   * Credentials → Web application, redirect URI
+   * `<APP_PUBLIC_URL>/api/calendar/google/callback`); Apple/CalDAV needs
+   * nothing here. Stored credentials are encrypted with the 32-byte hex key.
+   * The three URL overrides exist for tests against a stand-in server.
+   */
+  GOOGLE_OAUTH_CLIENT_ID: z.string().default(''),
+  GOOGLE_OAUTH_CLIENT_SECRET: z.string().default(''),
+  CALENDAR_TOKEN_ENCRYPTION_KEY: z.string().default(''),
+  /** Allow CalDAV servers on private/loopback addresses (local testing only). */
+  CALDAV_ALLOW_PRIVATE_HOSTS: z.enum(['true', 'false']).default('false'),
+  GOOGLE_AUTH_URL: z.string().default('https://accounts.google.com/o/oauth2/v2/auth'),
+  GOOGLE_TOKEN_URL: z.string().default('https://oauth2.googleapis.com/token'),
+  GOOGLE_CALENDAR_API: z.string().default('https://www.googleapis.com/calendar/v3'),
   /** Team that receives handovers when no department team applies (general reception). */
   CHATWOOT_DEFAULT_TEAM_ID: z.string().default(''),
   /** Legacy names, still honoured as fallbacks. */

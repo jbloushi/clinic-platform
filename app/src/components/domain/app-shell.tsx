@@ -7,6 +7,7 @@ import {
   Bot,
   Building2,
   Calendar,
+  CalendarSync,
   ClipboardList,
   Cog,
   FileText,
@@ -80,6 +81,7 @@ const NAV: Record<Variant, NavGroup[]> = {
       items: [
         { href: '/doctor', label: 'Overview', icon: LayoutDashboard },
         { href: '/doctor/schedule', label: "Today's schedule", icon: Calendar },
+        { href: '/doctor/calendar', label: 'Calendar sync', icon: CalendarSync },
         { href: '/doctor/patients', label: 'Patient charts', icon: Users },
       ],
     },
