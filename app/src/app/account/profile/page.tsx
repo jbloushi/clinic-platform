@@ -4,12 +4,15 @@ import { requirePatient } from '@/lib/auth/guards';
 import { getWalletBalance, listWalletTransactions } from '@/lib/data/platform-repo';
 import { formatDateTime, formatPrice } from '@/lib/utils';
 import { getT } from '@/lib/i18n/server';
+import { prisma } from '@/lib/db';
+import { CivilIdCard } from './civil-id-card';
 
 export const dynamic = 'force-dynamic';
 
 export default async function ProfilePage() {
   const { t, locale } = await getT();
   const patient = await requirePatient();
+  const civil = await prisma.patientIdentity.findUnique({ where: { id: patient.id }, select: { civilIdLast4: true } });
   const [balance, tx] = await Promise.all([getWalletBalance(patient.id), listWalletTransactions(patient.id)]);
 
   return (
@@ -25,6 +28,8 @@ export default async function ProfilePage() {
             <Field label={t('profile.openemr')} value={patient.openemrPatientUuid ?? t('profile.notLinked')} />
           </CardContent>
         </Card>
+
+        <CivilIdCard initialLast4={civil?.civilIdLast4 ?? null} />
 
         <Card>
           <CardHeader>

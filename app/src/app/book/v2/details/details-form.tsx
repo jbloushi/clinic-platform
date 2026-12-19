@@ -3,6 +3,8 @@ import { useLocale, useT } from '@/lib/i18n/client';
 import { otpErrorMessage } from '@/lib/auth/otp-messages';
 
 import { useState } from 'react';
+import { civilIdErrorMessage } from '@/components/domain/civil-id-error';
+import { validateCivilId } from '@/lib/civil-id';
 import { useRouter } from 'next/navigation';
 import { ShieldCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -22,14 +24,20 @@ export function DetailsForm({ holdId, branchSlug }: { holdId: string; branchSlug
   const [lastName, setLastName] = useState('');
   const [mobile, setMobile] = useState('');
   const [reason, setReason] = useState('');
+  const [civilId, setCivilId] = useState('');
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   async function requestOtp(event: React.FormEvent) {
     event.preventDefault();
-    setLoading(true);
     setError(null);
+    // Optional, but if it's there it must be right — catch a typo now, not at the desk.
+    if (civilId.trim()) {
+      const checked = validateCivilId(civilId);
+      if (!checked.ok) return setError(civilIdErrorMessage(checked.problem, t));
+    }
+    setLoading(true);
     try {
       const res = await fetch('/api/auth/patient/request-otp', {
         method: 'POST',
@@ -60,6 +68,16 @@ export function DetailsForm({ holdId, branchSlug }: { holdId: string; branchSlug
       if (!verifyRes.ok) {
         setError(otpErrorMessage(await verifyRes.json().catch(() => ({})), 'verify', locale));
         return;
+      }
+
+      // Best effort: the booking must not fail because of an optional field; the
+      // patient can add it from their profile if this didn't go through.
+      if (civilId.trim()) {
+        await fetch('/api/account/civil-id', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ civilId }),
+        }).catch(() => {});
       }
 
       const patchRes = await fetch(`/api/booking-holds/${holdId}`, {
@@ -136,6 +154,19 @@ export function DetailsForm({ holdId, branchSlug }: { holdId: string; branchSlug
                   className="h-[48px] min-w-0 flex-1 bg-transparent text-[14px] outline-none"
                 />
               </div>
+            </Field>
+
+            <Field label={t('civil.optional')} htmlFor="civil-id" hint={t('civil.hint')}>
+              <input
+                id="civil-id"
+                dir="ltr"
+                inputMode="numeric"
+                autoComplete="off"
+                value={civilId}
+                onChange={(event) => setCivilId(event.target.value)}
+                placeholder={t('civil.placeholder')}
+                className="h-[48px] w-full rounded-control border bg-surface px-3 text-[14px] tabular-nums tracking-wide"
+              />
             </Field>
 
             <Field label={t('details.reason')} htmlFor="reason" optional>

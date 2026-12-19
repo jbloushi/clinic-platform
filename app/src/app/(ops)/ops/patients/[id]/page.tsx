@@ -12,6 +12,7 @@ import { getDataProvider } from '@/lib/data';
 import { getWalletBalance, listWalletTransactions } from '@/lib/data/platform-repo';
 import { formatCurrency, formatDateTime } from '@/lib/utils';
 import { prisma } from '@/lib/db';
+import { CivilIdCard } from './civil-id-card';
 
 export const dynamic = 'force-dynamic';
 
@@ -61,6 +62,9 @@ export default async function PatientProfilePage({ params }: { params: Promise<{
               </dl>
             </CardContent>
           </Card>
+          <div className="mt-4">
+            <CivilIdCard patientId={id} initialLast4={identity?.civilIdLast4 ?? null} />
+          </div>
         </TabsContent>
 
         <TabsContent value="appointments">

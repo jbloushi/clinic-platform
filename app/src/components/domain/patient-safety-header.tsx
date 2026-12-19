@@ -2,6 +2,7 @@ import { AlertTriangle, Pill } from 'lucide-react';
 import { DoctorAvatar } from './avatar';
 import { cn, ageFrom, formatPrice, formatTime, maskIdentifier } from '@/lib/utils';
 import type { MedicalHistory, Patient } from '@/lib/data/types';
+import { maskCivilId } from '@/lib/civil-id';
 
 const SEX_LABEL: Record<NonNullable<Patient['sex']>, string> = {
   male: 'Male',
@@ -27,6 +28,7 @@ export function PatientSafetyHeader({
   appointmentStart,
   visitType,
   walletBalanceMinor,
+  civilIdLast4,
   canSeeWallet = false,
   currency = 'KWD',
   action,
@@ -38,6 +40,8 @@ export function PatientSafetyHeader({
   /** e.g. "Obesity consult" — the reason/service for this encounter. */
   visitType?: string;
   walletBalanceMinor?: number;
+  /** Last four digits of the Civil ID when one is on file — the full number never reaches the client. */
+  civilIdLast4?: string | null;
   canSeeWallet?: boolean;
   currency?: string;
   /** "Finish & sign" — owned by the workspace so it can validate first. */
@@ -50,7 +54,7 @@ export function PatientSafetyHeader({
   const identity = [
     patient?.sex ? SEX_LABEL[patient.sex] : null,
     age !== null ? `${age}` : null,
-    patient ? `Civil ID ${maskIdentifier(patient.openemrPid ?? patient.id)}` : null,
+    civilIdLast4 ? `Civil ID ${maskCivilId(civilIdLast4)}` : patient ? `MRN ${maskIdentifier(patient.openemrPid ?? patient.id)}` : null,
     canSeeWallet && walletBalanceMinor !== undefined
       ? `Wallet ${formatPrice(walletBalanceMinor, currency)}`
       : null,

@@ -48,6 +48,9 @@ export default async function ConsultPage({
 
   // Wallet balance is billing data, not clinical. Only look it up for roles
   // authorised to see it, so it can't leak through props to the client.
+  const identityForCivil = await prisma.patientIdentity
+    .findUnique({ where: { openemrPatientUuid: patientId }, select: { civilIdLast4: true } })
+    .catch(() => null);
   const canSeeWallet = staff.role === 'admin';
   let walletBalanceMinor: number | undefined;
   if (canSeeWallet) {
@@ -76,6 +79,7 @@ export default async function ConsultPage({
         history={history}
         walletBalanceMinor={walletBalanceMinor}
         canSeeWallet={canSeeWallet}
+        civilIdLast4={identityForCivil?.civilIdLast4 ?? null}
         originBookingId={originBooking?.id}
       />
     </div>

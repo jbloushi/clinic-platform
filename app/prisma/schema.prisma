@@ -104,6 +104,14 @@ model PatientIdentity {
   /// 'ar' | 'en' — language for WhatsApp messages. NULL means the clinic
   /// default (Arabic), set from the website locale or the bot conversation.
   preferredLanguage String? @db.VarChar(5)
+  /// Kuwait Civil ID, AES-256-GCM encrypted (lib/crypto). Never logged or shown
+  /// in full — screens use civilIdLast4.
+  civilIdEnc     String?  @db.Text
+  /// HMAC of the number, so the same ID can't sit on two identities without
+  /// storing it in the clear.
+  civilIdHash    String?  @unique @db.VarChar(64)
+  civilIdLast4   String?  @db.VarChar(4)
+  civilIdSetAt   DateTime?
   createdAt      DateTime @default(now())
 }
 
