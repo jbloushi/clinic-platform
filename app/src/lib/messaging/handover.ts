@@ -2,6 +2,7 @@ import { prisma } from '@/lib/db';
 import { env } from '@/lib/env';
 import { assignTeam, isChatwootConfigured, postPrivateNote, setConversationStatus } from '@/lib/chatwoot';
 import { sendPatientMessage, type Language } from '@/lib/messaging';
+import { renderMessage } from '@/lib/messaging/catalog';
 
 /**
  * Pass a WhatsApp conversation from the bot to people.
@@ -19,19 +20,26 @@ export async function handOverToHumans(input: {
   language: Language;
   /** One line for the agent: what the patient wanted. Never shown to the patient. */
   summary: string;
+  /** Deliver the patient-facing line through this instead of the messaging module (assistant / simulator). */
+  say?: (text: string) => Promise<void>;
 }): Promise<{ teamId: number | null }> {
   const department = input.departmentId
     ? await prisma.department.findUnique({ where: { id: input.departmentId }, select: { nameEn: true, nameAr: true, chatwootTeamId: true } })
     : null;
   const teamId = department?.chatwootTeamId ?? (env.CHATWOOT_DEFAULT_TEAM_ID ? Number(env.CHATWOOT_DEFAULT_TEAM_ID) : null);
 
-  await sendPatientMessage({
-    mobile: input.mobile,
-    kind: 'handover',
-    language: input.language,
-    conversationId: input.conversationId,
-    params: { department: department ? (input.language === 'ar' ? department.nameAr : department.nameEn) : '' },
-  });
+  const departmentName = department ? (input.language === 'ar' ? department.nameAr : department.nameEn) : '';
+  if (input.say) {
+    await input.say(renderMessage('handover', { department: departmentName }, input.language).text);
+  } else {
+    await sendPatientMessage({
+      mobile: input.mobile,
+      kind: 'handover',
+      language: input.language,
+      conversationId: input.conversationId,
+      params: { department: departmentName },
+    });
+  }
 
   if (env.MESSAGING_TRANSPORT === 'chatwoot' && isChatwootConfigured() && input.conversationId) {
     const id = input.conversationId;

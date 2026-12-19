@@ -73,6 +73,18 @@ const envSchema = z.object({
   CHATWOOT_TEMPLATE_PAYMENT_REMINDER: z.string().default(''),
   CHATWOOT_TEMPLATE_BOOKING_EXPIRED: z.string().default(''),
   CHATWOOT_TEMPLATE_BOOKING_CANCELLED: z.string().default(''),
+  /**
+   * WhatsApp booking assistant. The language model only *reads* messages
+   * (intent, dates, doctor); the server validates availability and books. With
+   * no LLM configured the assistant still works on its built-in Arabic/English
+   * rules, just with less tolerance for unusual phrasing.
+   */
+  ASSISTANT_ENABLED: z.enum(['true', 'false']).default('true'),
+  LLM_BASE_URL: z.string().default(''),
+  LLM_API_KEY: z.string().default(''),
+  LLM_MODEL: z.string().default(''),
+  /** Shared secret Chatwoot's webhook must present (?token= or signature). */
+  CHATWOOT_BOT_WEBHOOK_SECRET: z.string().default(''),
   /** Team that receives handovers when no department team applies (general reception). */
   CHATWOOT_DEFAULT_TEAM_ID: z.string().default(''),
   /** Legacy names, still honoured as fallbacks. */

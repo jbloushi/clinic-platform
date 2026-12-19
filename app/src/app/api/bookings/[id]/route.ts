@@ -7,8 +7,7 @@ import { getDataProvider } from '@/lib/data';
 import { getBookableService } from '@/lib/data/service-catalog';
 import { ensureEmrPatientId, slotKey } from '@/lib/data/patient-link';
 import { cancellationTerms, countReschedules, policyForHold, rescheduleTerms } from '@/lib/booking/policy';
-import { refundForCancellation } from '@/lib/payments/checkout';
-import { notifyBookingCancelled } from '@/lib/notify';
+import { performCancellation } from '@/lib/booking/actions';
 
 const bodySchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('cancel') }),
@@ -86,29 +85,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   }
 
   if (parsed.data.action === 'cancel') {
-    await releaseBooking(booking.id, 'cancelled');
-
-    if (booking.openemrAppointmentId) {
-      // Best effort: the slot is already released on our side, and a stale
-      // "confirmed" in OpenEMR is safer than leaving our own state ambiguous.
-      await dp.updateAppointmentStatus(booking.openemrAppointmentId, 'cancelled').catch(() => {});
-    }
-    await prisma.payment
-      .updateMany({ where: { bookingHoldId: booking.id, status: 'pending' }, data: { status: 'failed' } })
-      .catch(() => {});
-    // Refund per policy: in time → the on-time share; staff cancelling inside
-    // the cutoff (patients can't) → the late share.
-    const onTime = cancellationTerms(await policyForHold(booking), booking.startAt).allowed;
-    const refundedMinor = booking.status === 'confirmed' ? await refundForCancellation(booking, onTime) : 0;
-    await prisma.bookingChange.create({
-      data: { bookingId: booking.id, type: 'CANCELLED', changedById: actor, newData: { refundedMinor, onTime } },
-    });
-    await audit(actor, 'booking.cancelled', booking.id, {
-      openemrAppointmentId: booking.openemrAppointmentId,
-      refundedMinor,
-    });
-    if (booking.status === 'confirmed') void notifyBookingCancelled(booking.id, refundedMinor);
-
+    const { refundedMinor } = await performCancellation(booking, actor);
     return NextResponse.json({ ok: true, status: 'cancelled', refundedMinor });
   }
 
@@ -228,10 +205,12 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
 /** Mark a booking finished and free its slot for someone else. */
 async function releaseBooking(id: string, status: 'cancelled' | 'expired') {
-  return prisma.bookingHold.update({
-    where: { id },
-    data: { status, activeSlotKey: null },
-  });
+  // The overlap locks go with it, or the freed time stays unbookable.
+  const [, hold] = await prisma.$transaction([
+    prisma.practitionerSlotLock.deleteMany({ where: { holdId: id } }),
+    prisma.bookingHold.update({ where: { id }, data: { status, activeSlotKey: null } }),
+  ]);
+  return hold;
 }
 
 async function audit(actor: string, action: string, target: string, metadata: unknown) {

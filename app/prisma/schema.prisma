@@ -466,6 +466,35 @@ model ServiceOpenemrMapping {
   @@index([entityType, externalId])
 }
 
+/// One WhatsApp conversation with the booking assistant. Holds where the
+/// conversation is (booking draft, offered options, pending confirmation) so
+/// "2" or "yes" can be understood, plus a short transcript for the model and
+/// for staff to read. `key` is `cw:<chatwoot conversation id>` for real chats
+/// and `sim:<mobile>` for the ops chat simulator.
+model AssistantSession {
+  id                     String    @id @default(cuid())
+  key                    String    @unique
+  mobile                 String
+  chatwootConversationId Int?
+  /// 'ar' | 'en' — language of the patient's latest message.
+  language               String    @default("ar") @db.VarChar(5)
+  stage                  String    @default("idle") @db.VarChar(30)
+  state                  Json
+  history                Json
+  /// A person has the conversation; the assistant stays quiet until it is handed back.
+  handedOver             Boolean   @default(false)
+  handedOverAt           DateTime?
+  /// Highest Chatwoot message id processed — webhooks can be retried.
+  lastMessageId          Int?
+  /// Consecutive messages the assistant could not understand.
+  unknownStreak          Int       @default(0)
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  @@index([mobile])
+  @@index([updatedAt])
+}
+
 /// Every patient message the system sends (or, in mock mode, would send).
 /// Gives staff one place to see what a patient was told and whether delivery
 /// worked. Login codes are never stored in clear outside mock mode.

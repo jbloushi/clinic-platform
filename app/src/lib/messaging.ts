@@ -27,11 +27,12 @@ const TEMPLATE_ENV: Record<MessageKind, () => string> = {
   booking_cancelled: () => env.CHATWOOT_TEMPLATE_BOOKING_CANCELLED,
   // Replies inside an open conversation (the patient just wrote to us) don't need templates.
   handover: () => '',
+  bot_reply: () => '',
   test: () => '',
 };
 
 /** Messages that only make sense as a reply inside an open conversation. */
-const CONVERSATIONAL: MessageKind[] = ['handover'];
+const CONVERSATIONAL: MessageKind[] = ['handover', 'bot_reply'];
 
 export function messagingTransport(): 'mock' | 'chatwoot' | 'meta' {
   return env.MESSAGING_TRANSPORT;

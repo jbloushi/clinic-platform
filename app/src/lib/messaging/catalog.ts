@@ -21,6 +21,8 @@ export type MessageParams = {
   booking_expired: { patientName: string; doctorName: string; when: string };
   booking_cancelled: { patientName: string; doctorName: string; when: string; refund: string };
   handover: { department: string };
+  /** Free text written by the WhatsApp assistant (always a reply inside an open conversation). */
+  bot_reply: { text: string };
   test: { sentBy: string };
 };
 
@@ -92,6 +94,8 @@ const render: { [K in MessageKind]: (p: MessageParams[K], lang: Language) => Ren
         : `Of course 🙏 I've passed you to one of our team${department ? ` in ${department}` : ''}. They'll reply shortly.`,
     templateParams: [department],
   }),
+
+  bot_reply: ({ text }) => ({ text, templateParams: [text] }),
 
   test: ({ sentBy }, lang) => ({
     text: lang === 'ar' ? `رسالة تجربة من ${CLINIC_NAME_AR} ✅ (${sentBy})` : `Test message from ${CLINIC_NAME_EN} ✅ (${sentBy})`,

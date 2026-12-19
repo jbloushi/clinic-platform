@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import {
+  Bot,
   Building2,
   Calendar,
   ClipboardList,
@@ -58,6 +59,7 @@ const NAV: Record<Variant, NavGroup[]> = {
     {
       label: 'Business',
       items: [
+        { href: '/ops/assistant', label: 'WhatsApp assistant', icon: Bot },
         { href: '/ops/messages', label: 'Messages', icon: MessageSquare },
         { href: '/ops/billing', label: 'Billing', icon: Wallet },
         { href: '/ops/reports', label: 'Reports', icon: FileText },

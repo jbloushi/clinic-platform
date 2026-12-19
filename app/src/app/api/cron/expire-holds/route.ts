@@ -48,6 +48,8 @@ export async function POST(req: NextRequest) {
   const dp = getDataProvider();
   let expired = 0;
   const reminded = await sendPaymentReminders(now);
+  // Safety net: a cancelled or expired booking must never keep its time blocked.
+  await prisma.practitionerSlotLock.deleteMany({ where: { hold: { status: { in: ['cancelled', 'expired'] } } } });
 
   for (const hold of stale) {
     try {
