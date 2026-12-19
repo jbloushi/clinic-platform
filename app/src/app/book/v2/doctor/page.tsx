@@ -5,7 +5,8 @@ import { getBranchBySlug } from '@/lib/data/reference-repo';
 import { listPractitionerOfferings } from '@/lib/data/offering-repo';
 import { PRIORITY_TIER_ORDER } from '@/lib/data/offering-resolution';
 import { getDataProvider } from '@/lib/data';
-import { getLocale } from '@/lib/i18n-server';
+import { getT } from '@/lib/i18n/server';
+import { doctorFullName, specialtyLabel } from '@/lib/specialist-meta';
 import { getAvailabilitySummary } from '@/lib/booking/next-available';
 import { DoctorFlow, type DoctorOpt } from './doctor-flow';
 
@@ -21,7 +22,7 @@ export default async function BookV2DoctorPage({
   const selectedBranch = branch ? await getBranchBySlug(branch) : null;
   if (!selectedBranch || !selectedBranch.published) redirect('/book/v2');
 
-  const locale = await getLocale();
+  const { t, locale } = await getT();
 
   const offerings = await listPractitionerOfferings({
     branchId: selectedBranch.id,
@@ -65,8 +66,8 @@ export default async function BookV2DoctorPage({
         );
         return {
           uuid,
-          name: `${practitioner.title} ${practitioner.firstName} ${practitioner.lastName}`.trim(),
-          specialty: practitioner.specialty,
+          name: doctorFullName(practitioner, locale),
+          specialty: specialtyLabel(practitioner.specialty, locale),
           photoUrl: practitioner.photoUrl ?? null,
           nextAvailable,
           previewSlots,
@@ -110,9 +111,9 @@ export default async function BookV2DoctorPage({
   return (
     <BookShell
       backHref={`/book/v2?branch=${selectedBranch.slug}`}
-      backLabel="Change branch"
-      title="Choose your doctor"
-      description={`${locale === 'ar' ? selectedBranch.nameAr : selectedBranch.nameEn} · select a doctor, then their available appointments.`}
+      backLabel={t('book.changeBranch')}
+      title={t('book.doctor.title')}
+      description={t('book.doctor.description', { branch: locale === 'ar' ? selectedBranch.nameAr : selectedBranch.nameEn })}
     >
       <DoctorFlow branchSlug={selectedBranch.slug} branchId={selectedBranch.id} doctors={doctors} />
     </BookShell>

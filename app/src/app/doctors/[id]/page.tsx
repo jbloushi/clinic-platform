@@ -7,9 +7,9 @@ import { PatientShell } from '@/components/domain/patient-shell';
 import { getDataProvider } from '@/lib/data';
 import { getEligibleServicesForSpecialist } from '@/lib/data/service-catalog';
 import { getBranchBySlug, restrictToBranch } from '@/lib/data/reference-repo';
-import { getLocale } from '@/lib/i18n-server';
+import { getT } from '@/lib/i18n/server';
 import { formatPrice } from '@/lib/utils';
-import { formatSpecialistRole } from '@/lib/specialist-meta';
+import { doctorFullName, formatSpecialistRole, specialtyLabel } from '@/lib/specialist-meta';
 import { SlotPicker } from './slot-picker';
 
 export const dynamic = 'force-dynamic';
@@ -23,9 +23,9 @@ export default async function DoctorProfilePage({
 }) {
   const { id } = await params;
   const { date, branch, followUpFrom, serviceId } = await searchParams;
-  const [selectedBranch, locale] = await Promise.all([
+  const [selectedBranch, { t, locale }] = await Promise.all([
     branch ? getBranchBySlug(branch) : Promise.resolve(null),
-    getLocale(),
+    getT(),
   ]);
   const dp = getDataProvider();
   const doctor = await dp.getPractitionerById(id);
@@ -50,8 +50,8 @@ export default async function DoctorProfilePage({
     getEligibleServicesForSpecialist(id).catch(() => []),
   ]);
 
-  const fullName = `${doctor.title} ${doctor.firstName} ${doctor.lastName}`.trim();
-  const roleLabel = formatSpecialistRole(doctor.role);
+  const fullName = doctorFullName(doctor, locale);
+  const roleLabel = formatSpecialistRole(doctor.role, locale);
   // "Typical visit" comes from the configured duration of the services this
   // specialist is eligible for — not an estimate.
   const typicalMinutes = shortestDuration(services.map((service) => service.durationMinutes));
@@ -70,7 +70,7 @@ export default async function DoctorProfilePage({
               className="-ms-2 inline-flex min-h-9 items-center gap-1.5 rounded-control px-2 text-[13px] font-semibold hover:bg-white/10"
             >
               <ChevronLeft className="h-4 w-4 rtl:rotate-180" aria-hidden />
-              All doctors
+              {t('doctor.all')}
             </Link>
             {selectedBranch && (
               <p className="truncate text-[13px] text-surface-soft/80">
@@ -82,7 +82,7 @@ export default async function DoctorProfilePage({
           <div className="flex items-center gap-4">
             <DoctorAvatar
               name={`${doctor.firstName} ${doctor.lastName}`}
-              specialty={doctor.specialty}
+              specialty={specialtyLabel(doctor.specialty, locale)}
               photoUrl={doctor.photoUrl}
               size={70}
               tone="on-brand"
@@ -92,7 +92,7 @@ export default async function DoctorProfilePage({
                 {fullName}
               </h1>
               <p className="mt-1 text-[13px] text-surface-soft/85">
-                {[roleLabel, doctor.specialty].filter(Boolean).join(' · ')}
+                {[roleLabel, specialtyLabel(doctor.specialty, locale)].filter(Boolean).join(' · ')}
               </p>
             </div>
           </div>
@@ -104,11 +104,11 @@ export default async function DoctorProfilePage({
           <dl className="mx-auto flex max-w-3xl">
             {showFee && (
               <Stat
-                label="Consultation"
-                value={formatPrice(doctor.consultationFeeMinor, doctor.currency)}
+                label={t('doctor.consultation')}
+                value={formatPrice(doctor.consultationFeeMinor, doctor.currency, locale)}
               />
             )}
-            {typicalMinutes && <Stat label="Typical visit" value={`${typicalMinutes} min`} />}
+            {typicalMinutes && <Stat label={t('doctor.typicalVisit')} value={t('common.minutes', { n: typicalMinutes })} />}
           </dl>
         </div>
       )}
@@ -120,7 +120,7 @@ export default async function DoctorProfilePage({
           )}
 
           <section id="booking" className="flex flex-1 flex-col scroll-mt-4">
-            <h2 className="sr-only">Book an appointment</h2>
+            <h2 className="sr-only">{t('doctor.bookSr')}</h2>
             <SlotPicker
               practitionerId={doctor.id}
               practitionerName={fullName}

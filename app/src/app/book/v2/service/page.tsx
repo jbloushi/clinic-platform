@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import { BookShell } from '@/components/domain/book-shell';
 import { getBranchBySlug } from '@/lib/data/reference-repo';
 import { listPractitionerOfferings } from '@/lib/data/offering-repo';
-import { getLocale } from '@/lib/i18n-server';
+import { getT } from '@/lib/i18n/server';
 import { ServiceFlow } from './service-flow';
 
 export const dynamic = 'force-dynamic';
@@ -17,7 +17,7 @@ export default async function BookV2ServicePage({
   const selectedBranch = branch ? await getBranchBySlug(branch) : null;
   if (!selectedBranch || !selectedBranch.published) redirect('/book/v2');
 
-  const locale = await getLocale();
+  const { t, locale } = await getT();
 
   const offerings = await listPractitionerOfferings({
     branchId: selectedBranch.id,
@@ -44,9 +44,9 @@ export default async function BookV2ServicePage({
   return (
     <BookShell
       backHref={`/book/v2?branch=${selectedBranch.slug}`}
-      backLabel="Change branch"
-      title="What do you need?"
-      description={`${locale === 'ar' ? selectedBranch.nameAr : selectedBranch.nameEn} · pick a service — we'll assign the earliest available doctor.`}
+      backLabel={t('book.changeBranch')}
+      title={t('book.service.title')}
+      description={t('book.service.description', { branch: locale === 'ar' ? selectedBranch.nameAr : selectedBranch.nameEn })}
     >
       <ServiceFlow
         branchSlug={selectedBranch.slug}

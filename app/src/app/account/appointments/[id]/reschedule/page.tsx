@@ -7,10 +7,11 @@ import { getDataProvider } from '@/lib/data';
 import { getBookableService } from '@/lib/data/service-catalog';
 import { formatTime } from '@/lib/utils';
 import { RescheduleFlow } from './reschedule-flow';
+import { getT } from '@/lib/i18n/server';
+import { intlLocale } from '@/lib/i18n';
+import { doctorFullName } from '@/lib/specialist-meta';
 
 export const dynamic = 'force-dynamic';
-
-export const metadata = { title: 'Reschedule visit' };
 
 const CHANGEABLE = new Set(['held', 'pending_payment', 'confirmed']);
 
@@ -22,6 +23,7 @@ const CHANGEABLE = new Set(['held', 'pending_payment', 'confirmed']);
  * editing this one.
  */
 export default async function ReschedulePage({ params }: { params: Promise<{ id: string }> }) {
+  const { t, locale } = await getT();
   const { id } = await params;
   const patient = await requirePatient();
 
@@ -49,26 +51,24 @@ export default async function ReschedulePage({ params }: { params: Promise<{ id:
     })
     .catch(() => []);
 
-  const doctorName = doctor
-    ? `${doctor.title} ${doctor.firstName} ${doctor.lastName}`.trim()
-    : 'your specialist';
-  const currently = `${booking.startAt.toLocaleDateString('en-US', { timeZone: CLINIC_TIME_ZONE,
+  const doctorName = doctor ? doctorFullName(doctor, locale) : t('resched.yourSpecialist');
+  const currently = `${booking.startAt.toLocaleDateString(intlLocale(locale), { timeZone: CLINIC_TIME_ZONE,
     weekday: 'short',
     day: 'numeric',
     month: 'short',
-  })} · ${formatTime(booking.startAt.toISOString())}`;
+  })} · ${formatTime(booking.startAt.toISOString(), locale)}`;
 
   return (
     <BookShell
       backHref="/account/appointments"
-      backLabel="Back to my visits"
-      title="Choose a new time"
-      description={`Currently ${currently} with ${doctorName}. Pick a replacement below — your original time is released only once the new one is confirmed.`}
+      backLabel={t('resched.back')}
+      title={t('resched.title')}
+      description={t('resched.desc', { current: currently, doctor: doctorName })}
     >
       <RescheduleFlow
         bookingId={booking.id}
         doctorName={doctorName}
-        serviceName={service?.name}
+        serviceName={(locale === 'ar' ? service?.nameAr : null) ?? service?.name}
         slots={slots.filter((slot) => slot.available)}
         currentStart={booking.startAt.toISOString()}
       />

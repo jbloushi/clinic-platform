@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { listPractitionerOfferings } from '@/lib/data/offering-repo';
+import { getLocale } from '@/lib/i18n-server';
 
 /**
  * Services with at least one bookable offering (auto-assign or patient
@@ -8,6 +9,7 @@ import { listPractitionerOfferings } from '@/lib/data/offering-repo';
  * branch-change) can refetch it without an ops-only endpoint.
  */
 export async function GET(req: NextRequest) {
+  const locale = await getLocale();
   const { searchParams } = new URL(req.url);
   const branchId = searchParams.get('branchId');
   if (!branchId) return NextResponse.json({ error: 'branchId is required' }, { status: 400 });
@@ -24,7 +26,7 @@ export async function GET(req: NextRequest) {
     })
     .map((o) => ({
       id: o.service.id,
-      name: o.service.name,
+      name: locale === 'ar' ? o.service.nameAr ?? o.service.name : o.service.name,
       durationMinutes: o.service.durationMinutes,
       priceMinor: o.service.priceMinor,
       currency: o.service.currency,

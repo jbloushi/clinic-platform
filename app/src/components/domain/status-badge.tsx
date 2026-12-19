@@ -1,3 +1,5 @@
+'use client';
+
 import {
   Ban,
   CalendarClock,
@@ -10,7 +12,8 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { APPOINTMENT_STATUS_LABEL, type AppointmentStatus } from '@/lib/data/types';
+import type { AppointmentStatus } from '@/lib/data/types';
+import { useT } from '@/lib/i18n/client';
 
 type StatusTreatment = {
   /** Badge surface/text/border. */
@@ -83,6 +86,7 @@ export function AppointmentStatusBadge({
   status: AppointmentStatus;
   className?: string;
 }) {
+  const t = useT();
   const treatment = TREATMENTS[status];
   const Icon = treatment.icon;
   return (
@@ -94,7 +98,7 @@ export function AppointmentStatusBadge({
       )}
     >
       <Icon className="h-3 w-3 shrink-0" aria-hidden />
-      {APPOINTMENT_STATUS_LABEL[status]}
+      {t(`status.${status}` as const)}
     </span>
   );
 }

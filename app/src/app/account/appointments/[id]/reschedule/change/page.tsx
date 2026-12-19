@@ -4,10 +4,10 @@ import { prisma } from '@/lib/db';
 import { requirePatient } from '@/lib/auth/guards';
 import { listBranches } from '@/lib/data/reference-repo';
 import { ChangeFlow } from './change-flow';
+import { holdLabels } from '@/lib/booking/hold-labels';
+import { getT } from '@/lib/i18n/server';
 
 export const dynamic = 'force-dynamic';
-
-export const metadata = { title: 'Change doctor, service or branch' };
 
 const CHANGEABLE = new Set(['held', 'pending_payment', 'confirmed']);
 
@@ -18,6 +18,7 @@ const CHANGEABLE = new Set(['held', 'pending_payment', 'confirmed']);
  * same-doctor-only `PATCH /api/bookings/[id]`.
  */
 export default async function ChangeReschedulePage({ params }: { params: Promise<{ id: string }> }) {
+  const { t, locale } = await getT();
   const { id } = await params;
   const patient = await requirePatient();
 
@@ -30,23 +31,24 @@ export default async function ChangeReschedulePage({ params }: { params: Promise
   }
 
   const branches = await listBranches({ publishedOnly: true });
+  const labels = await holdLabels(booking, locale);
 
   return (
     <BookShell
       backHref={`/account/appointments/${id}/reschedule`}
-      backLabel="Back"
-      title="Change doctor, service, or branch"
-      description="Picking a new time here can also move the visit — the original is only released once the new one is confirmed."
+      backLabel={t('common.back')}
+      title={t('change.title')}
+      description={t('change.desc')}
     >
       <ChangeFlow
         bookingId={booking.id}
         currentBranchId={booking.branchId}
         currentServiceId={booking.serviceId}
         currentPractitionerId={booking.practitionerOpenemrId}
-        currentServiceName={booking.serviceNameSnapshot}
-        currentPractitionerName={booking.practitionerNameSnapshot}
-        currentBranchName={booking.branchNameSnapshot}
-        branches={branches.map((b) => ({ id: b.id, name: b.nameEn }))}
+        currentServiceName={labels.service ?? null}
+        currentPractitionerName={labels.doctor ?? null}
+        currentBranchName={labels.branch ?? null}
+        branches={branches.map((b) => ({ id: b.id, name: locale === 'ar' ? b.nameAr ?? b.nameEn : b.nameEn }))}
       />
     </BookShell>
   );

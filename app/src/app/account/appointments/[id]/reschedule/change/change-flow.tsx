@@ -1,4 +1,5 @@
 'use client';
+import { useLocale, useT } from '@/lib/i18n/client';
 import { policyErrorMessage } from '@/lib/booking/policy-messages';
 import { addDays, clinicDayKey, clinicTodayKey, dayKeyToDate, formatClinicTime, formatInClinic } from '@/lib/clinic-time';
 
@@ -9,7 +10,8 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { DoctorAvatar } from '@/components/domain/avatar';
 import { EmptyState, LoadingState } from '@/components/domain/states';
-import { cn, formatCurrency } from '@/lib/utils';
+import { cn, formatPrice, formatNumber } from '@/lib/utils';
+import { intlLocale } from '@/lib/i18n';
 import type { Slot } from '@/lib/data/types';
 
 type BranchOption = { id: string; name: string };
@@ -43,6 +45,8 @@ export function ChangeFlow({
   currentBranchName: string | null;
   branches: BranchOption[];
 }) {
+  const t = useT();
+  const locale = useLocale();
   const router = useRouter();
 
   const [branchId, setBranchId] = useState(currentBranchId ?? branches[0]?.id ?? '');
@@ -148,12 +152,12 @@ export function ChangeFlow({
         if (!cancelled) setSlots((data.slots ?? []).filter((s: Slot) => s.available));
       })
       .catch(() => {
-        if (!cancelled) setLoadError('Could not load availability. Please try again.');
+        if (!cancelled) setLoadError(t('book.err.loadAvailability'));
       });
     return () => {
       cancelled = true;
     };
-  }, [service, branchId, serviceId, doctorMode, targetDoctorUuid, weekStart]);
+  }, [service, branchId, serviceId, doctorMode, targetDoctorUuid, weekStart, t]);
 
   const byDate = useMemo(() => {
     const m = new Map<string, Slot[]>();
@@ -199,12 +203,12 @@ export function ChangeFlow({
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setSubmitError(
-          policyErrorMessage(data) ??
+          policyErrorMessage(data, locale) ??
             (data.error === 'no_availability'
-              ? 'That time was just taken. Your original appointment is unchanged — pick another.'
+              ? t('change.taken')
               : data.error === 'no_op'
-                ? 'That matches your current appointment already.'
-                : 'We could not move this appointment. Your original one is unchanged.'),
+                ? t('change.noOp')
+                : t('change.failed')),
         );
         return;
       }
@@ -223,15 +227,15 @@ export function ChangeFlow({
     <div className="space-y-5">
       <Card>
         <CardContent className="pt-5 text-[13px] text-muted-foreground">
-          Currently <span className="font-semibold text-foreground">{currentServiceName ?? 'this service'}</span>{' '}
-          with <span className="font-semibold text-foreground">{currentPractitionerName ?? 'your specialist'}</span>{' '}
-          at <span className="font-semibold text-foreground">{currentBranchName ?? 'the clinic'}</span>.
+          {t('change.currently')} <span className="font-semibold text-foreground">{currentServiceName ?? t('change.thisService')}</span>{' '}
+          {t('change.with')} <span className="font-semibold text-foreground">{currentPractitionerName ?? t('resched.yourSpecialist')}</span>{' '}
+          {t('change.at')} <span className="font-semibold text-foreground">{currentBranchName ?? t('change.theClinic')}</span>.
         </CardContent>
       </Card>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="grid gap-1.5">
-          <Label htmlFor="rc-branch">Branch</Label>
+          <Label htmlFor="rc-branch">{t('change.branch')}</Label>
           <select
             id="rc-branch"
             className="h-9 w-full rounded-md border bg-background px-2 text-sm"
@@ -246,7 +250,7 @@ export function ChangeFlow({
           </select>
         </div>
         <div className="grid gap-1.5">
-          <Label htmlFor="rc-service">Service</Label>
+          <Label htmlFor="rc-service">{t('change.service')}</Label>
           <select
             id="rc-service"
             className="h-9 w-full rounded-md border bg-background px-2 text-sm"
@@ -254,11 +258,11 @@ export function ChangeFlow({
             onChange={(e) => setServiceId(e.target.value)}
             disabled={services === null}
           >
-            {services === null && <option>Loading…</option>}
-            {services?.length === 0 && <option value="">No services at this branch</option>}
+            {services === null && <option>{t('common.loading')}</option>}
+            {services?.length === 0 && <option value="">{t('change.noServices')}</option>}
             {services?.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.name} · {formatCurrency(s.priceMinor, s.currency)}
+                {s.name} · {formatPrice(s.priceMinor, s.currency, locale)}
               </option>
             ))}
           </select>
@@ -266,21 +270,21 @@ export function ChangeFlow({
       </div>
 
       <div className="space-y-2">
-        <Label>Doctor</Label>
+        <Label>{t('change.doctor')}</Label>
         <div className="grid gap-2 sm:grid-cols-3">
           <DoctorModeOption
-            label="Same doctor"
+            label={t('change.sameDoctor')}
             active={doctorMode === 'same'}
             disabled={doctors !== null && !currentDoctorStillOffersThis}
             onSelect={() => setDoctorMode('same')}
           />
           <DoctorModeOption
-            label="Let the clinic choose"
+            label={t('change.clinicChooses')}
             active={doctorMode === 'auto'}
             onSelect={() => setDoctorMode('auto')}
           />
           <DoctorModeOption
-            label="Choose a doctor"
+            label={t('change.chooseDoctor')}
             active={doctorMode === 'choose'}
             onSelect={() => setDoctorMode('choose')}
           />
@@ -288,9 +292,9 @@ export function ChangeFlow({
         {doctorMode === 'choose' && (
           <div className="grid gap-2 pt-1 sm:grid-cols-2">
             {doctors === null ? (
-              <LoadingState label="Finding doctors…" />
+              <LoadingState label={t('change.findingDoctors')} />
             ) : doctors.length === 0 ? (
-              <p className="text-xs text-muted-foreground">No doctor is patient-selectable for this service here.</p>
+              <p className="text-xs text-muted-foreground">{t('change.noSelectable')}</p>
             ) : (
               doctors.map((d) => (
                 <button
@@ -298,7 +302,7 @@ export function ChangeFlow({
                   type="button"
                   onClick={() => setChosenDoctorUuid(d.uuid)}
                   className={cn(
-                    'flex items-center gap-2.5 rounded-md border p-2.5 text-left press-scale',
+                    'flex items-center gap-2.5 rounded-md border p-2.5 text-start press-scale',
                     chosenDoctorUuid === d.uuid ? 'border-[1.5px] border-primary' : 'hover:bg-muted',
                   )}
                 >
@@ -318,10 +322,10 @@ export function ChangeFlow({
         <button
           type="button"
           onClick={() => shift(-7)}
-          aria-label="Previous week"
+          aria-label={t('book.prevWeek')}
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border press-scale hover:bg-accent"
         >
-          <ChevronLeft className="h-4 w-4" />
+          <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
         </button>
         <div className="grid flex-1 grid-cols-7 gap-1.5">
           {days.map((d) => {
@@ -345,10 +349,10 @@ export function ChangeFlow({
                 )}
               >
                 <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-                  {formatInClinic(date, { weekday: 'short' })}
+                  {formatInClinic(date, { weekday: 'short' }, intlLocale(locale))}
                 </span>
-                <span className="mt-0.5 text-lg font-semibold leading-none tabular-nums">{Number(d.slice(8))}</span>
-                {isToday && <span className="mt-1 text-[9px] font-semibold uppercase tracking-widest text-primary">Today</span>}
+                <span className="mt-0.5 text-lg font-semibold leading-none tabular-nums">{formatNumber(Number(d.slice(8)), locale)}</span>
+                {isToday && <span className="mt-1 text-[9px] font-semibold uppercase tracking-widest text-primary">{t('common.today')}</span>}
               </button>
             );
           })}
@@ -356,10 +360,10 @@ export function ChangeFlow({
         <button
           type="button"
           onClick={() => shift(7)}
-          aria-label="Next week"
+          aria-label={t('book.nextWeek')}
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border press-scale hover:bg-accent"
         >
-          <ChevronRight className="h-4 w-4" />
+          <ChevronRight className="h-4 w-4 rtl:rotate-180" />
         </button>
       </div>
 
@@ -375,15 +379,15 @@ export function ChangeFlow({
             {loadError}
           </p>
         ) : doctorMode !== 'auto' && !targetDoctorUuid ? (
-          <EmptyState title="Choose a doctor" description="Pick a doctor above to see their available times." />
+          <EmptyState title={t('change.chooseDoctor')} description={t('change.pickDoctorAbove')} />
         ) : slots === null ? (
-          <LoadingState label="Finding available times…" />
+          <LoadingState label={t('book.findingTimes')} />
         ) : daySlots.length === 0 ? (
-          <EmptyState title="No available slots on this day" description="Try a different day this week or the following week." />
+          <EmptyState title={t('book.noSlotsDay')} description={t('book.noSlotsDayDesc')} />
         ) : (
           <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4 md:grid-cols-6">
             {daySlots.map((s) => {
-              const label = formatClinicTime(s.start);
+              const label = formatClinicTime(s.start, intlLocale(locale));
               return (
                 <button
                   key={s.start}

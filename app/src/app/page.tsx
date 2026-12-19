@@ -12,7 +12,7 @@ import { bySoonestAvailable, getNextAvailableMap } from '@/lib/data/availability
 import { buildClinicSearchIndex } from '@/lib/search/clinic-search-index';
 import { listBranches, listDepartments } from '@/lib/data/reference-repo';
 import { listBookableServices } from '@/lib/data/service-catalog';
-import { getLocale } from '@/lib/i18n-server';
+import { getT } from '@/lib/i18n/server';
 import type { Practitioner } from '@/lib/data/types';
 
 export const dynamic = 'force-dynamic';
@@ -21,7 +21,7 @@ export const dynamic = 'force-dynamic';
 const FEATURED_COUNT = 3;
 
 export default async function HomePage() {
-  const locale = await getLocale();
+  const { t, locale } = await getT();
   const dp = getDataProvider();
 
   let specialists: Practitioner[] = [];
@@ -55,15 +55,15 @@ export default async function HomePage() {
             <div className="md:grid md:grid-cols-[1.05fr_.95fr] md:items-end md:gap-12">
               <div>
                 <h1 className="max-w-[18ch] font-editorial text-[27px] font-semibold leading-[1.12] md:text-[44px]">
-                  Care you can trust, close to home.
+                  {t('home.title')}
                 </h1>
                 <p className="mt-1.5 max-w-[46ch] text-[13.5px] leading-relaxed text-surface-soft/80 md:text-[16px]">
-                  Book with the right specialist in under a minute.
+                  {t('home.subtitle')}
                 </p>
 
                 <div className="mt-[18px]">
                   <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-surface-soft/65">
-                    Choose a branch
+                    {t('home.chooseBranch')}
                   </p>
                   <BranchSelector
                     variant="on-brand"
@@ -79,11 +79,11 @@ export default async function HomePage() {
               <ul className="mt-7 hidden gap-x-6 gap-y-2 text-[14px] text-surface-soft/80 md:flex md:flex-wrap">
                 <li className="inline-flex items-center gap-2">
                   <ShieldCheck className="h-4 w-4 text-accent" aria-hidden />
-                  Confidential medical care
+                  {t('home.confidential')}
                 </li>
                 <li className="inline-flex items-center gap-2">
                   <Building2 className="h-4 w-4 text-accent" aria-hidden />
-                  Hawally and Jahra
+                  {branches.map((b) => (locale === 'ar' ? b.nameAr : b.nameEn)).join(locale === 'ar' ? ' و' : ' · ')}
                 </li>
               </ul>
             </div>
@@ -99,7 +99,7 @@ export default async function HomePage() {
 
         <div className="mx-auto max-w-6xl space-y-9 px-5 pb-10 pt-7 md:px-8 md:pb-16 md:pt-10">
           <section>
-            <SectionHeading title="Departments" href="/departments" linkLabel="See all" />
+            <SectionHeading title={t('home.departments')} href="/departments" linkLabel={t('common.seeAll')} />
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
               {departments.map((department) => (
                 <DepartmentTile
@@ -114,9 +114,9 @@ export default async function HomePage() {
 
           <section>
             <SectionHeading
-              title="Earliest appointments"
+              title={t('home.earliest')}
               href="/doctors"
-              linkLabel="All specialists"
+              linkLabel={t('home.allSpecialists')}
             />
             {rosterError ? (
               <div className="rounded-card border bg-surface">
@@ -124,7 +124,7 @@ export default async function HomePage() {
               </div>
             ) : soonest.length === 0 ? (
               <p className="rounded-card border bg-surface p-5 text-[13.5px] text-muted-foreground">
-                No specialists are published yet. Please check back shortly.
+                {t('home.noSpecialists')}
               </p>
             ) : (
               <div className="grid gap-3 lg:grid-cols-3">
@@ -140,7 +140,7 @@ export default async function HomePage() {
           </section>
 
           <section>
-            <SectionHeading title="Our branches" href="/branches" linkLabel="Details" />
+            <SectionHeading title={t('home.ourBranches')} href="/branches" linkLabel={t('home.details')} />
             <div className="grid gap-3 sm:grid-cols-2">
               {branches.map((branch) => (
                 <Link
@@ -171,21 +171,20 @@ export default async function HomePage() {
           <section className="rounded-card border border-tint-gold-border bg-tint-gold p-5">
             <h2 className="inline-flex items-center gap-2 font-editorial text-[17px] font-semibold text-accent-foreground">
               <LifeBuoy className="h-[18px] w-[18px] shrink-0" aria-hidden />
-              Not sure who to see?
+              {t('home.notSure')}
             </h2>
             <p className="mt-1.5 max-w-[52ch] text-[13px] leading-relaxed text-accent-foreground/90">
-              Tell us the reason for your visit and we&apos;ll route you to the right department —
-              or contact the clinic and our team will help you choose.
+              {t('home.notSureBody')}
             </p>
             <div className="mt-3.5 flex flex-wrap gap-2.5">
               <Button asChild size="sm" className="rounded-control">
                 <Link href="/book/v2">
                   <CalendarCheck />
-                  Book an appointment
+                  {t('nav.bookAnAppointment')}
                 </Link>
               </Button>
               <Button asChild size="sm" variant="outline" className="rounded-control bg-surface">
-                <Link href="/contact">Contact the clinic</Link>
+                <Link href="/contact">{t('home.contactClinic')}</Link>
               </Button>
             </div>
           </section>

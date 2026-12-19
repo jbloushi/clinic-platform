@@ -1,3 +1,4 @@
+import { holdLabels } from '@/lib/booking/hold-labels';
 import Link from 'next/link';
 import { PublicShell } from '@/components/domain/public-shell';
 import { prisma } from '@/lib/db';
@@ -76,16 +77,17 @@ export default async function PayPage({ params }: { params: Promise<{ holdId: st
     body = <Notice>{t.notReal}</Notice>;
   } else {
     const policy = await policyForHold(hold);
-    const amount = formatPrice(hold.servicePriceSnapshot ?? 0);
+    const labels = await holdLabels(hold, lang);
+    const amount = formatPrice(hold.servicePriceSnapshot ?? 0, 'KWD', lang);
     body = (
       <div className="space-y-5" dir={lang === 'ar' ? 'rtl' : 'ltr'} lang={lang}>
         <p role="note" className="rounded-control border border-tint-gold-border bg-tint-gold p-3.5 text-[13px] font-medium leading-relaxed text-accent-foreground">
           {t.test}
         </p>
         <div className="rounded-control border bg-surface p-4">
-          <p className="text-[15px] font-semibold">{hold.serviceNameSnapshot}</p>
+          <p className="text-[15px] font-semibold">{labels.service}</p>
           <p className="mt-1 text-[13px] text-muted-foreground">
-            {hold.practitionerNameSnapshot} · {hold.branchNameSnapshot}
+            {labels.doctor} · {labels.branch}
           </p>
           <p className="text-[13px] text-muted-foreground">{formatWhen(hold.startAt, lang)}</p>
           <dl className="mt-3 flex items-baseline justify-between border-t pt-3">

@@ -4,6 +4,8 @@ import { getDataProvider } from '@/lib/data';
 import { listPractitionerOfferings, getEffectiveOfferingConfiguration } from '@/lib/data/offering-repo';
 import { PRIORITY_TIER_ORDER } from '@/lib/data/offering-resolution';
 import { getAvailabilitySummary } from '@/lib/booking/next-available';
+import { getLocale } from '@/lib/i18n-server';
+import { doctorFullName, specialtyLabel } from '@/lib/specialist-meta';
 
 /**
  * Per-doctor earliest availability for a service at a branch, sorted soonest
@@ -20,6 +22,7 @@ import { getAvailabilitySummary } from '@/lib/booking/next-available';
  * the patient already committed to that range.
  */
 export async function GET(req: NextRequest) {
+  const locale = await getLocale();
   const { searchParams } = new URL(req.url);
   const serviceId = searchParams.get('serviceId');
   const branchId = searchParams.get('branchId');
@@ -61,8 +64,8 @@ export async function GET(req: NextRequest) {
       return {
         uuid: offering.specialistOpenemrUuid,
         departmentId: offering.departmentId,
-        name: `${practitioner.title} ${practitioner.firstName} ${practitioner.lastName}`.trim(),
-        specialty: practitioner.specialty,
+        name: doctorFullName(practitioner, locale),
+        specialty: specialtyLabel(practitioner.specialty, locale),
         photoUrl: practitioner.photoUrl ?? null,
         durationMinutes: config.durationMinutes,
         priceMinor: config.priceMinor,

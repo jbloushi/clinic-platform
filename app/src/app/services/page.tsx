@@ -2,32 +2,35 @@ import Link from 'next/link';
 import { PatientShell } from '@/components/domain/patient-shell';
 import { EmptyState } from '@/components/domain/states';
 import { listBookableServices } from '@/lib/data/service-catalog';
-import { getLocale } from '@/lib/i18n-server';
+import { getT } from '@/lib/i18n/server';
 import { formatPrice } from '@/lib/utils';
 
 export const revalidate = 300;
 
-export const metadata = { title: 'Services' };
+export async function generateMetadata() {
+  const { t } = await getT();
+  return { title: t('nav.services') };
+}
 
 export default async function ServicesPage() {
-  const [locale, services] = await Promise.all([
-    getLocale(),
+  const [{ t, locale }, services] = await Promise.all([
+    getT(),
     listBookableServices({ publishedOnWeb: true }),
   ]);
 
   return (
     <PatientShell>
       <div className="mx-auto max-w-5xl px-5 py-10 md:px-8 md:py-12">
-        <p className="text-sm font-semibold text-primary">Services</p>
+        <p className="text-sm font-semibold text-primary">{t('browse.service.eyebrow')}</p>
         <h1 className="mt-2 font-editorial text-[28px] font-semibold tracking-tight md:text-4xl">
-          Choose an appointment type
+          {t('browse.service.title')}
         </h1>
 
         {services.length === 0 ? (
           <div className="mt-8 rounded-card border bg-surface">
             <EmptyState
-              title="No services published yet"
-              description="Please check back shortly, or browse our specialists directly."
+              title={t('browse.service.none')}
+              description={t('browse.dept.noneDesc')}
             />
           </div>
         ) : (
@@ -47,10 +50,10 @@ export default async function ServicesPage() {
                   </p>
                 )}
                 <p className="mt-4 flex items-center justify-between gap-3 text-xs font-semibold uppercase tracking-wide text-primary">
-                  <span>About {service.durationMinutes} minutes</span>
+                  <span>{t('browse.service.about', { n: service.durationMinutes })}</span>
                   {service.priceMinor > 0 && (
                     <span className="font-editorial text-[14px] normal-case tracking-normal tabular-nums text-foreground">
-                      {formatPrice(service.priceMinor, service.currency)}
+                      {formatPrice(service.priceMinor, service.currency, locale)}
                     </span>
                   )}
                 </p>

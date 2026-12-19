@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
+import { useT } from '@/lib/i18n/client';
 
 export type BranchOption = {
   slug: string;
@@ -31,7 +32,7 @@ export function BranchSelector({
   value,
   onSelect,
   variant = 'surface',
-  label = 'Choose a branch',
+  label,
   className,
 }: {
   branches: BranchOption[];
@@ -41,6 +42,7 @@ export function BranchSelector({
   label?: string;
   className?: string;
 }) {
+  const t = useT();
   const onBrand = variant === 'on-brand';
 
   function classesFor(active: boolean): string {
@@ -58,7 +60,7 @@ export function BranchSelector({
     'press-scale flex min-h-[44px] flex-1 items-center justify-center rounded-control px-3 text-[13.5px] font-semibold transition-colors';
 
   return (
-    <div className={cn('flex gap-2.5', className)} role="group" aria-label={label}>
+    <div className={cn('flex gap-2.5', className)} role="group" aria-label={label ?? t('home.chooseBranch')}>
       {branches.map((branch) => {
         const active = branch.slug === value;
         if (branch.href) {

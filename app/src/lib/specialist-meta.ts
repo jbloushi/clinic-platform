@@ -1,4 +1,6 @@
 import { CLINIC_TIME_ZONE, addDays, clinicDayKey, clinicTodayKey } from '@/lib/clinic-time';
+import { intlLocale, type Locale } from '@/lib/i18n';
+import { translate } from '@/lib/i18n/translate';
 /**
  * Display helpers for specialist identity and availability.
  *
@@ -17,14 +19,45 @@ export type NextAvailable = { iso: string; label: string };
  * label. The seed uses "doctor"; production data may have "nurse", "technician",
  * "other_licensed", etc. Returns null when there's no signal (don't render).
  */
-export function formatSpecialistRole(physicianType?: string | null): string | null {
+export function formatSpecialistRole(physicianType?: string | null, locale: Locale = 'en'): string | null {
   if (!physicianType) return null;
   const t = physicianType.trim().toLowerCase();
   if (!t) return null;
-  if (t === 'doctor' || t === 'physician' || t === 'md') return 'Doctor';
-  if (t === 'nurse' || t.startsWith('rn') || t === 'lpn') return 'Nurse';
-  if (t.includes('tech')) return 'Technician';
-  return 'Other';
+  if (t === 'doctor' || t === 'physician' || t === 'md') return translate(locale, 'role.doctor');
+  if (t === 'nurse' || t.startsWith('rn') || t === 'lpn') return translate(locale, 'role.nurse');
+  if (t.includes('tech')) return translate(locale, 'role.technician');
+  return translate(locale, 'role.other');
+}
+
+/**
+ * Specialty names come from OpenEMR in English. The clinic's own specialties
+ * have approved Arabic names (matching the department names); anything else is
+ * shown as stored.
+ */
+const SPECIALTY_AR: Record<string, string> = {
+  'obesity & bariatric surgery': 'السمنة وجراحة السمنة',
+  'gastroenterology, endoscopy & liver': 'الجهاز الهضمي والمناظير والكبد',
+  'clinical nutrition': 'التغذية العلاجية',
+  'plastic & reconstructive surgery': 'جراحة التجميل والترميم',
+  'general & specialist surgery': 'الجراحة العامة والتخصصية',
+  'internal medicine': 'الطب الباطني',
+  cardiology: 'أمراض القلب',
+  pediatrics: 'طب الأطفال',
+  dermatology: 'الأمراض الجلدية',
+  orthopedics: 'جراحة العظام',
+  ent: 'الأنف والأذن والحنجرة',
+  'general practice': 'الطب العام',
+  'family medicine': 'طب الأسرة',
+};
+
+export function specialtyLabel(specialty: string, locale: Locale = 'en'): string {
+  return locale === 'ar' ? SPECIALTY_AR[specialty.trim().toLowerCase()] ?? specialty : specialty;
+}
+
+/** Doctors' names are stored in Latin letters; the title is localised ("Dr." → "د."). */
+export function doctorFullName(d: { title?: string; firstName: string; lastName: string }, locale: Locale = 'en'): string {
+  const title = !d.title || d.title === 'Dr.' ? translate(locale, 'common.doctorTitle') : d.title;
+  return `${title} ${d.firstName} ${d.lastName}`.trim();
 }
 
 /**
@@ -39,12 +72,13 @@ export function availabilityTone(nextAvailable?: NextAvailable): 'today' | 'soon
 }
 
 /** Human label for a slot's ISO start: "Today at 9:00 AM" / "Tomorrow at …" / "Mon, Jul 14 · …". */
-export function formatNextAvailable(iso: string): string {
+export function formatNextAvailable(iso: string, locale: Locale = 'en'): string {
   const d = new Date(iso);
   const day = clinicDayKey(iso);
   const today = clinicTodayKey();
-  const time = d.toLocaleTimeString('en-US', { timeZone: CLINIC_TIME_ZONE, hour: 'numeric', minute: '2-digit' });
-  if (day === today) return `Today at ${time}`;
-  if (day === addDays(today, 1)) return `Tomorrow at ${time}`;
-  return `${d.toLocaleDateString('en-US', { timeZone: CLINIC_TIME_ZONE, weekday: 'short', month: 'short', day: 'numeric' })} · ${time}`;
+  const tag = intlLocale(locale);
+  const time = d.toLocaleTimeString(tag, { timeZone: CLINIC_TIME_ZONE, hour: 'numeric', minute: '2-digit' });
+  if (day === today) return translate(locale, 'date.todayAt', { time });
+  if (day === addDays(today, 1)) return translate(locale, 'date.tomorrowAt', { time });
+  return `${d.toLocaleDateString(tag, { timeZone: CLINIC_TIME_ZONE, weekday: 'short', month: 'short', day: 'numeric' })} · ${time}`;
 }

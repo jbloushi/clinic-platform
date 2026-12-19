@@ -1,4 +1,5 @@
 'use client';
+import { useLocale, useT } from '@/lib/i18n/client';
 import { CLINIC_TIME_ZONE, addDays, clinicDayKey, clinicTodayKey, dayKeyToDate } from '@/lib/clinic-time';
 
 import { useMemo, useState } from 'react';
@@ -6,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { AvailabilityDayPicker, type AvailabilityDay } from '@/components/domain/availability-day-picker';
 import { TimeSlotPicker } from '@/components/domain/time-slot-picker';
 import { cn, formatPrice, formatTime } from '@/lib/utils';
+import { intlLocale } from '@/lib/i18n';
 import type { Slot } from '@/lib/data/types';
 
 const WINDOW_DAYS = 7;
@@ -43,6 +45,8 @@ export function SlotPicker({
   followUpFrom?: string;
   serviceId?: string;
 }) {
+  const t = useT();
+  const locale = useLocale();
   const router = useRouter();
 
   const byDate = useMemo(() => {
@@ -102,7 +106,7 @@ export function SlotPicker({
     );
   }
 
-  const selectedDayLabel = dayKeyToDate(selectedDate).toLocaleDateString('en-US', { timeZone: CLINIC_TIME_ZONE,
+  const selectedDayLabel = dayKeyToDate(selectedDate).toLocaleDateString(intlLocale(locale), { timeZone: CLINIC_TIME_ZONE,
     weekday: 'short',
     day: 'numeric',
     month: 'short',
@@ -110,7 +114,7 @@ export function SlotPicker({
 
   return (
     <div>
-      <h2 className="mb-2.5 text-[14.5px] font-semibold">Choose a day</h2>
+      <h2 className="mb-2.5 text-[14.5px] font-semibold">{t('doctor.chooseDay')}</h2>
       <AvailabilityDayPicker
         days={days}
         value={selectedDate}
@@ -118,12 +122,12 @@ export function SlotPicker({
         min={clinicTodayKey()}
       />
 
-      <h2 className="mb-2.5 mt-6 text-[14.5px] font-semibold">Available times</h2>
+      <h2 className="mb-2.5 mt-6 text-[14.5px] font-semibold">{t('doctor.available')}</h2>
       <TimeSlotPicker
         slots={daySlots}
         selectedStart={selectedSlot?.start}
         onSelect={setSelectedSlot}
-        emptyDescription={`${practitionerName} has no open times on ${selectedDayLabel}. Try another day or pick a date from the calendar.`}
+        emptyDescription={t('doctor.noTimes', { doctor: practitionerName, day: selectedDayLabel })}
       />
 
       <div className="sticky-action-bar -mx-5 mt-7 flex items-center gap-3.5 px-5 pt-3.5 md:-mx-8 md:px-8">
@@ -131,17 +135,17 @@ export function SlotPicker({
           {selectedSlot ? (
             <>
               <p className="text-[11px] text-muted-foreground">
-                {selectedDayLabel} · {formatTime(selectedSlot.start)}
+                {selectedDayLabel} · {formatTime(selectedSlot.start, locale)}
               </p>
               <p className="truncate text-[14px] font-semibold">
                 {consultationFeeMinor && consultationFeeMinor > 0
-                  ? formatPrice(consultationFeeMinor, currency)
-                  : 'Consultation'}
+                  ? formatPrice(consultationFeeMinor, currency, locale)
+                  : t('doctor.consultation')}
               </p>
             </>
           ) : (
             <p className="text-[12.5px] text-muted-foreground">
-              Select a time to continue
+              {t('doctor.selectTime')}
             </p>
           )}
         </div>
@@ -156,7 +160,7 @@ export function SlotPicker({
               : 'cursor-not-allowed bg-muted text-muted-foreground',
           )}
         >
-          Continue
+          {t('common.continue')}
         </button>
       </div>
     </div>

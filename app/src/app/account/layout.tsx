@@ -4,11 +4,11 @@ import { requirePatient } from '@/lib/auth/guards';
 import { ClinicBrand } from '@/components/domain/brand-mark';
 import { LanguageSwitcher } from '@/components/domain/language-switcher';
 import { PatientMobileNav } from '@/components/domain/patient-mobile-nav';
-import { getLocale } from '@/lib/i18n-server';
+import { getT } from '@/lib/i18n/server';
 import { AccountTopNav } from './account-nav';
 
 export default async function AccountLayout({ children }: { children: React.ReactNode }) {
-  const [patient, locale] = await Promise.all([requirePatient(), getLocale()]);
+  const [patient, { t, locale }] = await Promise.all([requirePatient(), getT()]);
   const name = patient.firstName
     ? `${patient.firstName} ${patient.lastName ?? ''}`.trim()
     : patient.mobile;
@@ -19,12 +19,12 @@ export default async function AccountLayout({ children }: { children: React.Reac
         href="#account-content"
         className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-surface focus:px-4 focus:py-3"
       >
-        Skip to main content
+        {t('shell.skip')}
       </a>
 
       <header className="sticky top-0 z-30 border-b bg-surface/95 backdrop-blur-md">
         <div className="mx-auto flex min-h-16 max-w-5xl items-center gap-3 px-5 py-2 md:px-8">
-          <Link href="/" aria-label="Clinic home" className="min-w-0">
+          <Link href="/" aria-label={t('account.homeLabel')} className="min-w-0">
             <ClinicBrand size={32} />
           </Link>
           <div className="ms-auto flex items-center gap-2">
@@ -41,7 +41,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
               <form action="/api/auth/patient/logout" method="POST">
                 <button
                   type="submit"
-                  aria-label="Sign out"
+                  aria-label={t('account.signOut')}
                   className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
                 >
                   <LogOut className="h-4 w-4" />

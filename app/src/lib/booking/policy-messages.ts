@@ -1,3 +1,5 @@
+import type { Locale } from '@/lib/i18n';
+import { plural, translate } from '@/lib/i18n/translate';
 import { humanDuration } from './policy-rules';
 
 /**
@@ -6,28 +8,31 @@ import { humanDuration } from './policy-rules';
  * `reason` + `cutoffHours` from the cancel/reschedule route). Null when the
  * error isn't a policy one, so callers keep their own fallback.
  */
-export function policyErrorMessage(data: {
+export function policyErrorMessage(
+  data: {
   error?: string;
   details?: string[];
   reason?: string;
   cutoffHours?: number;
   maxReschedules?: number;
-}): string | null {
+  },
+  locale: Locale = 'en',
+): string | null {
   if (data?.error !== 'policy_violation') return null;
   const [code, raw] = (data.details?.[0] ?? `${data.reason ?? ''}:${data.cutoffHours ?? data.maxReschedules ?? ''}`).split(':');
   const n = Number(raw);
   switch (code) {
     case 'too_soon':
-      return `Appointments must be booked at least ${humanDuration(n)} ahead. Please choose a later time.`;
+      return translate(locale, 'policy.tooSoon', { d: humanDuration(n, locale) });
     case 'too_far':
-      return `Appointments can be booked up to ${humanDuration(n * 1440)} ahead. Please choose an earlier date.`;
+      return translate(locale, 'policy.tooFar', { d: humanDuration(n * 1440, locale) });
     case 'past_cutoff':
-      return `Changes are only possible up to ${humanDuration(n * 60)} before the visit. Please call the clinic.`;
+      return translate(locale, 'policy.pastCutoff', { d: humanDuration(n * 60, locale) });
     case 'too_many_reschedules':
-      return `This appointment has already been moved ${n} ${n === 1 ? 'time' : 'times'}, the most allowed. Please call the clinic.`;
+      return plural(locale, 'policy.tooManyReschedules', n);
     case 'already_started':
-      return 'This visit has already started — please call the clinic.';
+      return translate(locale, 'policy.alreadyStarted');
     default:
-      return 'This change is not allowed by the clinic booking policy. Please call the clinic.';
+      return translate(locale, 'policy.notAllowed');
   }
 }

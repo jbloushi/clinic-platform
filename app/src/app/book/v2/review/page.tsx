@@ -1,5 +1,7 @@
+import { holdLabels } from '@/lib/booking/hold-labels';
 import { redirect } from 'next/navigation';
 import { BookShell } from '@/components/domain/book-shell';
+import { getT } from '@/lib/i18n/server';
 import { BookingSummary } from '@/components/domain/booking-summary';
 import { CheckoutSummary } from '@/components/domain/checkout-summary';
 import { getSession } from '@/lib/auth/session';
@@ -14,6 +16,7 @@ export default async function BookV2ReviewPage({
 }: {
   searchParams: Promise<{ holdId?: string; branch?: string }>;
 }) {
+  const { t, locale } = await getT();
   const { holdId, branch } = await searchParams;
   if (!holdId) redirect('/book/v2');
 
@@ -40,18 +43,19 @@ export default async function BookV2ReviewPage({
   const showDoctor = revealDoctor || hold.assignmentMode !== 'AUTO';
   const feeMinor = hold.servicePriceSnapshot ?? 0;
   const policy = await policyForHold(hold);
+  const labels = await holdLabels(hold, locale);
 
   return (
-    <BookShell backHref={`/book/v2/details?holdId=${hold.id}`} backLabel="Back" title="Review & pay">
+    <BookShell backHref={`/book/v2/details?holdId=${hold.id}`} title={t('book.review.title')}>
       <BookingSummary
-        doctorName={showDoctor ? hold.practitionerNameSnapshot ?? undefined : undefined}
+        doctorName={showDoctor ? labels.doctor : undefined}
         start={hold.startAt.toISOString()}
-        branchName={hold.branchNameSnapshot ?? undefined}
-        serviceName={hold.serviceNameSnapshot ?? undefined}
+        branchName={labels.branch}
+        serviceName={labels.service}
         className="mb-5"
       />
       <CheckoutSummary
-        lines={[{ label: hold.serviceNameSnapshot ?? 'Consultation', amountMinor: feeMinor }]}
+        lines={[{ label: labels.service ?? t('review.defaultLine'), amountMinor: feeMinor }]}
         totalMinor={feeMinor}
         className="mb-5"
       />
@@ -60,7 +64,7 @@ export default async function BookV2ReviewPage({
         feeMinor={feeMinor}
         retry={hold.status === 'finalization_failed'}
         allowPayLater={policy.allowPayAtClinic || !policy.paymentRequired}
-        policyLines={describePolicy(policy)}
+        policyLines={describePolicy(policy, locale)}
       />
     </BookShell>
   );

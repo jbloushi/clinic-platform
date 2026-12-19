@@ -1,4 +1,7 @@
 'use client';
+import { useLocale, useT } from '@/lib/i18n/client';
+import { intlLocale } from '@/lib/i18n';
+import { formatPrice, formatNumber } from '@/lib/utils';
 import { policyErrorMessage } from '@/lib/booking/policy-messages';
 import { addDays, clinicDayKey, clinicTodayKey, dayKeyToDate, formatClinicTime, formatInClinic } from '@/lib/clinic-time';
 
@@ -35,7 +38,7 @@ export function PractitionerSlotPicker({
   branchSlug,
   bookingEntryPath,
   onBack,
-  backLabel = 'Change service',
+  backLabel,
   initialDate,
 }: {
   practitionerUuid: string;
@@ -56,6 +59,8 @@ export function PractitionerSlotPicker({
   /** Opens the week containing this date instead of the current week — used when arriving from a specific day picked on the availability strip. */
   initialDate?: string;
 }) {
+  const t = useT();
+  const locale = useLocale();
   const router = useRouter();
   const [weekStart, setWeekStart] = useState(() => initialDate ?? clinicTodayKey());
   const [selectedDate, setSelectedDate] = useState(() => initialDate ?? clinicTodayKey());
@@ -89,12 +94,12 @@ export function PractitionerSlotPicker({
         if (!cancelled) setSlots((data.slots ?? []).filter((s: Slot) => s.available));
       })
       .catch(() => {
-        if (!cancelled) setError('Could not load availability. Please try again.');
+        if (!cancelled) setError(t('book.err.loadAvailability'));
       });
     return () => {
       cancelled = true;
     };
-  }, [practitionerUuid, branchId, durationMinutes, weekStart, refreshKey]);
+  }, [practitionerUuid, branchId, durationMinutes, weekStart, refreshKey, t]);
 
   const byDate = useMemo(() => {
     const m = new Map<string, Slot[]>();
@@ -136,10 +141,10 @@ export function PractitionerSlotPicker({
       const data = await res.json();
       if (!res.ok) {
         setReserveError(
-          policyErrorMessage(data) ??
+          policyErrorMessage(data, locale) ??
           (data.error === 'no_availability'
-            ? 'This time was just taken. Pick another time below.'
-            : 'We could not reserve this slot. Please try again.'),
+            ? t('book.err.slotTaken')
+            : t('book.err.reserve')),
         );
         setRefreshKey((k) => k + 1);
         return;
@@ -157,7 +162,7 @@ export function PractitionerSlotPicker({
         onClick={onBack}
         className="flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
       >
-        <ChevronLeft className="h-4 w-4" /> {backLabel}
+        <ChevronLeft className="h-4 w-4 rtl:rotate-180" /> {backLabel ?? t('book.changeService')}
       </button>
 
       <Card>
@@ -167,7 +172,7 @@ export function PractitionerSlotPicker({
             <p className="truncate text-sm font-semibold">{practitionerName}</p>
             <p className="truncate text-xs text-muted-foreground">{serviceName}</p>
           </div>
-          <p className="shrink-0 text-sm font-semibold tabular-nums">{formatCurrency(priceMinor, currency)}</p>
+          <p className="shrink-0 text-sm font-semibold tabular-nums">{formatPrice(priceMinor, currency, locale)}</p>
         </CardContent>
       </Card>
 
@@ -175,10 +180,10 @@ export function PractitionerSlotPicker({
         <button
           type="button"
           onClick={() => shift(-7)}
-          aria-label="Previous week"
+          aria-label={t('book.prevWeek')}
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border press-scale hover:bg-accent"
         >
-          <ChevronLeft className="h-4 w-4" />
+          <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
         </button>
         <div className="grid flex-1 grid-cols-7 gap-1.5">
           {days.map((d) => {
@@ -202,11 +207,11 @@ export function PractitionerSlotPicker({
                 )}
               >
                 <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-                  {formatInClinic(date, { weekday: 'short' })}
+                  {formatInClinic(date, { weekday: 'short' }, intlLocale(locale))}
                 </span>
-                <span className="mt-0.5 text-lg font-semibold leading-none tabular-nums">{Number(d.slice(8))}</span>
+                <span className="mt-0.5 text-lg font-semibold leading-none tabular-nums">{formatNumber(Number(d.slice(8)), locale)}</span>
                 {isToday && (
-                  <span className="mt-1 text-[9px] font-semibold uppercase tracking-widest text-primary">Today</span>
+                  <span className="mt-1 text-[9px] font-semibold uppercase tracking-widest text-primary">{t('common.today')}</span>
                 )}
                 {!isToday && slots !== null && (
                   <span className="mt-1 text-[10px] tabular-nums text-muted-foreground">
@@ -220,10 +225,10 @@ export function PractitionerSlotPicker({
         <button
           type="button"
           onClick={() => shift(7)}
-          aria-label="Next week"
+          aria-label={t('book.nextWeek')}
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border press-scale hover:bg-accent"
         >
-          <ChevronRight className="h-4 w-4" />
+          <ChevronRight className="h-4 w-4 rtl:rotate-180" />
         </button>
       </div>
 
@@ -239,16 +244,16 @@ export function PractitionerSlotPicker({
             {error}
           </p>
         ) : slots === null ? (
-          <LoadingState label="Finding available times…" />
+          <LoadingState label={t('book.findingTimes')} />
         ) : daySlots.length === 0 ? (
           <EmptyState
-            title="No available slots on this day"
-            description="Try a different day this week or the following week."
+            title={t('book.noSlotsDay')}
+            description={t('book.noSlotsDayDesc')}
           />
         ) : (
           <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4 md:grid-cols-6">
             {daySlots.map((s) => {
-              const label = formatClinicTime(s.start);
+              const label = formatClinicTime(s.start, intlLocale(locale));
               return (
                 <button
                   key={s.start}

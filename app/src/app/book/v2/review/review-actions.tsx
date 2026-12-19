@@ -1,5 +1,6 @@
 'use client';
 
+import { useLocale, useT } from '@/lib/i18n/client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Banknote, Check, CreditCard, Lock } from 'lucide-react';
@@ -23,6 +24,8 @@ export function ReviewActions({
   /** Patient-facing booking policy summary. */
   policyLines: string[];
 }) {
+  const t = useT();
+  const locale = useLocale();
   const router = useRouter();
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('card');
   const [loading, setLoading] = useState(false);
@@ -41,12 +44,12 @@ export function ReviewActions({
       if (!res.ok) {
         setError(
           data.error === 'hold_expired'
-            ? 'Your reserved slot expired. Please start again.'
+            ? t('review.holdExpired')
             : data.error === 'pay_at_clinic_not_allowed'
-              ? 'This appointment must be paid online to be confirmed.'
-            : data.error === 'finalization_failed'
-              ? 'Payment succeeded, but we could not confirm the appointment. Please try again — you will not be charged twice.'
-              : 'We could not complete this booking. Please try again.',
+              ? t('review.mustPayOnline')
+              : data.error === 'finalization_failed'
+                ? t('review.finalizationFailed')
+                : t('review.failed'),
         );
         return;
       }
@@ -66,34 +69,33 @@ export function ReviewActions({
     <div className="flex flex-1 flex-col">
       {retry && (
         <p className="mb-4 rounded-control border border-tint-gold-border bg-tint-gold p-3.5 text-[12.5px] leading-relaxed text-accent-foreground">
-          Your appointment could not be confirmed last time. Try again below — any payment already made will not be
-          repeated.
+          {t('review.retryNote')}
         </p>
       )}
 
-      <h2 className="mb-2.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">Pay with</h2>
-      <div className="space-y-2.5" role="radiogroup" aria-label="Payment method">
+      <h2 className="mb-2.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">{t('review.payWith')}</h2>
+      <div className="space-y-2.5" role="radiogroup" aria-label={t('review.method')}>
         <PaymentOption
           selected={paymentMethod === 'card'}
           onSelect={() => setPaymentMethod('card')}
           icon={<CreditCard className="h-[18px] w-[18px]" aria-hidden />}
-          label="Card payment"
-          hint="Secure online checkout"
+          label={t('review.card')}
+          hint={t('review.cardHint')}
         />
         {allowPayLater && (
           <PaymentOption
             selected={paymentMethod === 'cash'}
             onSelect={() => setPaymentMethod('cash')}
             icon={<Banknote className="h-[18px] w-[18px]" aria-hidden />}
-            label="Pay at the clinic"
-            hint={`Bring ${formatPrice(feeMinor, 'KWD')} to reception`}
+            label={t('review.cash')}
+            hint={t('review.cashHint', { amount: formatPrice(feeMinor, 'KWD', locale) })}
           />
         )}
       </div>
 
       {policyLines.length > 0 && (
         <div className="mt-4 rounded-control border bg-surface p-3.5">
-          <h3 className="mb-1.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">Booking policy</h3>
+          <h3 className="mb-1.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">{t('review.policy')}</h3>
           <ul className="list-disc space-y-1 ps-4 text-[12.5px] leading-relaxed text-muted-foreground">
             {policyLines.map((line) => (
               <li key={line}>{line}</li>
@@ -105,8 +107,8 @@ export function ReviewActions({
       <p className="mt-4 flex gap-2 rounded-control bg-muted p-3 text-[11.5px] leading-relaxed text-muted-foreground">
         <Lock className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
         {paymentMethod === 'card'
-          ? 'You will be taken to a secure checkout. Your appointment is confirmed once payment succeeds.'
-          : 'Your slot is reserved now and payment is taken at reception when you arrive.'}
+          ? t('review.noteCard')
+          : t('review.noteCash')}
       </p>
 
       {error && (
@@ -122,7 +124,11 @@ export function ReviewActions({
           disabled={loading}
           className="press-scale flex min-h-[48px] flex-1 items-center justify-center rounded-[13px] bg-primary px-5 text-[15px] font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
         >
-          {loading ? 'Confirming…' : paymentMethod === 'card' ? `Pay ${formatPrice(feeMinor, 'KWD')}` : 'Reserve appointment'}
+          {loading
+            ? t('review.confirming')
+            : paymentMethod === 'card'
+              ? t('review.pay', { amount: formatPrice(feeMinor, 'KWD', locale) })
+              : t('review.reserve')}
         </button>
       </div>
     </div>

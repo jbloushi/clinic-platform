@@ -1,4 +1,6 @@
 import { CLINIC_TIME_ZONE, clinicDayKey, daysBetween } from '@/lib/clinic-time';
+import { intlLocale, type Locale } from '@/lib/i18n';
+import { translate } from '@/lib/i18n/translate';
 import { type ClassValue, clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
@@ -40,16 +42,22 @@ export function formatCurrency(amountMinor: number, currency = 'KWD'): string {
  * matters there.
  */
 const PRICE_SYMBOL: Record<string, string> = { KWD: 'KD' };
+const PRICE_SYMBOL_AR: Record<string, string> = { KWD: 'د.ك' };
 
-export function formatPrice(amountMinor: number, currency = 'KWD'): string {
+/** A plain integer in the reader's digits (Arabic-Indic for Arabic). */
+export function formatNumber(value: number, locale: Locale = 'en'): string {
+  return new Intl.NumberFormat(locale === 'ar' ? 'ar-KW' : 'en-US', { useGrouping: false }).format(value);
+}
+
+export function formatPrice(amountMinor: number, currency = 'KWD', locale: Locale = 'en'): string {
   const major = toMajor(amountMinor, currency);
   const fraction = Math.round(Math.log10(minorPerMajor(currency)));
   const decimals = Number.isInteger(major) ? 0 : fraction;
-  const amount = new Intl.NumberFormat('en-US', {
+  const amount = new Intl.NumberFormat(intlLocale(locale), {
     minimumFractionDigits: decimals,
     maximumFractionDigits: fraction,
   }).format(major);
-  return `${PRICE_SYMBOL[currency] ?? currency} ${amount}`;
+  return locale === 'ar' ? `${amount} ${PRICE_SYMBOL_AR[currency] ?? currency}` : `${PRICE_SYMBOL[currency] ?? currency} ${amount}`;
 }
 
 /**
@@ -77,23 +85,23 @@ export function ageFrom(dateOfBirth: string | null | undefined, now = new Date()
 }
 
 /** Relative day label for appointment cards: "Today", "In 2 days", "3 days ago". */
-export function formatRelativeDay(iso: string, now = new Date()): string {
+export function formatRelativeDay(iso: string, now = new Date(), locale: Locale = 'en'): string {
   const days = daysBetween(clinicDayKey(now), clinicDayKey(iso));
-  if (days === 0) return 'Today';
-  if (days === 1) return 'Tomorrow';
-  if (days === -1) return 'Yesterday';
-  if (days > 1) return `In ${days} days`;
-  return `${Math.abs(days)} days ago`;
+  if (days === 0) return translate(locale, 'date.today');
+  if (days === 1) return translate(locale, 'date.tomorrow');
+  if (days === -1) return translate(locale, 'date.yesterday');
+  if (days > 1) return translate(locale, 'date.inDays', { n: days });
+  return translate(locale, 'date.daysAgo', { n: Math.abs(days) });
 }
 
-export function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-US', { timeZone: CLINIC_TIME_ZONE, year: 'numeric', month: 'short', day: 'numeric' });
+export function formatDate(iso: string, locale: Locale = 'en'): string {
+  return new Date(iso).toLocaleDateString(intlLocale(locale), { timeZone: CLINIC_TIME_ZONE, year: 'numeric', month: 'short', day: 'numeric' });
 }
 
-export function formatTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString('en-US', { timeZone: CLINIC_TIME_ZONE, hour: 'numeric', minute: '2-digit' });
+export function formatTime(iso: string, locale: Locale = 'en'): string {
+  return new Date(iso).toLocaleTimeString(intlLocale(locale), { timeZone: CLINIC_TIME_ZONE, hour: 'numeric', minute: '2-digit' });
 }
 
-export function formatDateTime(iso: string): string {
-  return `${formatDate(iso)} · ${formatTime(iso)}`;
+export function formatDateTime(iso: string, locale: Locale = 'en'): string {
+  return `${formatDate(iso, locale)} · ${formatTime(iso, locale)}`;
 }

@@ -3,6 +3,7 @@ import { ChevronLeft } from 'lucide-react';
 import { ClinicBrand } from './brand-mark';
 import { PatientMobileNav } from './patient-mobile-nav';
 import { PublicFooter, PublicHeader } from './public-nav';
+import { getT } from '@/lib/i18n/server';
 
 /**
  * The single chrome for every patient-facing page.
@@ -23,7 +24,7 @@ import { PublicFooter, PublicHeader } from './public-nav';
 export async function PatientShell({
   variant = 'full',
   backHref,
-  backLabel = 'Back',
+  backLabel,
   title,
   description,
   children,
@@ -38,6 +39,7 @@ export async function PatientShell({
   children: React.ReactNode;
 }) {
   const focused = variant === 'focused';
+  const { t } = await getT();
 
   return (
     <div className="has-mobile-nav flex min-h-screen flex-col bg-background">
@@ -45,7 +47,7 @@ export async function PatientShell({
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-surface focus:px-4 focus:py-3"
       >
-        Skip to main content
+        {t('shell.skip')}
       </a>
 
       {focused ? (
@@ -56,7 +58,7 @@ export async function PatientShell({
                 {backHref && (
                   <Link
                     href={backHref}
-                    aria-label={backLabel}
+                    aria-label={backLabel ?? t('shell.back')}
                     className="-ms-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-control text-primary hover:bg-muted"
                   >
                     <ChevronLeft className="h-5 w-5 rtl:rotate-180" aria-hidden />
@@ -66,7 +68,7 @@ export async function PatientShell({
                   <h1 className="truncate font-editorial text-[20px] font-semibold">{title}</h1>
                 )}
               </div>
-              <Link href="/" aria-label="Clinic home" className="hidden shrink-0 sm:block">
+              <Link href="/" aria-label={t('shell.home')} className="hidden shrink-0 sm:block">
                 <ClinicBrand size={30} descriptor={null} />
               </Link>
             </div>

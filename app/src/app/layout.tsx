@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { IBM_Plex_Sans, Noto_Naskh_Arabic, Noto_Sans_Arabic, Source_Serif_4 } from 'next/font/google';
 import { directionFor } from '@/lib/i18n';
+import { LocaleProvider } from '@/lib/i18n/client';
 import { getLocale } from '@/lib/i18n-server';
 import './globals.css';
 
@@ -69,7 +70,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       suppressHydrationWarning
       className={`${plexSans.variable} ${sourceSerif.variable} ${notoSansArabic.variable} ${notoNaskhArabic.variable}`}
     >
-      <body suppressHydrationWarning className="min-h-screen font-sans antialiased">{children}</body>
+      <body suppressHydrationWarning className="min-h-screen font-sans antialiased">
+        <LocaleProvider locale={locale}>{children}</LocaleProvider>
+      </body>
     </html>
   );
 }

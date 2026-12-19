@@ -5,7 +5,8 @@ import { BookShell } from '@/components/domain/book-shell';
 import { getDataProvider } from '@/lib/data';
 import { getEligibleServicesForSpecialist } from '@/lib/data/service-catalog';
 import { getBranchBySlug, listBranches } from '@/lib/data/reference-repo';
-import { getLocale } from '@/lib/i18n-server';
+import { getT } from '@/lib/i18n/server';
+import { doctorFullName, specialtyLabel } from '@/lib/specialist-meta';
 import { BookingForm } from './form';
 
 export const dynamic = 'force-dynamic';
@@ -40,7 +41,7 @@ export default async function BookPage({
   }>;
 }) {
   const { practitionerId, serviceId, branch, start, end, followUpFrom } = await searchParams;
-  const locale = await getLocale();
+  const { t, locale } = await getT();
   const selectedBranch = branch ? await getBranchBySlug(branch) : null;
   const branchName = selectedBranch
     ? locale === 'ar'
@@ -78,9 +79,9 @@ export default async function BookPage({
     return (
       <BookShell
         backHref={`/doctors/${practitionerId}#booking`}
-        backLabel="Change slot"
-        title="Which branch?"
-        description="Choose where you’d like to be seen. Your selected time stays the same."
+        backLabel={t('direct.changeSlot')}
+        title={t('direct.whichBranch')}
+        description={t('direct.whichBranchDesc')}
       >
         <BranchPicker baseParams={currentParams.toString()} locale={locale} />
       </BookShell>
@@ -98,14 +99,14 @@ export default async function BookPage({
   return (
     <BookShell
       backHref={slotHref}
-      backLabel="Change slot"
-      title={followUpFrom ? 'Confirm your follow-up' : 'Your details'}
+      backLabel={t('direct.changeSlot')}
+      title={followUpFrom ? t('direct.confirmFollowUp') : t('direct.yourDetails')}
     >
       <BookingForm
         practitionerId={practitionerId}
         followUpFromBookingId={followUpFrom}
-        practitionerName={`${doctor.title} ${doctor.firstName} ${doctor.lastName}`.trim()}
-        practitionerSpecialty={doctor.specialty}
+        practitionerName={doctorFullName(doctor, locale)}
+        practitionerSpecialty={specialtyLabel(doctor.specialty, locale)}
         practitionerPhotoUrl={doctor.photoUrl}
         start={start}
         end={end}
@@ -116,7 +117,7 @@ export default async function BookPage({
         editHref={slotHref}
         services={offered.map((s) => ({
           id: s.id,
-          name: s.name,
+          name: (locale === 'ar' ? s.nameAr : null) ?? s.name,
           durationMinutes: s.durationMinutes,
           priceMinor: s.priceMinor,
         }))}

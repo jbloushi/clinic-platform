@@ -2,7 +2,9 @@
 import { CLINIC_TIME_ZONE, dayKeyToDate } from '@/lib/clinic-time';
 
 import { CalendarDays } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
+import { useLocale, useT } from '@/lib/i18n/client';
+import { intlLocale } from '@/lib/i18n';
 
 export type AvailabilityDay = {
   /** "2026-08-04" */
@@ -35,9 +37,11 @@ export function AvailabilityDayPicker({
   max?: string;
   className?: string;
 }) {
+  const t = useT();
+  const locale = useLocale();
   return (
     <div className={cn('space-y-2.5', className)}>
-      <div className="rail" role="group" aria-label="Choose a day">
+      <div className="rail" role="group" aria-label={t('picker.chooseDay')}>
         {days.map((day) => {
           const date = dayKeyToDate(day.date);
           const active = day.date === value;
@@ -49,11 +53,11 @@ export function AvailabilityDayPicker({
               disabled={disabled}
               aria-pressed={active}
               onClick={() => onSelect(day.date)}
-              aria-label={`${date.toLocaleDateString('en-US', { timeZone: CLINIC_TIME_ZONE,
+              aria-label={`${date.toLocaleDateString(intlLocale(locale), { timeZone: CLINIC_TIME_ZONE,
                 weekday: 'long',
                 month: 'long',
                 day: 'numeric',
-              })}${disabled ? ', no open times' : `, ${day.count} open`}`}
+              })}${disabled ? `, ${t('picker.noOpenDay')}` : `, ${t('picker.openDay', { n: day.count })}`}`}
               className={cn(
                 'press-scale flex min-h-[56px] min-w-[62px] flex-1 flex-col items-center justify-center rounded-control px-2 py-2 transition-colors',
                 active && !disabled && 'bg-primary text-primary-foreground',
@@ -62,10 +66,10 @@ export function AvailabilityDayPicker({
               )}
             >
               <span className={cn('text-[11px]', active ? 'opacity-80' : 'text-muted-foreground')}>
-                {date.toLocaleDateString('en-US', { timeZone: CLINIC_TIME_ZONE, weekday: 'short' })}
+                {date.toLocaleDateString(intlLocale(locale), { timeZone: CLINIC_TIME_ZONE, weekday: 'short' })}
               </span>
               <span className="font-editorial text-[17px] font-semibold leading-tight tabular-nums">
-                {Number(day.date.slice(8))}
+                {formatNumber(Number(day.date.slice(8)), locale)}
               </span>
             </button>
           );
@@ -74,7 +78,7 @@ export function AvailabilityDayPicker({
 
       <label className="inline-flex items-center gap-2 text-[12.5px] font-semibold text-primary">
         <CalendarDays className="h-4 w-4 shrink-0" aria-hidden />
-        <span>Pick another date</span>
+        <span>{t('picker.anotherDate')}</span>
         <input
           type="date"
           value={value}

@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { cn, formatDate } from '@/lib/utils';
+import type { Locale } from '@/lib/i18n';
+import { translate } from '@/lib/i18n/translate';
 import { EmptyState } from './states';
 
 export type MedicalTimelineKind = 'visit' | 'prescription' | 'result' | 'document';
@@ -50,17 +52,19 @@ const BADGE_TONE = {
  */
 export function MedicalTimeline({
   entries,
-  emptyTitle = 'Nothing recorded yet',
+  emptyTitle,
   emptyDescription,
   className,
+  locale = 'en',
 }: {
   entries: MedicalTimelineEntry[];
   emptyTitle?: string;
   emptyDescription?: string;
   className?: string;
+  locale?: Locale;
 }) {
   if (entries.length === 0) {
-    return <EmptyState title={emptyTitle} description={emptyDescription} />;
+    return <EmptyState title={emptyTitle ?? translate(locale, 'timeline.nothing')} description={emptyDescription} />;
   }
 
   return (
@@ -77,7 +81,7 @@ export function MedicalTimeline({
             <div className={cn('flex-1', !last && 'pb-[18px]')}>
               {entry.date && (
                 <p className="mb-1.5 text-[11.5px] text-muted-foreground">
-                  <time dateTime={entry.date}>{formatDate(entry.date)}</time>
+                  <time dateTime={entry.date}>{formatDate(entry.date, locale)}</time>
                 </p>
               )}
 
@@ -120,7 +124,7 @@ export function MedicalTimeline({
                     href={entry.actionHref}
                     className="mt-2.5 inline-flex min-h-[44px] items-center gap-1.5 text-[12.5px] font-semibold text-primary hover:underline"
                   >
-                    {entry.actionLabel ?? 'View'}
+                    {entry.actionLabel ?? translate(locale, 'timeline.view')}
                     <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden />
                   </Link>
                 )}

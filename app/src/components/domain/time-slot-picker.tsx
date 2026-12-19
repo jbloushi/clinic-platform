@@ -3,6 +3,8 @@ import { clinicHour } from '@/lib/clinic-time';
 
 import { Sun, Sunrise, Sunset } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { useLocale, useT } from '@/lib/i18n/client';
+import type { TFunction } from '@/lib/i18n/translate';
 import { cn, formatTime } from '@/lib/utils';
 import { EmptyState } from './states';
 import type { Slot } from '@/lib/data/types';
@@ -20,7 +22,7 @@ export function TimeSlotPicker({
   slots,
   selectedStart,
   onSelect,
-  emptyDescription = 'Try another day, or pick a different date from the calendar.',
+  emptyDescription,
   className,
 }: {
   /** All slots for the chosen day, available and not. */
@@ -30,11 +32,13 @@ export function TimeSlotPicker({
   emptyDescription?: string;
   className?: string;
 }) {
-  const buckets = bucketSlots(slots);
+  const t = useT();
+  const locale = useLocale();
+  const buckets = bucketSlots(slots, t);
   const hasAny = slots.some((slot) => slot.available);
 
   if (!hasAny) {
-    return <EmptyState title="No open times on this day" description={emptyDescription} />;
+    return <EmptyState title={t('picker.noOpenTimes')} description={emptyDescription ?? t('picker.tryAnother')} />;
   }
 
   return (
@@ -50,7 +54,7 @@ export function TimeSlotPicker({
                 {bucket.label}
               </span>
               <span className="ms-auto text-[11px] tabular-nums text-muted-foreground">
-                {openCount} open
+                {t('picker.open', { n: openCount })}
               </span>
             </h3>
             <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-6">
@@ -63,7 +67,7 @@ export function TimeSlotPicker({
                     disabled={!slot.available}
                     tabIndex={slot.available ? undefined : -1}
                     aria-pressed={selected}
-                    aria-label={`${formatTime(slot.start)}${slot.available ? '' : ' — unavailable'}`}
+                    aria-label={`${formatTime(slot.start, locale)}${slot.available ? '' : ` — ${t('picker.unavailable')}`}`}
                     onClick={() => onSelect(slot)}
                     className={cn(
                       'press-scale flex min-h-[44px] items-center justify-center rounded-control text-[13.5px] font-semibold tabular-nums transition-colors',
@@ -75,7 +79,7 @@ export function TimeSlotPicker({
                       selected && 'border-[1.5px] border-primary bg-surface font-bold text-primary',
                     )}
                   >
-                    {formatTime(slot.start)}
+                    {formatTime(slot.start, locale)}
                   </button>
                 );
               })}
@@ -87,7 +91,7 @@ export function TimeSlotPicker({
   );
 }
 
-function bucketSlots(slots: Slot[]): Bucket[] {
+function bucketSlots(slots: Slot[], t: TFunction): Bucket[] {
   const morning: Slot[] = [];
   const afternoon: Slot[] = [];
   const evening: Slot[] = [];
@@ -99,8 +103,8 @@ function bucketSlots(slots: Slot[]): Bucket[] {
   }
   const byStart = (a: Slot, b: Slot) => a.start.localeCompare(b.start);
   return [
-    { key: 'morning', label: 'Morning', icon: Sunrise, slots: morning.sort(byStart) },
-    { key: 'afternoon', label: 'Afternoon', icon: Sun, slots: afternoon.sort(byStart) },
-    { key: 'evening', label: 'Evening', icon: Sunset, slots: evening.sort(byStart) },
+    { key: 'morning', label: t('picker.morning'), icon: Sunrise, slots: morning.sort(byStart) },
+    { key: 'afternoon', label: t('picker.afternoon'), icon: Sun, slots: afternoon.sort(byStart) },
+    { key: 'evening', label: t('picker.evening'), icon: Sunset, slots: evening.sort(byStart) },
   ];
 }

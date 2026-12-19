@@ -28,6 +28,11 @@ export const LOCALE_SHORT: Record<Locale, string> = {
   ar: 'ع',
 };
 
+/** The BCP-47 locale used for number and date formatting. */
+export function intlLocale(locale: Locale): string {
+  return locale === 'ar' ? 'ar-KW' : 'en-US';
+}
+
 export function isLocale(value: string | undefined | null): value is Locale {
   return !!value && (LOCALES as readonly string[]).includes(value);
 }

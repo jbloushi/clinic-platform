@@ -8,11 +8,11 @@ import { prisma } from '@/lib/db';
 import { requirePatient } from '@/lib/auth/guards';
 import { getDataProvider } from '@/lib/data';
 import { cn } from '@/lib/utils';
+import { getT } from '@/lib/i18n/server';
+import { doctorFullName, specialtyLabel } from '@/lib/specialist-meta';
 import type { AppointmentStatus, Practitioner } from '@/lib/data/types';
 
 export const dynamic = 'force-dynamic';
-
-export const metadata = { title: 'My visits' };
 
 type Tab = 'upcoming' | 'past';
 
@@ -45,6 +45,7 @@ export default async function MyAppointmentsPage({
 }: {
   searchParams: Promise<{ tab?: string }>;
 }) {
+  const { t, locale } = await getT();
   const { tab: tabParam } = await searchParams;
   const tab: Tab = tabParam === 'past' ? 'past' : 'upcoming';
 
@@ -78,34 +79,32 @@ export default async function MyAppointmentsPage({
   return (
     <div>
       <div className="flex items-center justify-between gap-3">
-        <h1 className="font-editorial text-[22px] font-semibold">My visits</h1>
+        <h1 className="font-editorial text-[22px] font-semibold">{t('visits.title')}</h1>
         <Button asChild size="sm" className="rounded-control">
           <Link href="/book/v2">
             <CalendarPlus className="h-4 w-4" />
-            Book
+            {t('visits.book')}
           </Link>
         </Button>
       </div>
 
-      <nav className="mt-3.5 flex gap-6 border-b" aria-label="Visit history">
-        <TabLink tab="upcoming" active={tab === 'upcoming'} label="Upcoming" />
-        <TabLink tab="past" active={tab === 'past'} label="Past" />
+      <nav className="mt-3.5 flex gap-6 border-b" aria-label={t('visits.history')}>
+        <TabLink tab="upcoming" active={tab === 'upcoming'} label={t('visits.upcoming')} />
+        <TabLink tab="past" active={tab === 'past'} label={t('visits.past')} />
       </nav>
 
       <div className="mt-4 space-y-3.5">
         {bookings.length === 0 ? (
           <div className="rounded-card border bg-surface">
             <EmptyState
-              title={tab === 'upcoming' ? 'No upcoming appointments' : 'No past visits yet'}
+              title={tab === 'upcoming' ? t('visits.noUpcoming') : t('visits.noPast')}
               description={
-                tab === 'upcoming'
-                  ? 'When you book a visit it will appear here with everything you need for the day.'
-                  : 'Visits you have already attended will be listed here.'
+                tab === 'upcoming' ? t('visits.noUpcomingDesc') : t('visits.noPastDesc')
               }
               action={
                 tab === 'upcoming' ? (
                   <Button asChild className="rounded-control">
-                    <Link href="/doctors">Find a doctor</Link>
+                    <Link href="/doctors">{t('visits.findDoctor')}</Link>
                   </Button>
                 ) : undefined
               }
@@ -122,12 +121,10 @@ export default async function MyAppointmentsPage({
                 key={booking.id}
                 start={booking.startAt.toISOString()}
                 status={status}
-                doctorName={
-                  doctor ? `${doctor.title} ${doctor.firstName} ${doctor.lastName}`.trim() : undefined
-                }
-                doctorSpecialty={doctor?.specialty}
+                doctorName={doctor ? doctorFullName(doctor, locale) : undefined}
+                doctorSpecialty={doctor ? specialtyLabel(doctor.specialty, locale) : undefined}
                 doctorPhotoUrl={doctor?.photoUrl}
-                serviceName={serviceMap.get(booking.serviceId)?.name}
+                serviceName={(locale === 'ar' ? serviceMap.get(booking.serviceId)?.nameAr : null) ?? serviceMap.get(booking.serviceId)?.name}
                 footer={
                   upcoming ? (
                     <AppointmentActions
@@ -142,7 +139,7 @@ export default async function MyAppointmentsPage({
                       href={`/doctors/${booking.practitionerOpenemrId}?serviceId=${booking.serviceId}&followUpFrom=${booking.id}#booking`}
                       className="flex min-h-[48px] items-center justify-center px-4 text-[13px] font-semibold text-primary hover:bg-tint-teal"
                     >
-                      Book a follow-up
+                      {t('visits.followUp')}
                     </Link>
                   ) : undefined
                 }

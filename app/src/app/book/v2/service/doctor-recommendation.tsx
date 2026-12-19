@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '@/lib/i18n/client';
 import { clinicDayKey } from '@/lib/clinic-time';
 
 import { useEffect, useState } from 'react';
@@ -48,6 +49,7 @@ export function DoctorRecommendationStep({
   onBackToBlind: () => void;
   onChangeService: () => void;
 }) {
+  const t = useT();
   const router = useRouter();
   const [doctors, setDoctors] = useState<DoctorForService[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -73,12 +75,12 @@ export function DoctorRecommendationStep({
         if (!cancelled) setDoctors(data.doctors ?? []);
       })
       .catch(() => {
-        if (!cancelled) setError('Could not load doctor availability. Please try again.');
+        if (!cancelled) setError(t('book.err.loadDoctors'));
       });
     return () => {
       cancelled = true;
     };
-  }, [service.id, branchId, rangeFrom, rangeTo]);
+  }, [service.id, branchId, rangeFrom, rangeTo, t]);
 
   // No offering here allows a named pick — fall back to the blind,
   // auto-assign-only flow rather than showing an empty screen. Deferred to an
@@ -103,7 +105,7 @@ export function DoctorRecommendationStep({
         branchSlug={branchSlug}
         bookingEntryPath="SERVICE_PATH"
         onBack={() => setBrowsingDoctor(null)}
-        backLabel="Back to doctors"
+        backLabel={t('book.backToDoctors')}
         initialDate={browsingDoctor.nextSlot ? clinicDayKey(browsingDoctor.nextSlot.start) : undefined}
       />
     );
@@ -130,8 +132,8 @@ export function DoctorRecommendationStep({
       if (!res.ok) {
         setReserveError(
           data.error === 'no_availability'
-            ? 'That time was just taken — pick a different time below.'
-            : 'We could not reserve this appointment. Please try again.',
+            ? t('book.err.slotTaken')
+            : t('book.err.reserveAppointment'),
         );
         return;
       }
@@ -148,7 +150,7 @@ export function DoctorRecommendationStep({
       </p>
     );
   }
-  if (doctors === null || doctors.length === 0) return <LoadingState label="Finding available doctors…" />;
+  if (doctors === null || doctors.length === 0) return <LoadingState label={t('book.findingDoctors')} />;
 
   const [recommended, ...rest] = doctors;
 
@@ -159,7 +161,7 @@ export function DoctorRecommendationStep({
         onClick={onChangeService}
         className="flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
       >
-        <ChevronLeft className="h-4 w-4" /> Change service
+        <ChevronLeft className="h-4 w-4 rtl:rotate-180" /> {t('book.changeService')}
       </button>
 
       {reserveError && (
@@ -170,7 +172,7 @@ export function DoctorRecommendationStep({
 
       <section>
         <h2 className="mb-2.5 flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-primary">
-          <Sparkles className="h-3.5 w-3.5" aria-hidden /> Recommended
+          <Sparkles className="h-3.5 w-3.5" aria-hidden /> {t('book.recommended')}
         </h2>
         <DoctorAvailabilityCard
           name={recommended.name}
@@ -188,7 +190,7 @@ export function DoctorRecommendationStep({
       {rest.length > 0 && (
         <section>
           <h2 className="mb-2.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
-            Other doctors
+            {t('book.otherDoctors')}
           </h2>
           <div className="space-y-2.5">
             {rest.map((doctor) => (

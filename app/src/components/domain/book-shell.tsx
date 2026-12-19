@@ -12,7 +12,7 @@ import { PatientShell } from './patient-shell';
  */
 export function BookShell({
   backHref,
-  backLabel = 'Back',
+  backLabel,
   title,
   description,
   children,

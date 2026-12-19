@@ -1,4 +1,7 @@
 'use client';
+import { useLocale, useT } from '@/lib/i18n/client';
+import { intlLocale } from '@/lib/i18n';
+import type { TFunction } from '@/lib/i18n/translate';
 import { policyErrorMessage } from '@/lib/booking/policy-messages';
 import { addDays, clinicDayKey, clinicHour, clinicTodayKey, dayKeyToDate, formatClinicTime, formatInClinic } from '@/lib/clinic-time';
 
@@ -7,7 +10,7 @@ import { useRouter } from 'next/navigation';
 import { ChevronLeft, ChevronRight, Sun, Sunrise, Sunset } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { EmptyState, LoadingState } from '@/components/domain/states';
-import { cn, formatCurrency } from '@/lib/utils';
+import { cn, formatPrice, formatNumber } from '@/lib/utils';
 import type { Slot } from '@/lib/data/types';
 import { DoctorRecommendationStep } from './doctor-recommendation';
 
@@ -64,11 +67,13 @@ export function ServiceFlow({
 }
 
 function ServicePicker({ services, onSelect }: { services: ServiceOpt[]; onSelect: (s: ServiceOpt) => void }) {
+  const t = useT();
+  const locale = useLocale();
   if (services.length === 0) {
     return (
       <Card>
         <CardContent className="p-0">
-          <EmptyState title="No services available" description="No doctor currently auto-assigns for this branch." />
+          <EmptyState title={t('book.noServices')} description={t('book.noServicesDesc')} />
         </CardContent>
       </Card>
     );
@@ -80,13 +85,13 @@ function ServicePicker({ services, onSelect }: { services: ServiceOpt[]; onSelec
           key={s.id}
           type="button"
           onClick={() => onSelect(s)}
-          className="flex min-h-[44px] items-center justify-between rounded-lg border bg-card p-4 text-left transition-all press-scale hover:border-primary/40 hover:shadow-sm"
+          className="flex min-h-[44px] items-center justify-between rounded-lg border bg-card p-4 text-start transition-all press-scale hover:border-primary/40 hover:shadow-sm"
         >
           <div className="min-w-0">
             <p className="text-sm font-semibold">{s.name}</p>
-            <p className="text-xs text-muted-foreground tabular-nums">{s.durationMinutes} min</p>
+            <p className="text-xs text-muted-foreground tabular-nums">{t('common.minutes', { n: s.durationMinutes })}</p>
           </div>
-          <p className="ml-3 shrink-0 text-sm font-semibold tabular-nums">{formatCurrency(s.priceMinor, s.currency)}</p>
+          <p className="ms-3 shrink-0 text-sm font-semibold tabular-nums">{formatPrice(s.priceMinor, s.currency, locale)}</p>
         </button>
       ))}
     </div>
@@ -110,6 +115,8 @@ export function SlotPicker({
   branchId: string;
   onChangeService: () => void;
 }) {
+  const t = useT();
+  const locale = useLocale();
   const router = useRouter();
   const [weekStart, setWeekStart] = useState(() => clinicTodayKey());
   const [selectedDate, setSelectedDate] = useState(weekStart);
@@ -142,12 +149,12 @@ export function SlotPicker({
         if (!cancelled) setSlots(data.slots ?? []);
       })
       .catch(() => {
-        if (!cancelled) setError('Could not load availability. Please try again.');
+        if (!cancelled) setError(t('book.err.loadAvailability'));
       });
     return () => {
       cancelled = true;
     };
-  }, [service.id, branchId, weekStart, refreshKey]);
+  }, [service.id, branchId, weekStart, refreshKey, t]);
 
   const byDate = useMemo(() => {
     const m = new Map<string, Slot[]>();
@@ -162,7 +169,7 @@ export function SlotPicker({
 
   const today = clinicTodayKey();
   const daySlots = useMemo(() => byDate.get(selectedDate) ?? [], [byDate, selectedDate]);
-  const buckets = useMemo(() => bucketSlots(daySlots), [daySlots]);
+  const buckets = useMemo(() => bucketSlots(daySlots, t), [daySlots, t]);
 
   function shift(deltaDays: number) {
     const next = addDays(weekStart, deltaDays);
@@ -188,10 +195,10 @@ export function SlotPicker({
       const data = await res.json();
       if (!res.ok) {
         setReserveError(
-          policyErrorMessage(data) ??
+          policyErrorMessage(data, locale) ??
           (data.error === 'no_availability'
-            ? 'This time was just taken. Pick another time below.'
-            : 'We could not reserve this slot. Please try again.'),
+            ? t('book.err.slotTaken')
+            : t('book.err.reserve')),
         );
         // The taken slot is stale data now — refetch so it drops off the grid
         // instead of leaving a dead button the patient can only fail on again.
@@ -211,17 +218,17 @@ export function SlotPicker({
         onClick={onChangeService}
         className="flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
       >
-        <ChevronLeft className="h-4 w-4" /> Change service
+        <ChevronLeft className="h-4 w-4 rtl:rotate-180" /> {t('book.changeService')}
       </button>
 
       <Card>
         <CardContent className="flex items-center justify-between gap-3 pt-5">
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold">{service.name}</p>
-            <p className="text-xs text-muted-foreground tabular-nums">{service.durationMinutes} min</p>
+            <p className="text-xs text-muted-foreground tabular-nums">{t('common.minutes', { n: service.durationMinutes })}</p>
           </div>
           <p className="shrink-0 text-sm font-semibold tabular-nums">
-            {formatCurrency(service.priceMinor, service.currency)}
+            {formatPrice(service.priceMinor, service.currency, locale)}
           </p>
         </CardContent>
       </Card>
@@ -230,10 +237,10 @@ export function SlotPicker({
         <button
           type="button"
           onClick={() => shift(-7)}
-          aria-label="Previous week"
+          aria-label={t('book.prevWeek')}
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border press-scale hover:bg-accent"
         >
-          <ChevronLeft className="h-4 w-4" />
+          <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
         </button>
         <div className="grid flex-1 grid-cols-7 gap-1.5">
           {days.map((d) => {
@@ -257,11 +264,11 @@ export function SlotPicker({
                 )}
               >
                 <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-                  {formatInClinic(date, { weekday: 'short' })}
+                  {formatInClinic(date, { weekday: 'short' }, intlLocale(locale))}
                 </span>
-                <span className="mt-0.5 text-lg font-semibold leading-none tabular-nums">{Number(d.slice(8))}</span>
+                <span className="mt-0.5 text-lg font-semibold leading-none tabular-nums">{formatNumber(Number(d.slice(8)), locale)}</span>
                 {isToday && (
-                  <span className="mt-1 text-[9px] font-semibold uppercase tracking-widest text-primary">Today</span>
+                  <span className="mt-1 text-[9px] font-semibold uppercase tracking-widest text-primary">{t('common.today')}</span>
                 )}
                 {!isToday && slots !== null && (
                   <span className="mt-1 text-[10px] tabular-nums text-muted-foreground">
@@ -275,10 +282,10 @@ export function SlotPicker({
         <button
           type="button"
           onClick={() => shift(7)}
-          aria-label="Next week"
+          aria-label={t('book.nextWeek')}
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border press-scale hover:bg-accent"
         >
-          <ChevronRight className="h-4 w-4" />
+          <ChevronRight className="h-4 w-4 rtl:rotate-180" />
         </button>
       </div>
 
@@ -294,11 +301,11 @@ export function SlotPicker({
             {error}
           </p>
         ) : slots === null ? (
-          <LoadingState label="Finding available times…" />
+          <LoadingState label={t('book.findingTimes')} />
         ) : daySlots.length === 0 ? (
           <EmptyState
-            title="No available slots on this day"
-            description="Try a different day this week or the following week."
+            title={t('book.noSlotsDay')}
+            description={t('book.noSlotsDayDesc')}
           />
         ) : (
           <div className="space-y-4">
@@ -314,7 +321,7 @@ export function SlotPicker({
                     </div>
                     <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4 md:grid-cols-6">
                       {b.slots.map((s) => {
-                        const label = formatClinicTime(s.start);
+                        const label = formatClinicTime(s.start, intlLocale(locale));
                         return (
                           <button
                             key={s.start}
@@ -338,7 +345,7 @@ export function SlotPicker({
   );
 }
 
-function bucketSlots(slots: Slot[]) {
+function bucketSlots(slots: Slot[], t: TFunction) {
   const morning: Slot[] = [];
   const afternoon: Slot[] = [];
   const evening: Slot[] = [];
@@ -349,8 +356,8 @@ function bucketSlots(slots: Slot[]) {
     else evening.push(s);
   }
   return [
-    { key: 'morning', label: 'Morning', icon: Sunrise, slots: morning },
-    { key: 'afternoon', label: 'Afternoon', icon: Sun, slots: afternoon },
-    { key: 'evening', label: 'Evening', icon: Sunset, slots: evening },
+    { key: 'morning', label: t('picker.morning'), icon: Sunrise, slots: morning },
+    { key: 'afternoon', label: t('picker.afternoon'), icon: Sun, slots: afternoon },
+    { key: 'evening', label: t('picker.evening'), icon: Sunset, slots: evening },
   ];
 }

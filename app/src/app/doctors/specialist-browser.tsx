@@ -1,4 +1,5 @@
 'use client';
+import { useLocale, useT } from '@/lib/i18n/client';
 import { clinicDayKey, clinicTodayKey } from '@/lib/clinic-time';
 
 import { useMemo, useState } from 'react';
@@ -7,15 +8,16 @@ import { DoctorCard } from '@/components/domain/doctor-card';
 import { EmptyState } from '@/components/domain/states';
 import { cn } from '@/lib/utils';
 import { specialtyColor } from '@/lib/specialty-colors';
-import type { NextAvailable } from '@/lib/specialist-meta';
+import { doctorFullName, specialtyLabel, type NextAvailable } from '@/lib/specialist-meta';
+import { plural, type MessageKey } from '@/lib/i18n/translate';
 import type { Practitioner } from '@/lib/data/types';
 
 type AvailabilityFilter = 'any' | 'today' | 'week';
 
-const AVAILABILITY_LABEL: Record<AvailabilityFilter, string> = {
-  any: 'Any time',
-  today: 'Available today',
-  week: 'Available this week',
+const AVAILABILITY_LABEL: Record<AvailabilityFilter, MessageKey> = {
+  any: 'doctors.any',
+  today: 'doctors.today',
+  week: 'doctors.week',
 };
 
 /**
@@ -46,6 +48,8 @@ export function SpecialistBrowser({
    */
   initialSpecialties?: string[];
 }) {
+  const t = useT();
+  const locale = useLocale();
   const [query, setQuery] = useState('');
   const [specialty, setSpecialty] = useState('');
   // Narrowing from the department view: a chip selection replaces it entirely,
@@ -79,7 +83,8 @@ export function SpecialistBrowser({
       }
 
       if (!term) return true;
-      return `${specialist.title} ${specialist.firstName} ${specialist.lastName} ${specialist.specialty}`
+      // Match against both languages so an Arabic or English term finds the same doctor.
+      return `${specialist.title} ${doctorFullName(specialist, 'ar')} ${specialist.firstName} ${specialist.lastName} ${specialist.specialty} ${specialtyLabel(specialist.specialty, 'ar')}`
         .toLowerCase()
         .includes(term);
     });
@@ -101,15 +106,15 @@ export function SpecialistBrowser({
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Name or specialty"
-              aria-label="Search specialists by name or specialty"
+              placeholder={t('doctors.searchPlaceholder')}
+              aria-label={t('doctors.searchAria')}
               className="h-[44px] min-w-0 flex-1 bg-transparent text-[14px] outline-none"
             />
             {query && (
               <button
                 type="button"
                 onClick={() => setQuery('')}
-                aria-label="Clear search"
+                aria-label={t('doctors.clearSearch')}
                 className="flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
               >
                 <X className="h-4 w-4" aria-hidden />
@@ -117,9 +122,9 @@ export function SpecialistBrowser({
             )}
           </div>
 
-          <div className="rail" role="group" aria-label="Filter by specialty">
+          <div className="rail" role="group" aria-label={t('doctors.filterSpecialty')}>
             <Chip
-              label="All"
+              label={t('doctors.all')}
               active={specialty === '' && scoped.size === 0}
               onClick={() => {
                 setSpecialty('');
@@ -132,7 +137,7 @@ export function SpecialistBrowser({
               return (
                 <Chip
                   key={item}
-                  label={item}
+                  label={specialtyLabel(item, locale)}
                   active={active}
                   dotClass={color.dot}
                   onClick={() => {
@@ -146,11 +151,11 @@ export function SpecialistBrowser({
             })}
           </div>
 
-          <div className="rail" role="group" aria-label="Filter by availability">
+          <div className="rail" role="group" aria-label={t('doctors.filterAvailability')}>
             {(Object.keys(AVAILABILITY_LABEL) as AvailabilityFilter[]).map((value) => (
               <Chip
                 key={value}
-                label={AVAILABILITY_LABEL[value]}
+                label={t(AVAILABILITY_LABEL[value])}
                 active={availability === value}
                 onClick={() => setAvailability(value)}
               />
@@ -162,9 +167,8 @@ export function SpecialistBrowser({
       <div className="mx-auto max-w-4xl pt-4">
         <div className="mb-3 flex items-center justify-between gap-3 text-[12.5px]">
           <p className="text-muted-foreground" aria-live="polite">
-            <span className="font-semibold text-foreground">{filtered.length}</span>{' '}
-            {filtered.length === 1 ? 'specialist' : 'specialists'}
-            {specialty ? ` in ${specialty}` : ''}
+            <span className="font-semibold text-foreground">{plural(locale, 'doctors.count', filtered.length)}</span>
+            {specialty ? t('doctors.inSpecialty', { specialty: specialtyLabel(specialty, locale) }) : ''}
           </p>
           {anyFilterOn && (
             <button
@@ -177,7 +181,7 @@ export function SpecialistBrowser({
               }}
               className="font-semibold text-primary hover:underline"
             >
-              Clear filters
+              {t('doctors.clearFilters')}
             </button>
           )}
         </div>
@@ -186,8 +190,8 @@ export function SpecialistBrowser({
           <div className="rounded-card border bg-surface">
             <EmptyState
               icon={<Stethoscope className="h-5 w-5" />}
-              title="No matching specialists"
-              description="Try a different name, specialty, or widen the availability filter."
+              title={t('doctors.noMatch')}
+              description={t('doctors.noMatchDesc')}
             />
           </div>
         ) : (

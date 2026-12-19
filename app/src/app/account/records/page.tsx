@@ -5,17 +5,17 @@ import { Button } from '@/components/ui/button';
 import { requirePatient } from '@/lib/auth/guards';
 import { getDataProvider } from '@/lib/data';
 import { cn } from '@/lib/utils';
+import { getT } from '@/lib/i18n/server';
+import { doctorFullName } from '@/lib/specialist-meta';
 import type { MedicalHistory, Practitioner } from '@/lib/data/types';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata = { title: 'Medical records' };
-
 const TABS = [
-  { key: 'visits', label: 'Visits' },
-  { key: 'prescriptions', label: 'Prescriptions' },
-  { key: 'results', label: 'Results' },
-  { key: 'documents', label: 'Documents' },
+  { key: 'visits', label: 'records.tab.visits' },
+  { key: 'prescriptions', label: 'records.tab.prescriptions' },
+  { key: 'results', label: 'records.tab.results' },
+  { key: 'documents', label: 'records.tab.documents' },
 ] as const;
 
 type Tab = (typeof TABS)[number]['key'];
@@ -41,22 +41,23 @@ export default async function MyRecordsPage({
 }: {
   searchParams: Promise<{ tab?: string }>;
 }) {
+  const { t, locale } = await getT();
   const { tab: tabParam } = await searchParams;
-  const tab: Tab = (TABS.find((t) => t.key === tabParam)?.key ?? 'visits') as Tab;
+  const tab: Tab = (TABS.find((x) => x.key === tabParam)?.key ?? 'visits') as Tab;
 
   const patient = await requirePatient();
 
   if (!patient.openemrPatientUuid) {
     return (
       <div>
-        <RecordsHeading />
+        <RecordsHeading title={t('records.title')} />
         <div className="mt-4 rounded-card border bg-surface">
           <EmptyState
-            title="Your record starts with your first visit"
-            description="Once you have been seen at the clinic, your visits, prescriptions and results will appear here."
+            title={t('records.startsTitle')}
+            description={t('records.startsDesc')}
             action={
               <Button asChild className="rounded-control">
-                <Link href="/doctors">Book your first visit</Link>
+                <Link href="/doctors">{t('records.bookFirst')}</Link>
               </Button>
             }
           />
@@ -81,9 +82,7 @@ export default async function MyRecordsPage({
 
   function practitionerName(id: string): string | undefined {
     const practitioner = practitionerMap.get(id);
-    return practitioner
-      ? `${practitioner.title} ${practitioner.firstName} ${practitioner.lastName}`.trim()
-      : undefined;
+    return practitioner ? doctorFullName(practitioner, locale) : undefined;
   }
 
   // Visits: date, reason and who the patient saw. The encounter note is
@@ -96,7 +95,7 @@ export default async function MyRecordsPage({
       id: `visit-${encounter.id}`,
       kind: 'visit',
       date: encounter.date,
-      title: encounter.reason?.trim() || 'Clinic visit',
+      title: encounter.reason?.trim() || t('records.clinicVisit'),
       provider: practitionerName(encounter.practitionerId),
     }));
 
@@ -110,8 +109,8 @@ export default async function MyRecordsPage({
       title: medication.name,
       lines: medication.dosage ? [medication.dosage] : undefined,
       badge: medication.active
-        ? { label: 'Current', tone: 'teal' }
-        : { label: 'Past', tone: 'neutral' },
+        ? { label: t('records.current'), tone: 'teal' }
+        : { label: t('records.past'), tone: 'neutral' },
     }));
 
   const documents = history.documents.slice().sort((a, b) => b.date.localeCompare(a.date));
@@ -123,7 +122,7 @@ export default async function MyRecordsPage({
       kind: 'result',
       date: document.date,
       title: document.title,
-      badge: { label: 'Result ready', tone: 'teal' },
+      badge: { label: t('records.resultReady'), tone: 'teal' },
     }));
 
   const documentEntries: MedicalTimelineEntry[] = documents
@@ -139,31 +138,31 @@ export default async function MyRecordsPage({
   const active = {
     visits: {
       entries: visitEntries,
-      emptyTitle: 'No visits recorded yet',
-      emptyDescription: 'Visits you attend at the clinic will be listed here.',
+      emptyTitle: t('records.noVisits'),
+      emptyDescription: t('records.noVisitsDesc'),
     },
     prescriptions: {
       entries: prescriptionEntries,
-      emptyTitle: 'No prescriptions on file',
-      emptyDescription: 'Medications prescribed at the clinic will appear here.',
+      emptyTitle: t('records.noRx'),
+      emptyDescription: t('records.noRxDesc'),
     },
     results: {
       entries: resultEntries,
-      emptyTitle: 'No results yet',
-      emptyDescription: 'Lab and imaging results will appear here once they are ready.',
+      emptyTitle: t('records.noResults'),
+      emptyDescription: t('records.noResultsDesc'),
     },
     documents: {
       entries: documentEntries,
-      emptyTitle: 'No documents',
-      emptyDescription: 'Letters and other documents shared with you will appear here.',
+      emptyTitle: t('records.noDocs'),
+      emptyDescription: t('records.noDocsDesc'),
     },
   }[tab];
 
   return (
     <div>
-      <RecordsHeading />
+      <RecordsHeading title={t('records.title')} />
 
-      <nav className="rail mt-3.5 border-b" aria-label="Record sections">
+      <nav className="rail mt-3.5 border-b" aria-label={t('records.aria')}>
         {TABS.map((item) => (
           <Link
             key={item.key}
@@ -176,7 +175,7 @@ export default async function MyRecordsPage({
                 : 'border-transparent font-medium text-placeholder hover:text-foreground',
             )}
           >
-            {item.label}
+            {t(item.label)}
           </Link>
         ))}
       </nav>
@@ -186,17 +185,17 @@ export default async function MyRecordsPage({
           entries={active.entries}
           emptyTitle={active.emptyTitle}
           emptyDescription={active.emptyDescription}
+          locale={locale}
         />
       </div>
 
       <p className="mt-6 text-[11.5px] leading-relaxed text-muted-foreground">
-        This is a read-only view. Your clinical record is held in the clinic’s medical record system —
-        if something looks wrong or incomplete, please raise it with the clinic.
+        {t('records.readOnly')}
       </p>
     </div>
   );
 }
 
-function RecordsHeading() {
-  return <h1 className="font-editorial text-[22px] font-semibold">Medical records</h1>;
+function RecordsHeading({ title }: { title: string }) {
+  return <h1 className="font-editorial text-[22px] font-semibold">{title}</h1>;
 }

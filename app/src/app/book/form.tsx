@@ -1,5 +1,6 @@
 'use client';
 
+import { useLocale, useT } from '@/lib/i18n/client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Banknote, Check, CreditCard, Lock, ShieldCheck } from 'lucide-react';
@@ -17,11 +18,11 @@ type PaymentMethod = 'card' | 'cash';
  * decided" behaviour. Phone verification is a sub-state of Details rather than
  * its own step: it's the same decision (who are you), just confirmed.
  */
-const STEPS = [
-  { key: 'slot', label: 'Slot' },
-  { key: 'details', label: 'Details' },
-  { key: 'pay', label: 'Payment' },
-];
+const STEP_KEYS = [
+  { key: 'slot', label: 'direct.stepSlot' },
+  { key: 'details', label: 'direct.stepDetails' },
+  { key: 'pay', label: 'direct.stepPay' },
+] as const;
 
 export function BookingForm({
   practitionerId,
@@ -55,6 +56,8 @@ export function BookingForm({
   branchName?: string;
   branchSlug?: string;
 }) {
+  const t = useT();
+  const locale = useLocale();
   const router = useRouter();
   const [step, setStep] = useState<'details' | 'code' | 'pay'>('details');
   const [firstName, setFirstName] = useState('');
@@ -82,7 +85,7 @@ export function BookingForm({
         body: JSON.stringify({ mobile }),
       });
       if (!res.ok) {
-        setError('We could not send the verification code. Check the number and try again.');
+        setError(t('direct.sendFailed'));
         return;
       }
       setCode('');
@@ -105,7 +108,7 @@ export function BookingForm({
       if (!res.ok) {
         // Deliberately identical whether or not the number is known to us —
         // the response must never reveal that a patient record exists.
-        setError('That code is wrong or has expired. Request a new one and try again.');
+        setError(t('direct.codeWrong'));
         return;
       }
       setStep('pay');
@@ -137,7 +140,7 @@ export function BookingForm({
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error ?? 'We could not confirm this booking. Please try again.');
+        setError(data.error ?? t('direct.confirmFailed'));
         return;
       }
       router.push(`/book/confirmed?id=${data.bookingId}`);
@@ -146,6 +149,9 @@ export function BookingForm({
       setLoading(false);
     }
   }
+
+  const STEPS = STEP_KEYS.map((s) => ({ key: s.key, label: t(s.label) }));
+  const [sentBefore, sentAfter] = t('details.sentTo', { mobile: '\u0000' }).split('\u0000');
 
   return (
     <div className="flex flex-1 flex-col">
@@ -166,7 +172,7 @@ export function BookingForm({
         <form onSubmit={requestOtp} className="flex flex-1 flex-col">
           <div className="space-y-4">
             {services.length > 1 && (
-              <Field label="Reason for visit">
+              <Field label={t('direct.reasonForVisit')}>
                 <select
                   value={serviceId}
                   onChange={(event) => setServiceId(event.target.value)}
@@ -174,7 +180,7 @@ export function BookingForm({
                 >
                   {services.map((option) => (
                     <option key={option.id} value={option.id}>
-                      {option.name} · {option.durationMinutes} min
+                      {option.name} · {t('common.minutes', { n: option.durationMinutes })}
                     </option>
                   ))}
                 </select>
@@ -182,7 +188,7 @@ export function BookingForm({
             )}
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="First name" htmlFor="given-name">
+              <Field label={t('details.firstName')} htmlFor="given-name">
                 <input
                   id="given-name"
                   required
@@ -192,7 +198,7 @@ export function BookingForm({
                   className="h-[48px] w-full rounded-control border bg-surface px-3 text-[14px]"
                 />
               </Field>
-              <Field label="Last name" htmlFor="family-name">
+              <Field label={t('details.lastName')} htmlFor="family-name">
                 <input
                   id="family-name"
                   required
@@ -205,11 +211,11 @@ export function BookingForm({
             </div>
 
             <Field
-              label="Mobile number"
+              label={t('details.mobile')}
               htmlFor="mobile"
-              hint="We’ll text a one-time code to confirm — no password needed."
+              hint={t('details.mobileHint')}
             >
-              <div className="flex items-center gap-2 rounded-control border border-[1.5px] border-primary bg-surface px-3 focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
+              <div dir="ltr" className="flex items-center gap-2 rounded-control border border-[1.5px] border-primary bg-surface px-3 focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
                 <span className="shrink-0 text-[14px] text-muted-foreground" aria-hidden>
                   +965
                 </span>
@@ -228,29 +234,28 @@ export function BookingForm({
               </div>
             </Field>
 
-            <Field label="Anything we should know?" htmlFor="reason" optional>
+            <Field label={t('details.reason')} htmlFor="reason" optional>
               <textarea
                 id="reason"
                 rows={3}
                 value={reason}
                 onChange={(event) => setReason(event.target.value)}
-                placeholder="Optional — briefly, what would you like to discuss?"
+                placeholder={t('details.reasonPlaceholder')}
                 className="w-full rounded-control border bg-surface p-3 text-[14px]"
               />
             </Field>
 
             <p className="flex gap-2 rounded-control bg-muted p-3 text-[11.5px] leading-relaxed text-muted-foreground">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
-              Your details are used to create or match your clinic record. Clinical information stays
-              in the clinic’s medical record system.
+              {t('direct.privacy')}
             </p>
 
             <ErrorMessage message={error} />
           </div>
 
           <StickyBar>
-            <SubmitButton loading={loading} loadingLabel="Sending code…">
-              Continue
+            <SubmitButton loading={loading} loadingLabel={t('details.sending')}>
+              {t('common.continue')}
             </SubmitButton>
           </StickyBar>
         </form>
@@ -260,10 +265,11 @@ export function BookingForm({
         <form onSubmit={verifyOtp} className="flex flex-1 flex-col">
           <div className="space-y-4">
             <p className="text-[13.5px] leading-relaxed text-muted-foreground">
-              We sent a 6-digit code to{' '}
-              <span className="font-semibold text-foreground">+965 {mobile}</span>.
+              {sentBefore}
+              <span dir="ltr" className="inline-block font-semibold text-foreground">+965 {mobile}</span>
+              {sentAfter}
             </p>
-            <Field label="Verification code" htmlFor="otp">
+            <Field label={t('details.code')} htmlFor="otp">
               <input
                 id="otp"
                 inputMode="numeric"
@@ -289,10 +295,10 @@ export function BookingForm({
               disabled={loading}
               className="press-scale flex min-h-[48px] items-center justify-center rounded-[13px] border bg-surface px-5 text-[14px] font-semibold disabled:opacity-60"
             >
-              Back
+              {t('common.back')}
             </button>
-            <SubmitButton loading={loading} loadingLabel="Verifying…">
-              Verify
+            <SubmitButton loading={loading} loadingLabel={t('details.verifying')}>
+              {t('direct.verify')}
             </SubmitButton>
           </StickyBar>
         </form>
@@ -303,40 +309,40 @@ export function BookingForm({
           <CheckoutSummary
             lines={[
               {
-                label: service?.name ?? 'Consultation',
+                label: service?.name ?? t('review.defaultLine'),
                 amountMinor: feeMinor,
               },
-              { label: 'Booking fee', amountMinor: 0 },
+              { label: t('direct.bookingFee'), amountMinor: 0 },
             ]}
             totalMinor={feeMinor}
             currency={currency}
           />
 
           <h2 className="mb-2.5 mt-5 text-[12px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
-            Pay with
+            {t('review.payWith')}
           </h2>
-          <div className="space-y-2.5" role="radiogroup" aria-label="Payment method">
+          <div className="space-y-2.5" role="radiogroup" aria-label={t('review.method')}>
             <PaymentOption
               selected={paymentMethod === 'card'}
               onSelect={() => setPaymentMethod('card')}
               icon={<CreditCard className="h-[18px] w-[18px]" aria-hidden />}
-              label="Card payment"
-              hint="Secure online checkout"
+              label={t('review.card')}
+              hint={t('review.cardHint')}
             />
             <PaymentOption
               selected={paymentMethod === 'cash'}
               onSelect={() => setPaymentMethod('cash')}
               icon={<Banknote className="h-[18px] w-[18px]" aria-hidden />}
-              label="Pay at the clinic"
-              hint={`Bring ${formatPrice(feeMinor, currency)} to reception`}
+              label={t('review.cash')}
+              hint={t('review.cashHint', { amount: formatPrice(feeMinor, currency, locale) })}
             />
           </div>
 
           <p className="mt-4 flex gap-2 rounded-control bg-muted p-3 text-[11.5px] leading-relaxed text-muted-foreground">
             <Lock className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
             {paymentMethod === 'card'
-              ? 'Card payments run through the clinic’s payment provider. Your appointment is confirmed once payment succeeds.'
-              : 'Your slot is reserved now and payment is taken at reception when you arrive.'}
+              ? t('direct.cardNote')
+              : t('review.noteCash')}
           </p>
 
           <ErrorMessage message={error} className="mt-4" />
@@ -349,10 +355,10 @@ export function BookingForm({
               className="press-scale flex min-h-[48px] flex-1 items-center justify-center rounded-[13px] bg-primary px-5 text-[15px] font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
             >
               {loading
-                ? 'Confirming…'
+                ? t('review.confirming')
                 : paymentMethod === 'card'
-                  ? `Pay ${formatPrice(feeMinor, currency)}`
-                  : 'Reserve appointment'}
+                  ? t('review.pay', { amount: formatPrice(feeMinor, currency, locale) })
+                  : t('review.reserve')}
             </button>
           </StickyBar>
         </div>
@@ -374,6 +380,7 @@ function Field({
   optional?: boolean;
   children: React.ReactNode;
 }) {
+  const t = useT();
   return (
     <div>
       <label
@@ -381,7 +388,7 @@ function Field({
         className="mb-1.5 block text-[12px] font-semibold text-foreground/80"
       >
         {label}
-        {optional && <span className="ms-1 font-normal text-placeholder">(optional)</span>}
+        {optional && <span className="ms-1 font-normal text-placeholder">{t('details.optional')}</span>}
       </label>
       {children}
       {hint && (
