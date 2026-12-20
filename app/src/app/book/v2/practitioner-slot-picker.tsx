@@ -116,6 +116,16 @@ export function PractitionerSlotPicker({
   const today = clinicTodayKey();
   const daySlots = useMemo(() => byDate.get(selectedDate) ?? [], [byDate, selectedDate]);
 
+  // Opening on a day with nothing bookable (today, or one the booking window
+  // rules out) showed an empty state while the next day was full. Land on the
+  // first open day of the loaded week instead; days the patient taps stay put,
+  // since those are only selectable when they have times.
+  useEffect(() => {
+    if (!slots || byDate.has(selectedDate)) return;
+    const firstOpen = [...byDate.keys()].sort()[0];
+    if (firstOpen) setSelectedDate(firstOpen);
+  }, [slots, byDate, selectedDate]);
+
   function shift(deltaDays: number) {
     const next = addDays(weekStart, deltaDays);
     setWeekStart(next);
