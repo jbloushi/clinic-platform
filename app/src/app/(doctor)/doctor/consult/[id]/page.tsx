@@ -7,6 +7,8 @@ import { getDataProvider } from '@/lib/data';
 import { getWalletBalance } from '@/lib/data/platform-repo';
 import type { MedicalHistory } from '@/lib/data/types';
 import { ConsultWorkspace } from './workspace';
+import { authorizeChart } from '@/lib/clinical/access';
+import { ChartDenied } from '@/components/domain/chart-denied';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,6 +36,7 @@ export default async function ConsultPage({
   if (!appointment) notFound();
 
   const patientId = patientParam ?? appointment.patientId;
+  if (!(await authorizeChart(staff, patientId, `consult ${id}`))) return <ChartDenied />;
   const [patient, history] = await Promise.all([
     dp.getPatientById(patientId),
     dp.getPatientMedicalHistory(patientId).catch(() => EMPTY_HISTORY),

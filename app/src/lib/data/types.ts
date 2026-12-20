@@ -109,6 +109,16 @@ export interface Encounter {
   date: ISODateTime;
   reason?: string;
   note?: string;
+  /** Set once the clinician has signed; a signed note is not edited, only added to. */
+  signedAt?: ISODateTime;
+  addenda?: EncounterAddendum[];
+}
+
+export interface EncounterAddendum {
+  id: string;
+  text: string;
+  authorName: string;
+  createdAt: ISODateTime;
 }
 
 export interface MedicalHistory {

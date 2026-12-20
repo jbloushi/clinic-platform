@@ -33,7 +33,12 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await prisma.emrEncounter.deleteMany({ where: { patientId: { in: created.patients } } });
+  // Visits can't be deleted through the app (by design), so the test cleans up with raw SQL.
+  const ids = created.patients.length ? created.patients : ['none'];
+  const marks = ids.map(() => '?').join(',');
+  await prisma.$executeRawUnsafe(`DELETE a FROM EmrEncounterAddendum a JOIN EmrEncounter e ON e.id = a.encounterId WHERE e.patientId IN (${marks})`, ...ids);
+  await prisma.$executeRawUnsafe(`DELETE FROM EmrEncounter WHERE patientId IN (${marks})`, ...ids);
+  await prisma.$executeRawUnsafe(`DELETE FROM EmrMedication WHERE patientId IN (${marks})`, ...ids);
   await prisma.emrAppointment.deleteMany({ where: { patientId: { in: created.patients } } });
   await prisma.emrPatient.deleteMany({ where: { id: { in: created.patients } } });
   await prisma.emrPractitioner.deleteMany({ where: { id: { in: created.practitioners } } });
@@ -104,5 +109,18 @@ describe('database provider — clinical record', () => {
 
   it('refuses a visit with nobody to sign it under', async () => {
     await expect(dp.createEncounter({ patientId, chiefComplaint: 'x', note: 'y' })).rejects.toThrow(/practitioner/i);
+  });
+
+  it('a signed visit cannot be edited or deleted, only added to with an addendum', async () => {
+    const [visit] = await dp.getEncounters({ patientId });
+    await expect(prisma.emrEncounter.update({ where: { id: visit.id }, data: { note: 'rewritten' } })).rejects.toThrow(/addendum/i);
+    await expect(prisma.emrEncounter.delete({ where: { id: visit.id } })).rejects.toThrow(/addendum/i);
+
+    await dp.addEncounterAddendum!(visit.id, { text: 'Patient called: cough settled.', authorId: 'staff-1', authorName: 'Dr Test' });
+    await expect(dp.addEncounterAddendum!(visit.id, { text: '  ', authorId: 'staff-1', authorName: 'Dr Test' })).rejects.toThrow(/empty/);
+
+    const [after] = await dp.getEncounters({ patientId });
+    expect(after.note).toBe('S: dry cough 3 days. P: fluids.'); // untouched
+    expect(after.addenda).toEqual([expect.objectContaining({ text: 'Patient called: cough settled.', authorName: 'Dr Test' })]);
   });
 });

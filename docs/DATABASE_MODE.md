@@ -32,8 +32,22 @@ npm run seed:clinic && npm run backfill:reference && npm run backfill:offerings 
 then set `DATA_PROVIDER=database`, restart. OpenEMR is no longer contacted, and the `OPENEMR_*`
 settings can stay empty. Existing OpenEMR data is **not** migrated (there is no importer).
 
+## Chart safeguards (phase 2)
+- **Signed visits are locked.** The app refuses to edit or delete a visit once it exists
+  (`src/lib/db.ts`); corrections are dated **addenda** added from the doctor's patient chart →
+  Encounters. Anyone with direct database access can still change rows, so restrict that access and
+  keep backups.
+- **Who can open a chart:** admins, and a doctor only for patients they have a non-cancelled
+  appointment with (past, today or booked). Reception and finance see bookings and details, not
+  charts. Signing a consult follows the same rule. Refusals show a clear page and are logged.
+- **Chart access log:** every chart opened, patient details viewed in Ops, visit signed, addendum
+  added and refused attempt is recorded *before* the chart is shown (if the log can't be written,
+  the chart isn't shown). Admins read it at Ops → **Chart access log**, filterable per patient.
+  Entries are never edited by the app.
+- With OpenEMR or mock data the same access rule and log apply, but addenda are only available in
+  database mode.
+
 ## Not done yet (later phases)
-- Signed notes are stamped but not yet enforced as read-only; corrections as addenda.
-- No audit trail of who viewed a chart; no per-role chart access beyond the existing portals.
-- No document upload, patient merge or patient data export.
-- No backup/restore runbook specific to clinical data — take regular `mysqldump`s meanwhile.
+- No document upload, patient merge or patient data export (phase 3).
+- No backup/restore runbook specific to clinical data — take regular `mysqldump`s meanwhile (phase 4).
+- Access rules are role + care relationship only; there is no "break the glass" emergency access.

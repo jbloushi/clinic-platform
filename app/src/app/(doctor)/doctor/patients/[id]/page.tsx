@@ -8,11 +8,17 @@ import { PageHeader } from '@/components/domain/page-header';
 import { EmptyState } from '@/components/domain/states';
 import { getDataProvider } from '@/lib/data';
 import { formatDate } from '@/lib/utils';
+import { requireStaff } from '@/lib/auth/guards';
+import { authorizeChart } from '@/lib/clinical/access';
+import { ChartDenied } from '@/components/domain/chart-denied';
+import { AddendumForm } from './addendum-form';
 
 export const dynamic = 'force-dynamic';
 
 export default async function DoctorPatientChartPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const staff = await requireStaff(['doctor', 'admin']);
+  if (!(await authorizeChart(staff, id))) return <ChartDenied />;
   const dp = getDataProvider();
   const [patient, history, encounters] = await Promise.all([
     dp.getPatientById(id),
@@ -20,6 +26,7 @@ export default async function DoctorPatientChartPage({ params }: { params: Promi
     dp.getEncounters({ patientId: id }).catch(() => []),
   ]);
   if (!patient) notFound();
+  const supportsAddenda = Boolean(dp.addEncounterAddendum);
 
   return (
     <div className="space-y-6">
@@ -95,9 +102,20 @@ export default async function DoctorPatientChartPage({ params }: { params: Promi
               ) : (
                 <ul className="divide-y">
                   {encounters.map((e) => (
-                    <li key={e.id} className="p-4">
-                      <div className="text-sm font-medium">{e.date ? formatDate(e.date) : ''}</div>
-                      <div className="text-sm text-muted-foreground">{e.reason ?? 'Encounter'}</div>
+                    <li key={e.id} className="space-y-2 p-4">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="text-sm font-medium">{e.date ? formatDate(e.date) : ''}</div>
+                        {e.signedAt && <span className="text-xs text-muted-foreground">Signed {formatDate(e.signedAt)}</span>}
+                      </div>
+                      <div className="text-sm font-medium">{e.reason ?? 'Encounter'}</div>
+                      {e.note && <p className="whitespace-pre-wrap text-sm text-muted-foreground">{e.note}</p>}
+                      {(e.addenda ?? []).map((a) => (
+                        <div key={a.id} className="rounded-md border-s-2 border-primary/40 bg-muted/50 p-2.5 text-sm">
+                          <p className="whitespace-pre-wrap">{a.text}</p>
+                          <p className="mt-1 text-xs text-muted-foreground">Addendum · {a.authorName} · {formatDate(a.createdAt)}</p>
+                        </div>
+                      ))}
+                      {e.signedAt && supportsAddenda && <AddendumForm encounterId={e.id} />}
                     </li>
                   ))}
                 </ul>

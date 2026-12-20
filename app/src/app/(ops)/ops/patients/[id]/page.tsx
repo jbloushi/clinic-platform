@@ -12,12 +12,16 @@ import { getDataProvider } from '@/lib/data';
 import { getWalletBalance, listWalletTransactions } from '@/lib/data/platform-repo';
 import { formatCurrency, formatDateTime } from '@/lib/utils';
 import { prisma } from '@/lib/db';
+import { requireStaff } from '@/lib/auth/guards';
+import { logChartAccess } from '@/lib/clinical/access';
 import { CivilIdCard } from './civil-id-card';
 
 export const dynamic = 'force-dynamic';
 
 export default async function PatientProfilePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const staff = await requireStaff(['reception', 'admin', 'finance']);
+  await logChartAccess(staff, id, 'view_demographics');
   const dp = getDataProvider();
   const patient = await dp.getPatientById(id);
   if (!patient) notFound();

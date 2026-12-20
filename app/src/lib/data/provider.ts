@@ -68,12 +68,14 @@ export interface DataProvider {
   updateAppointmentStatus(id: string, status: AppointmentStatus): Promise<Appointment>;
 
   // Clinical (reads)
-  getEncounters(q: { patientId?: string; practitionerId?: string }): Promise<Encounter[]>;
+  getEncounters(q: { patientId?: string; practitionerId?: string; id?: string }): Promise<Encounter[]>;
   getPatientMedicalHistory(patientId: string): Promise<MedicalHistory>;
 
   // Clinical (writes)
   /** Record a signed consultation (and its prescription, if any) in the patient's chart. */
   createEncounter(data: EncounterInput): Promise<{ id: string }>;
+  /** Add a dated correction to a signed visit. Only providers that keep the chart themselves implement it. */
+  addEncounterAddendum?(encounterId: string, data: { text: string; authorId: string; authorName: string }): Promise<{ id: string }>;
 }
 
 export type EncounterInput = {

@@ -339,11 +339,12 @@ export const databaseProvider: DataProvider = {
   },
 
   // ----------------------------------------------------------------- clinical
-  async getEncounters({ patientId, practitionerId }) {
+  async getEncounters({ patientId, practitionerId, id }) {
     const rows = await prisma.emrEncounter.findMany({
-      where: { ...(patientId ? { patientId } : {}), ...(practitionerId ? { practitionerId } : {}) },
+      where: { ...(id ? { id } : {}), ...(patientId ? { patientId } : {}), ...(practitionerId ? { practitionerId } : {}) },
       orderBy: { occurredAt: 'desc' },
       take: 200,
+      include: { addenda: { orderBy: { createdAt: 'asc' } } },
     });
     return rows.map(
       (r): Encounter => ({
@@ -354,6 +355,8 @@ export const databaseProvider: DataProvider = {
         date: r.occurredAt.toISOString(),
         reason: r.reason ?? undefined,
         note: r.note ?? undefined,
+        signedAt: r.signedAt?.toISOString(),
+        addenda: r.addenda.map((a) => ({ id: a.id, text: a.text, authorName: a.authorName, createdAt: a.createdAt.toISOString() })),
       }),
     );
   },
@@ -419,6 +422,17 @@ export const databaseProvider: DataProvider = {
       return encounter;
     });
     return { id: created.id };
+  },
+
+  async addEncounterAddendum(encounterId, data) {
+    const text = data.text.trim();
+    if (!text) throw new Error('An addendum cannot be empty');
+    const encounter = await prisma.emrEncounter.findUnique({ where: { id: encounterId }, select: { id: true } });
+    if (!encounter) throw new Error('Visit not found');
+    const row = await prisma.emrEncounterAddendum.create({
+      data: { encounterId, authorId: data.authorId, authorName: data.authorName, text },
+    });
+    return { id: row.id };
   },
 };
 

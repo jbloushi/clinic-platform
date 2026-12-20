@@ -983,6 +983,7 @@ model EmrEncounter {
   practitioner EmrPractitioner  @relation(fields: [practitionerId], references: [id], onDelete: Restrict)
   appointment  EmrAppointment?  @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
   medications  EmrMedication[]
+  addenda      EmrEncounterAddendum[]
 
   @@index([patientId, occurredAt])
   @@index([appointmentId])
@@ -1063,4 +1064,36 @@ model EmrDocument {
   patient EmrPatient @relation(fields: [patientId], references: [id], onDelete: Cascade)
 
   @@index([patientId, createdAt])
+}
+
+/// A dated correction or addition to a signed visit. The signed note itself is never edited.
+model EmrEncounterAddendum {
+  id          String   @id @default(cuid())
+  encounterId String
+  /// StaffUser.id of the author, and their name as it was at the time.
+  authorId    String   @db.VarChar(191)
+  authorName  String
+  text        String   @db.Text
+  createdAt   DateTime @default(now())
+
+  encounter EmrEncounter @relation(fields: [encounterId], references: [id], onDelete: Restrict)
+
+  @@index([encounterId, createdAt])
+}
+
+/// Who opened which patient's chart, and when. Written before the chart is shown.
+model ChartAccessLog {
+  id        String   @id @default(cuid())
+  staffId   String   @db.VarChar(191)
+  staffName String
+  role      String   @db.VarChar(20)
+  patientId String   @db.VarChar(191)
+  /// view_chart | view_demographics | sign_visit | add_addendum | access_denied
+  action    String   @db.VarChar(30)
+  detail    String?  @db.VarChar(255)
+  createdAt DateTime @default(now())
+
+  @@index([patientId, createdAt])
+  @@index([staffId, createdAt])
+  @@index([createdAt])
 }

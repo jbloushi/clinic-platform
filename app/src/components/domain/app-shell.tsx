@@ -21,6 +21,7 @@ import {
   Pill,
   Scan,
   ScrollText,
+  ShieldCheck,
   Shuffle,
   Stethoscope,
   Tags,
@@ -71,6 +72,7 @@ const NAV: Record<Variant, NavGroup[]> = {
       items: [
         { href: '/ops/users', label: 'Users', icon: User },
         { href: '/ops/booking-policies', label: 'Booking policies', icon: ScrollText },
+        { href: '/ops/chart-access', label: 'Chart access log', icon: ShieldCheck },
         { href: '/ops/assignment-settings', label: 'Assignment settings', icon: Shuffle },
         { href: '/ops/settings', label: 'Settings', icon: Cog },
       ],
