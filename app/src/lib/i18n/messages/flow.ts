@@ -66,6 +66,8 @@ export const flow = defineMessages({
   'review.defaultLine': { en: 'Consultation', ar: 'استشارة' },
 
   // ---- Sign-in
+  'login.tabPatient': { en: 'Patient', ar: 'مريض' },
+  'login.tabStaff': { en: 'Staff', ar: 'موظف' },
   'login.signIn': { en: 'Sign in', ar: 'تسجيل الدخول' },
   'login.enterCode': { en: 'Enter the code', ar: 'أدخل الرمز' },
   'login.mobileDesc': { en: 'We will send a 6-digit code to your mobile number.', ar: 'سنرسل رمزاً من ٦ أرقام إلى رقم جوالك.' },

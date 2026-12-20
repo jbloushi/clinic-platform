@@ -15,5 +15,5 @@ export async function POST() {
   // (the public domain), so this works behind any reverse proxy without needing
   // to know the external host. Absolute URLs built from req.url would use the
   // internal proxy host (e.g. localhost:PORT) and redirect there instead.
-  return new NextResponse(null, { status: 303, headers: { Location: '/staff/login' } });
+  return new NextResponse(null, { status: 303, headers: { Location: '/login?tab=staff' } });
 }

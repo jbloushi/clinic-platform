@@ -5,8 +5,8 @@ type Role = NonNullable<SessionData['staff']>['role'];
 
 export async function requireStaff(roles?: Role[]) {
   const s = await getSession();
-  if (!s.staff) redirect('/staff/login');
-  if (roles && !roles.includes(s.staff.role)) redirect('/staff/login?forbidden=1');
+  if (!s.staff) redirect('/login?tab=staff');
+  if (roles && !roles.includes(s.staff.role)) redirect('/login?tab=staff&forbidden=1');
   return s.staff;
 }
 

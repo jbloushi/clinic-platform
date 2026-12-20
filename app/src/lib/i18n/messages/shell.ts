@@ -14,6 +14,7 @@ export const shell = defineMessages({
   'nav.doctors': { en: 'Doctors', ar: 'الأطباء' },
   'nav.branches': { en: 'Branches', ar: 'الفروع' },
   'nav.bookAppointment': { en: 'Book appointment', ar: 'احجز موعداً' },
+  'nav.signIn': { en: 'Sign in', ar: 'تسجيل الدخول' },
   'nav.bookAnAppointment': { en: 'Book an appointment', ar: 'احجز موعداً' },
   'nav.tab.home': { en: 'Home', ar: 'الرئيسية' },
   'nav.tab.homeFull': { en: 'Clinic home', ar: 'الصفحة الرئيسية' },
