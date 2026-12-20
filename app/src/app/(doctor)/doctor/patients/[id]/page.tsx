@@ -34,7 +34,7 @@ export default async function DoctorPatientChartPage({ params }: { params: Promi
   return (
     <div className="space-y-6">
       <Button variant="ghost" size="sm" asChild className="w-fit">
-        <Link href="/doctor/schedule"><ChevronLeft className="h-4 w-4" /> Back to schedule</Link>
+        <Link href="/doctor/patients"><ChevronLeft className="h-4 w-4" /> Back to patients</Link>
       </Button>
       <a href={`/api/patients/${id}/export`} className="float-right text-sm font-semibold text-primary hover:underline">Download full record (JSON)</a>
       <PageHeader

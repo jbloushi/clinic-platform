@@ -48,7 +48,7 @@ export default async function OpsDashboardPage() {
         description={new Date().toLocaleDateString('en-US', { timeZone: CLINIC_TIME_ZONE, weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           icon={<CalendarDays className="h-4 w-4" />}
           label="Appointments"

@@ -8,6 +8,7 @@ import { ChartSummaryRail } from '@/components/domain/chart-summary-rail';
 import { PatientSafetyHeader } from '@/components/domain/patient-safety-header';
 import { ClinicalQuickActions, defaultQuickActions } from '@/components/domain/clinical-quick-actions';
 import { cn } from '@/lib/utils';
+import { CLINIC_TIME_ZONE } from '@/lib/clinic-time';
 import type { Appointment, MedicalHistory, Patient } from '@/lib/data/types';
 
 type SoapDraft = {
@@ -246,7 +247,7 @@ export function ConsultWorkspace({
               {signed
                 ? 'Signed and locked'
                 : draftSavedAt
-                  ? `Draft saved ${draftSavedAt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`
+                  ? `Draft saved ${draftSavedAt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZone: CLINIC_TIME_ZONE })}`
                   : 'Draft saves automatically'}
             </p>
           </div>

@@ -49,6 +49,8 @@ export default async function BookV2ReviewPage({
     <BookShell backHref={`/book/v2/details?holdId=${hold.id}`} title={t('book.review.title')}>
       <BookingSummary
         doctorName={showDoctor ? labels.doctor : undefined}
+        doctorSpecialty={showDoctor ? labels.specialty : undefined}
+        doctorPhotoUrl={showDoctor ? labels.photoUrl : undefined}
         start={hold.startAt.toISOString()}
         branchName={labels.branch}
         serviceName={labels.service}

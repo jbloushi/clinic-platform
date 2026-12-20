@@ -1,5 +1,6 @@
 import { cn } from '@/lib/utils';
 import { specialtyColor } from '@/lib/specialty-colors';
+import { specialtyKey } from '@/lib/specialist-meta';
 
 /**
  * Rounded-square avatar radius. The design scales the corner with the avatar
@@ -10,11 +11,17 @@ function avatarRadius(size: number): number {
   return Math.min(20, Math.max(9, Math.round(size * 0.27)));
 }
 
+/**
+ * Honorifics to skip, in both languages: Arabic names come through as
+ * "د. Mariam Al-Sabah", and the "د" would otherwise become the first initial.
+ */
+const HONORIFIC = /^(Dr|Mr|Mrs|Ms|Prof|د|أ|أ\.د|دكتور|دكتورة|الدكتور|الدكتورة)\.?$/i;
+
 export function initialsFor(name: string): string {
   return (
     name
-      .split(' ')
-      .filter((s) => s && !/^(Dr\.?|Mr\.?|Mrs\.?|Ms\.?|Prof\.?)$/i.test(s))
+      .split(/\s+/)
+      .filter((s) => s && !HONORIFIC.test(s))
       .slice(0, 2)
       .map((p) => p[0]?.toUpperCase() ?? '')
       .join('') || '·'
@@ -122,7 +129,7 @@ export function DoctorAvatar({
       name={name}
       size={size}
       tone={tone}
-      gradient={specialty ? specialtyColor(specialty).avatar : undefined}
+      gradient={specialty ? specialtyColor(specialtyKey(specialty)).avatar : undefined}
       className={className}
     />
   );

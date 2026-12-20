@@ -9,6 +9,10 @@ export async function GET(req: NextRequest) {
   const from = searchParams.get('from');
   const to = searchParams.get('to');
   const durationMinutes = searchParams.get('durationMinutes');
+  // Optional, but without it a service-level booking window (e.g. "book at
+  // least a day ahead") was never applied, so the picker offered times the
+  // hold engine then refused.
+  const serviceId = searchParams.get('serviceId') ?? undefined;
   if (!practitionerId || !branchId || !from || !to) {
     return NextResponse.json({ error: 'practitionerId, branchId, from and to are required' }, { status: 400 });
   }
@@ -18,7 +22,7 @@ export async function GET(req: NextRequest) {
     from,
     to,
     durationMinutes ? Number(durationMinutes) : undefined,
-    { branchId },
+    { branchId, serviceId },
   );
   return NextResponse.json({ slots });
 }

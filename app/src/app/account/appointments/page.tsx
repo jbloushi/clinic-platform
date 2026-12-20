@@ -9,7 +9,7 @@ import { requirePatient } from '@/lib/auth/guards';
 import { getDataProvider } from '@/lib/data';
 import { cn } from '@/lib/utils';
 import { getT } from '@/lib/i18n/server';
-import { doctorFullName, specialtyLabel } from '@/lib/specialist-meta';
+import { doctorFullName } from '@/lib/specialist-meta';
 import type { AppointmentStatus, Practitioner } from '@/lib/data/types';
 
 export const dynamic = 'force-dynamic';
@@ -122,7 +122,7 @@ export default async function MyAppointmentsPage({
                 start={booking.startAt.toISOString()}
                 status={status}
                 doctorName={doctor ? doctorFullName(doctor, locale) : undefined}
-                doctorSpecialty={doctor ? specialtyLabel(doctor.specialty, locale) : undefined}
+                doctorSpecialty={doctor?.specialty}
                 doctorPhotoUrl={doctor?.photoUrl}
                 serviceName={(locale === 'ar' ? serviceMap.get(booking.serviceId)?.nameAr : null) ?? serviceMap.get(booking.serviceId)?.name}
                 footer={

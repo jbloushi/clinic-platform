@@ -5,6 +5,7 @@ export default async function DoctorLayout({ children }: { children: React.React
   const staff = await requireStaff(['doctor', 'admin']);
   return (
     <AppShell
+      role={staff.role}
       variant="doctor"
       user={{
         name: `Dr. ${staff.firstName} ${staff.lastName}`,

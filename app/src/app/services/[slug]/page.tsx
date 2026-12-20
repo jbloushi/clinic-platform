@@ -9,6 +9,12 @@ import { formatPrice } from '@/lib/utils';
 
 export const revalidate = 300;
 
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const [{ locale }, service] = await Promise.all([getT(), getBookableService(slug)]);
+  return service ? { title: locale === 'ar' ? (service.nameAr ?? service.name) : service.name } : {};
+}
+
 export default async function ServicePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const [{ t, locale }, service] = await Promise.all([getT(), getBookableService(slug)]);

@@ -23,6 +23,7 @@ import { getT } from '@/lib/i18n/server';
  */
 export async function PatientShell({
   variant = 'full',
+  embedded = false,
   backHref,
   backLabel,
   title,
@@ -30,6 +31,13 @@ export async function PatientShell({
   children,
 }: {
   variant?: 'full' | 'focused';
+  /**
+   * `focused` only — render just the step header and content, for pages that
+   * already sit inside another patient chrome (the account layout around
+   * reschedule). Without this they nested a second skip link, `<main>`,
+   * header and bottom navigation inside the first.
+   */
+  embedded?: boolean;
   /** `focused` only — where the back arrow goes. */
   backHref?: string;
   backLabel?: string;
@@ -40,6 +48,31 @@ export async function PatientShell({
 }) {
   const focused = variant === 'focused';
   const { t } = await getT();
+
+  if (focused && embedded) {
+    return (
+      <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col">
+        <div className="mb-5 border-b pb-4">
+          <div className="flex min-w-0 items-center gap-2">
+            {backHref && (
+              <Link
+                href={backHref}
+                aria-label={backLabel ?? t('shell.back')}
+                className="-ms-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-control text-primary hover:bg-muted"
+              >
+                <ChevronLeft className="h-5 w-5 rtl:rotate-180" aria-hidden />
+              </Link>
+            )}
+            {title && <h1 className="truncate font-editorial text-[20px] font-semibold">{title}</h1>}
+          </div>
+          {description && (
+            <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">{description}</p>
+          )}
+        </div>
+        {children}
+      </div>
+    );
+  }
 
   return (
     <div className="has-mobile-nav flex min-h-screen flex-col bg-background">
@@ -81,7 +114,7 @@ export async function PatientShell({
         <PublicHeader />
       )}
 
-      <main id="main-content" className={focused ? 'flex flex-1 flex-col' : undefined}>
+      <main id="main-content" className={focused ? 'flex flex-1 flex-col' : 'flex-1'}>
         {focused ? (
           <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-5 pt-5 md:px-8">
             {children}

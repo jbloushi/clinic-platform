@@ -58,6 +58,8 @@ export async function GET(req: NextRequest) {
         branchId,
         config.durationMinutes,
         range,
+        undefined,
+        serviceId,
       );
       if (range && !nextSlot) return null; // nothing in the chosen range — drop, don't show as unavailable
 

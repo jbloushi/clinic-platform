@@ -7,6 +7,11 @@ import { PatientMobileNav } from '@/components/domain/patient-mobile-nav';
 import { getT } from '@/lib/i18n/server';
 import { AccountTopNav } from './account-nav';
 
+export async function generateMetadata() {
+  const { t } = await getT();
+  return { title: t('nav.tab.accountFull') };
+}
+
 export default async function AccountLayout({ children }: { children: React.ReactNode }) {
   const [patient, { t, locale }] = await Promise.all([requirePatient(), getT()]);
   const name = patient.firstName

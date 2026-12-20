@@ -32,6 +32,8 @@ export default async function BookV2DetailsPage({
     <BookShell backHref="/book/v2" backLabel={t('book.startOver')} title={t('book.details.title')}>
       <BookingSummary
         doctorName={showDoctor ? labels.doctor : undefined}
+        doctorSpecialty={showDoctor ? labels.specialty : undefined}
+        doctorPhotoUrl={showDoctor ? labels.photoUrl : undefined}
         start={hold.startAt.toISOString()}
         branchName={labels.branch}
         serviceName={labels.service}

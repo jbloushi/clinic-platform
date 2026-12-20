@@ -5,6 +5,7 @@ export default async function OpsLayout({ children }: { children: React.ReactNod
   const staff = await requireStaff(['reception', 'admin', 'finance', 'doctor']);
   return (
     <AppShell
+      role={staff.role}
       variant="ops"
       user={{
         name: `${staff.firstName} ${staff.lastName}`,

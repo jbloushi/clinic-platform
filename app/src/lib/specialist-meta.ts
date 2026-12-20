@@ -54,6 +54,19 @@ export function specialtyLabel(specialty: string, locale: Locale = 'en'): string
   return locale === 'ar' ? SPECIALTY_AR[specialty.trim().toLowerCase()] ?? specialty : specialty;
 }
 
+const SPECIALTY_KEY_BY_AR: Record<string, string> = Object.fromEntries(
+  Object.entries(SPECIALTY_AR).map(([key, ar]) => [ar, key]),
+);
+
+/**
+ * The language-independent key for a specialty, from either its stored
+ * (English) text or its Arabic label. Most screens hand the avatar the label
+ * they display, so without this a doctor's colour changed with the language.
+ */
+export function specialtyKey(labelOrKey: string): string {
+  return SPECIALTY_KEY_BY_AR[labelOrKey.trim()] ?? labelOrKey;
+}
+
 /** Doctors' names are stored in Latin letters; the title is localised ("Dr." → "د."). */
 export function doctorFullName(d: { title?: string; firstName: string; lastName: string }, locale: Locale = 'en'): string {
   const title = !d.title || d.title === 'Dr.' ? translate(locale, 'common.doctorTitle') : d.title;

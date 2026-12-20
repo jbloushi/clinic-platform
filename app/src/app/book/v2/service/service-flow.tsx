@@ -238,7 +238,7 @@ export function SlotPicker({
           type="button"
           onClick={() => shift(-7)}
           aria-label={t('book.prevWeek')}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border press-scale hover:bg-accent"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border press-scale hover:bg-muted"
         >
           <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
         </button>
@@ -259,7 +259,7 @@ export function SlotPicker({
                 className={cn(
                   'flex flex-col items-center rounded-lg border px-2 py-2.5 text-center transition-all',
                   active && !disabled && 'border-primary bg-primary/10 text-primary shadow-sm',
-                  !active && !disabled && 'hover:border-primary/40 hover:bg-accent',
+                  !active && !disabled && 'hover:border-primary/40 hover:bg-muted',
                   disabled && 'cursor-not-allowed opacity-50',
                 )}
               >
@@ -272,7 +272,7 @@ export function SlotPicker({
                 )}
                 {!isToday && slots !== null && (
                   <span className="mt-1 text-[10px] tabular-nums text-muted-foreground">
-                    {count > 0 ? `${count} slots` : '—'}
+                    {count > 0 ? t('picker.open', { n: formatNumber(count, locale) }) : '—'}
                   </span>
                 )}
               </button>
@@ -283,7 +283,7 @@ export function SlotPicker({
           type="button"
           onClick={() => shift(7)}
           aria-label={t('book.nextWeek')}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border press-scale hover:bg-accent"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border press-scale hover:bg-muted"
         >
           <ChevronRight className="h-4 w-4 rtl:rotate-180" />
         </button>

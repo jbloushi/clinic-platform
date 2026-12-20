@@ -35,6 +35,7 @@ export default async function ChangeReschedulePage({ params }: { params: Promise
 
   return (
     <BookShell
+      embedded
       backHref={`/account/appointments/${id}/reschedule`}
       backLabel={t('common.back')}
       title={t('change.title')}

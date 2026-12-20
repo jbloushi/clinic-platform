@@ -108,7 +108,7 @@ export function EditBranchPractitionersDialog({
                   aria-pressed={on}
                   className={cn(
                     'flex min-h-[44px] w-full items-center justify-between gap-3 rounded-md px-3 py-2 text-left text-sm transition-colors',
-                    on ? 'bg-primary/10 text-primary' : 'hover:bg-accent',
+                    on ? 'bg-primary/10 text-primary' : 'hover:bg-muted',
                   )}
                 >
                   <span className="min-w-0 flex-1 truncate">
