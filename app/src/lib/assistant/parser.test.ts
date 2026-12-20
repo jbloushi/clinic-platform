@@ -206,3 +206,89 @@ describe('names', () => {
     expect(parseName('أبي موعد باجر الصبح عند الدكتور عمر')).toBeUndefined();
   });
 });
+
+describe('changing your mind mid-booking', () => {
+  it.each([
+    ['ابي دكتور ثاني', 'doctor'],
+    ['لا، أبي دكتورة ثانية', 'doctor'],
+    ['غير الدكتور', 'doctor'],
+    ['مو هالدكتور', 'doctor'],
+    ['another doctor please', 'doctor'],
+    ['can I see a different doctor', 'doctor'],
+    ['يوم ثاني', 'time'],
+    ['وقت غير', 'time'],
+    ['a different day', 'time'],
+    ['فرع ثاني', 'branch'],
+    ['another branch', 'branch'],
+    ['قسم ثاني', 'department'],
+    ['different department', 'department'],
+  ])('%s → change %s', (text, change) => {
+    const p = parse(text, { expecting: 'option' });
+    expect(p.change).toBe(change);
+    // "ثاني" here means "another", not option 2.
+    expect(p.option).toBeUndefined();
+  });
+
+  it('keeps plain ordinals and requests as they were', () => {
+    expect(parse('الثاني', { expecting: 'option' })).toMatchObject({ option: 2, change: undefined });
+    expect(parse('ابغى موعد عند دكتور').change).toBeUndefined();
+    expect(parse('أبي موعد عند دكتور عمر').change).toBeUndefined();
+    expect(parse('غيره', { expecting: 'option' })).toMatchObject({ intent: 'more', change: undefined });
+  });
+
+  it('a different doctor by name', () => {
+    expect(parse('لا ابي دكتور ثاني، دكتور نور', { expecting: 'yesno' })).toMatchObject({ change: 'doctor', doctor: 'd-noor', no: true });
+  });
+
+  it('a different day that is named', () => {
+    expect(parse('يوم ثاني، الخميس العصر')).toMatchObject({ change: 'time', dateFrom: '2026-12-24', timeOfDay: 'afternoon' });
+  });
+
+  it.each(['أي دكتور', 'any doctor is fine'])('%s → any doctor', (text) => {
+    const p = parse(text, { expecting: 'option' });
+    expect(p).toMatchObject({ anyDoctor: true, change: 'doctor', yes: false });
+  });
+
+  it('"no preference" only means any doctor when asked which doctor', () => {
+    expect(parse('ما يفرق', { expecting: 'doctor' })).toMatchObject({ anyDoctor: true });
+    expect(parse('ما يفرق').anyDoctor).toBeUndefined();
+  });
+
+  it('reads a number on the doctor list as an option', () => {
+    expect(parse('2', { expecting: 'doctor' }).option).toBe(2);
+  });
+});
+
+describe('menu and everyday Kuwaiti', () => {
+  it.each(['القائمة', 'المنيو', 'menu', 'main menu', 'رجوع', '0', '٠'])('%s → menu', (text) => {
+    const p = parse(text, { expecting: 'option' });
+    expect(p.intent).toBe('menu');
+    expect(p.option).toBeUndefined();
+  });
+
+  it('a long sentence mentioning "options" is not the menu', () => {
+    expect(parse('ابي اعرف شنو الخيارات عندكم للتكميم وكم سعرها').intent).not.toBe('menu');
+  });
+
+  it.each([
+    ['شلونك', 'greeting'],
+    ['هلا شخبارك', 'greeting'],
+    ['شكو ماكو', 'greeting'],
+    ['ودي احجز عند دكتور التغذية', 'book'],
+    ['بغيت موعد', 'book'],
+    ['wanna book tmrw', 'book'],
+    ['abi maw3ed bukra', 'book'],
+    ['مشكورين ما قصرتوا', 'thanks'],
+    ['تسلم ايدك', 'thanks'],
+    ['عندي موعد؟', 'list'],
+  ])('%s → %s', (text, intent) => {
+    expect(parse(text).intent).toBe(intent);
+  });
+
+  it.each(['اوكيه', 'يب', 'aywa', 'ee'])('%s is yes', (t) => {
+    expect(parse(t, { expecting: 'yesno' }).yes).toBe(true);
+  });
+  it.each(['مابي', 'لا مشكور', 'la2'])('%s is no', (t) => {
+    expect(parse(t, { expecting: 'yesno' }).no).toBe(true);
+  });
+});

@@ -59,7 +59,10 @@ patient message ─▶ parser (built-in Arabic/English rules)
 | "أبي أغير موعدي" / "reschedule" | Picks the booking, offers new times for the same doctor, confirms, moves it (payment carries over) |
 | "وين موقعكم؟" / "كم السعر؟" | Branches / price list |
 | "أبي أكلم موظف", a medical question, "إسعاف" | Hands over to a person (emergency also tells the patient to call 112); the assistant then stays quiet |
-| Something it can't understand twice in a row | Hands over |
+| "هلا" / "hi" / "القائمة" / "menu" / "0" | Numbered main menu: book, my appointments, change, cancel, payment link, prices & locations, talk to our team |
+| Mid-booking: "لا", "دكتور ثاني", "يوم ثاني", "فرع ثاني", "قسم ثاني", "أي دكتور" / "no", "another doctor", "another day" | Changes only that part and keeps the rest (branch, department, day). "No" opens a numbered "what would you like to change?" menu; "another doctor" lists the other doctors for that department and branch, or says there is only one |
+| "abi maw3ed bukra", "shlonik" (Arabic in Latin letters) | Understood, and answered in Arabic |
+| Something it can't understand twice in a row | Shows the menu the first time, hands over the second |
 
 Policy refusals are explained in the patient's language, e.g. cancelling inside
 the cancellation cutoff, or moving a booking more times than allowed.
@@ -114,6 +117,12 @@ phrases; larger models (14B+) read dialect and Latin-letter Arabic better than 4
 - Bookings are for one visit at a time; a patient booking for a relative should
   use the number of the person being booked or ask for a person.
 - Hours differ by doctor, so the assistant shows real times rather than quoting hours.
-- Replies for lists use numbers (1️⃣…); patients answer with the digit or the word.
+- Replies for lists use numbers (1️⃣…); patients answer with the digit or the word, or just write what they
+  want (free text works on every menu). `0` always brings back the main menu.
+- Menus are numbered text, which works on every WhatsApp channel (Evolution today). Real WhatsApp buttons and
+  lists need the Meta Cloud API channel; the menus are built as data (`lib/assistant/menu.ts`), so they can be
+  sent as interactive messages later without changing the conversation logic.
+- Common replies have a few equivalent phrasings, picked at random, so the chat doesn't feel robotic. Times,
+  prices and policy wording never vary.
 - Everything it does is on the booking's timeline and in **Ops → Messages**;
   conversations appear in **Ops → WhatsApp assistant**.

@@ -33,7 +33,11 @@ export type Intent =
   | 'more'
   | 'thanks'
   | 'greeting'
+  | 'menu'
   | 'unknown';
+
+/** Mid-booking "a different …": the patient wants to swap one part of the booking and keep the rest. */
+export type Change = 'doctor' | 'time' | 'branch' | 'department';
 
 export type Parsed = {
   language: 'ar' | 'en';
@@ -53,10 +57,14 @@ export type Parsed = {
   /** Exact time, 24h "HH:MM". */
   time?: string;
   name?: string;
+  /** "دكتور ثاني", "another day", "فرع ثاني": swap this part of the booking. */
+  change?: Change;
+  /** "أي دكتور", "any doctor", or "ما يفرق" when asked which doctor. */
+  anyDoctor?: boolean;
   source: 'rules' | 'llm';
 };
 
-export type Expecting = 'option' | 'yesno' | 'name' | 'branch' | 'department' | 'datetime';
+export type Expecting = 'option' | 'yesno' | 'name' | 'branch' | 'department' | 'doctor' | 'datetime';
 
 export type ParseContext = {
   today: DayKey;
@@ -78,21 +86,21 @@ const CANCEL = ['الغي', 'الغيه', 'الغاء', 'الغيلي', 'كنس�
 const RESCHEDULE_STRONG = ['تاجيل', 'اجل', 'اوجل', 'اؤجل', 'تبديل', 'ابدل', 'انقل', 'تقديم', 'reschedule', 'postpone', 'rebook', 'shift'];
 const RESCHEDULE_WEAK = ['غير', 'غيري', 'اغير', 'تغيير', 'تعديل', 'عدل', 'change', 'move', 'switch', 'modify'];
 const APPOINTMENT_WORDS = ['موعد', 'موعدي', 'مواعيد', 'مواعيدي', 'حجز', 'حجزي', 'appointment', 'booking', 'visit', 'time', 'date', 'slot', 'وقت', 'يوم', 'تاريخ'];
-const LIST = ['مواعيدي', 'حجوزاتي', 'حجوزات', 'موعدي القادم', 'my appointments', 'my appointment', 'my bookings', 'my booking', 'upcoming', 'show my', 'when is my', 'متى موعدي', 'وش موعدي', 'شنو موعدي', 'شنو مواعيدي', 'وقت موعدي'];
+const LIST = ['عندي موعد', 'عندي حجز', 'do i have', 'check my', 'مواعيدي', 'حجوزاتي', 'حجوزات', 'موعدي القادم', 'my appointments', 'my appointment', 'my bookings', 'my booking', 'upcoming', 'show my', 'when is my', 'متى موعدي', 'وش موعدي', 'شنو موعدي', 'شنو مواعيدي', 'وقت موعدي'];
 const PAY = ['ادفع', 'ادفعه', 'الدفع', 'دفع', 'رابط الدفع', 'لينك الدفع', 'لينك', 'pay', 'paying', 'payment', 'payment link', 'pay link', 'paylink', 'knet', 'كي نت', 'كينت'];
 /** Words that name a booking outright. */
 const BOOK_STRONG = ['احجز', 'احجزلي', 'حجز', 'موعد', 'مواعيد', 'book', 'booking', 'reserve', 'schedule', 'appointment', 'ahjez', 'ahjiz', 'hajz', '7ajz', 'maw3ed', 'maw3id', 'mawid', 'mw3ed'];
 /** "I want…" — a booking only when nothing more specific (price, payment, location) was asked. */
-const BOOK_WEAK = ['ابي', 'ابغي', 'ابغا', 'ابا', 'ابى', 'اريد', 'ارغب', 'ودي', 'محتاج', 'محتاجه', 'اشوف', 'استشاره', 'كشف', 'consultation', 'i want', 'i need', 'i d like', 'would like', 'see a doctor', 'see dr', 'see doctor', 'abi', 'abgha', 'abga', 'abghi'];
+const BOOK_WEAK = ['ابي', 'ابيه', 'ابغي', 'ابغا', 'ابا', 'ابى', 'بغيت', 'ابغيت', 'اريد', 'ارغب', 'ودي', 'محتاج', 'محتاجه', 'اشوف', 'استشاره', 'كشف', 'consultation', 'i want', 'i need', 'i d like', 'would like', 'wanna', 'can i book', 'need to see', 'see a doctor', 'see dr', 'see doctor', 'abi', 'abgha', 'abga', 'abghi', 'abee', 'wedi', 'widdi'];
 const BOOK = [...BOOK_STRONG, ...BOOK_WEAK];
 const RESTART = ['ابدا من جديد', 'ابدا من الاول', 'نبدا من جديد', 'من جديد', 'من الاول', 'اعد', 'start over', 'restart', 'reset', 'begin again', 'from the start', 'new request', 'forget it', 'خلاص انسى', 'انسى'];
 const MORE = ['غيره', 'غيرها', 'مواعيد ثانيه', 'اوقات ثانيه', 'اوقات اخري', 'مواعيد اخري', 'ثانيه', 'المزيد', 'more', 'other times', 'others', 'any other', 'something else', 'later ones', 'show more', 'earlier'];
-const THANKS = ['شكرا', 'شكرا جزيلا', 'مشكور', 'مشكوره', 'يعطيك العافيه', 'الله يعطيك العافيه', 'تسلم', 'يسلمو', 'جزاك الله خير', 'يجزاك الله خير', 'ما قصرت', 'thanks', 'thank you', 'thx', 'ty', 'cheers', 'appreciate'];
-const GREETING = ['هلا', 'هلا والله', 'اهلين', 'اهلا', 'اهلا وسهلا', 'مرحبا', 'مرحبتين', 'هاي', 'السلام عليكم', 'سلام عليكم', 'سلام', 'صباح الخير', 'مساء الخير', 'يا هلا', 'حياك', 'حياكم', 'hi', 'hello', 'hey', 'good morning', 'good evening', 'good afternoon', 'salam', 'assalam', 'marhaba', 'hala'];
+const THANKS = ['شكرا', 'شكرا جزيلا', 'مشكور', 'مشكوره', 'مشكورين', 'تسلم ايدك', 'تسلمين', 'الله يخليك', 'الله يحفظك', 'ثانكس', 'ثانكيو', 'thnx', 'thanks a lot', 'mashkoor', 'tislam', 'يعطيك العافيه', 'الله يعطيك العافيه', 'تسلم', 'يسلمو', 'جزاك الله خير', 'يجزاك الله خير', 'ما قصرت', 'thanks', 'thank you', 'thx', 'ty', 'cheers', 'appreciate'];
+const GREETING = ['هلا', 'هلا والله', 'اهلين', 'اهلا', 'اهلا وسهلا', 'مرحبا', 'مرحبتين', 'هاي', 'السلام عليكم', 'سلام عليكم', 'سلام', 'صباح الخير', 'مساء الخير', 'يا هلا', 'حياك', 'حياكم', 'شلونك', 'شلونكم', 'شخبارك', 'شخباركم', 'كيفك', 'شكو ماكو', 'صباح النور', 'مساء النور', 'هلو', 'how are you', 'shlonik', 'shlonk', 'shloonik', 'shakhbarik', 'hi', 'hello', 'hey', 'good morning', 'good evening', 'good afternoon', 'salam', 'assalam', 'marhaba', 'hala'];
 const INFO = ['وين', 'موقع', 'عنوان', 'لوكيشن', 'دوام', 'ساعات', 'متى تفتحون', 'متى تداومون', 'كم سعر', 'كم تكلف', 'سعر', 'اسعار', 'تكلفه', 'رسوم', 'تامين', 'where', 'address', 'location', 'hours', 'open', 'opening', 'price', 'prices', 'cost', 'how much', 'fee', 'fees', 'insurance', 'directions'];
 
-const YES = ['نعم', 'ايوه', 'ايوا', 'ايو', 'اي', 'ايه', 'اكيد', 'تمام', 'زين', 'اوكي', 'اوك', 'ok', 'okay', 'yes', 'yep', 'yeah', 'yup', 'sure', 'confirm', 'confirmed', 'اكد', 'اكدي', 'ابشر', 'ماشي', 'يلا', 'صح', 'موافق', 'اوافق', 'تم', 'ايوه اكد', 'go ahead', 'sounds good', 'ay', 'aywa', 'aiwa', 'zain', 'zeen', 'tamam', 'ahlan yes'];
-const NO = ['لا', 'لاء', 'كلا', 'مب', 'مو', 'no', 'nope', 'nah', 'not now', 'dont', 'don t', 'مب الحين', 'ما ابي', 'ما ابغي', 'laa', 'la'];
+const YES = ['نعم', 'ايوه', 'ايوا', 'ايو', 'اي', 'ايه', 'اكيد', 'تمام', 'زين', 'اوكي', 'اوك', 'ok', 'okay', 'yes', 'yep', 'yeah', 'yup', 'sure', 'confirm', 'confirmed', 'اكد', 'اكدي', 'ابشر', 'ماشي', 'يلا', 'صح', 'موافق', 'اوافق', 'تم', 'ايوه اكد', 'go ahead', 'sounds good', 'ay', 'aywa', 'aiwa', 'zain', 'zeen', 'tamam', 'ahlan yes', 'اوكيه', 'يب', 'اي نعم', 'na3am', 'ee', 'yalla', 'okk'];
+const NO = ['لا', 'لاء', 'كلا', 'مب', 'مو', 'no', 'nope', 'nah', 'not now', 'dont', 'don t', 'مب الحين', 'ما ابي', 'ما ابغي', 'مابي', 'مابغي', 'لا مشكور', 'la2', 'laa', 'la'];
 
 const TODAY = ['اليوم', 'الحين', 'today', 'alyoum', 'elyom', 'el yom', 'tonight', 'الليله'];
 const TOMORROW = ['باجر', 'بكره', 'بكرا', 'بكر', 'غدا', 'غدا', 'tomorrow', 'tmrw', 'tomorow', 'bukra', 'bokra', 'bkra', 'baker', 'bajer', 'bajir', 'bacher'];
@@ -130,6 +138,22 @@ const MORNING = ['الصبح', 'صبح', 'صباحا', 'صباح', 'morning', 's
 const NOON = ['الظهر', 'ظهر', 'ظهرا', 'noon', 'midday', 'lunch'];
 const AFTERNOON = ['بعد الظهر', 'العصر', 'عصر', 'afternoon', '3asr', 'al3asr', 'asr'];
 const EVENING = ['الليله', 'tonight', 'المغرب', 'مغرب', 'بعد المغرب', 'المسا', 'مسا', 'مساء', 'الليل', 'ليل', 'العشا', 'evening', 'night', 'maghrib', 'mghrb', 'pm'];
+
+/** Bring back the main menu. Kept to short messages so a word inside a sentence doesn't hijack it. */
+const MENU = ['القائمه', 'قائمه', 'القائمه الرئيسيه', 'المنيو', 'منيو', 'الخيارات', 'خيارات', 'رجوع', 'ارجع', 'الرئيسيه', 'menu', 'main menu', 'the menu', 'options', 'back', 'go back', 'home', 'mnu'];
+const ZERO = /^(?:0|صفر|zero)$/;
+
+// "a different …" — a subject word plus an "other" word (or a change verb).
+const DOCTOR_WORDS = ['دكتور', 'دكتوره', 'دكاتره', 'دختر', 'طبيب', 'طبيبه', 'هالدكتور', 'هالدكتوره', 'هالطبيب', 'doctor', 'doc', 'dr', 'physician', 'daktor', 'dktor'];
+const BRANCH_WORDS = ['فرع', 'هالفرع', 'branch', 'location', 'مكان'];
+const DEPARTMENT_WORDS = ['قسم', 'عياده', 'تخصص', 'department', 'clinic', 'specialty', 'speciality'];
+const DAY_WORDS = ['يوم', 'هاليوم', 'تاريخ', 'day', 'date'];
+const TIME_WORDS = ['وقت', 'هالوقت', 'ساعه', 'موعد', 'هالموعد', 'time', 'slot', 'appointment'];
+const OTHER_WORDS = ['ثاني', 'ثانيه', 'غير', 'غيره', 'غيرها', 'اخري', 'يديد', 'جديد', 'another', 'other', 'different', 'else', 'new'];
+const CHANGE_VERBS = ['غير', 'غيري', 'اغير', 'تغيير', 'بدل', 'ابدل', 'change', 'switch', 'swap'];
+const NOT_THIS = ['مو هذا', 'مب هذا', 'مو هذي', 'not this', 'not that', 'مو هالدكتور', 'ما ابي هالدكتور', 'not him', 'not her'];
+const ANY_DOCTOR = ['اي دكتور', 'اي دكتوره', 'اي طبيب', 'any doctor', 'any dr', 'any doc', 'whichever doctor', 'any available doctor'];
+const NO_PREFERENCE = ['ما يفرق', 'مايفرق', 'ما تفرق', 'مو مهم', 'اي واحد', 'اي احد', 'اللي فاضي', 'الي فاضي', 'whoever', 'anyone', 'any', 'doesn t matter', 'doesnt matter', 'no preference', 'whichever'];
 
 const ORDINALS: { n: number; words: string[] }[] = [
   { n: 1, words: ['الاول', 'الاولي', 'اولي', 'اول', 'first', '1st'] },
@@ -356,6 +380,17 @@ function matchDoctor(norm: string, catalog: Catalog): string | undefined {
   return scored[0].id;
 }
 
+/** "دكتور ثاني" → doctor, "يوم ثاني" → time, "فرع ثاني" → branch… or undefined. */
+export function parseChange(norm: string): Change | undefined {
+  const swap = hasWord(norm, OTHER_WORDS) || hasWord(norm, CHANGE_VERBS) || hasPhrase(norm, NOT_THIS);
+  if (!swap) return undefined;
+  if (hasWord(norm, DOCTOR_WORDS)) return 'doctor';
+  if (hasWord(norm, BRANCH_WORDS)) return 'branch';
+  if (hasWord(norm, DEPARTMENT_WORDS)) return 'department';
+  if (hasWord(norm, DAY_WORDS) || hasWord(norm, TIME_WORDS)) return 'time';
+  return undefined;
+}
+
 /** "اسمي فهد العلي" / "my name is Fahad Ali" / "Fahad" → a plausible name, or undefined. */
 export function parseName(raw: string): string | undefined {
   const cleaned = raw
@@ -382,8 +417,13 @@ export function parseMessage(text: string, ctx: ParseContext): Parsed {
   base.yes = yn.yes;
   base.no = yn.no;
 
+  if (ZERO.test(norm)) {
+    base.intent = 'menu';
+    return base;
+  }
+
   const option = parseOption(norm);
-  if (option !== undefined && (ctx.expecting === 'option' || ctx.expecting === 'branch' || ctx.expecting === 'department')) {
+  if (option !== undefined && (ctx.expecting === 'option' || ctx.expecting === 'branch' || ctx.expecting === 'department' || ctx.expecting === 'doctor')) {
     base.option = option;
   } else if (option !== undefined && ctx.expecting === undefined) {
     base.option = option;
@@ -401,6 +441,16 @@ export function parseMessage(text: string, ctx: ParseContext): Parsed {
     delete base.timeOfDay;
   }
 
+  // "دكتور ثاني" is a different doctor, not option 2 ("ثاني"); "أي دكتور" is no preference.
+  base.change = parseChange(norm);
+  if (base.change) delete base.option;
+  if (hasPhrase(norm, ANY_DOCTOR) || (ctx.expecting === 'doctor' && hasPhrase(norm, NO_PREFERENCE))) {
+    base.anyDoctor = true;
+    base.change ??= 'doctor';
+    base.yes = false; // "اي" is also "yes"
+    delete base.option;
+  }
+
   if (ctx.expecting === 'name') {
     base.name = parseName(text);
     return base;
@@ -412,6 +462,7 @@ export function parseMessage(text: string, ctx: ParseContext): Parsed {
   const apptWord = hasPhrase(norm, APPOINTMENT_WORDS);
   if (hasPhrase(norm, EMERGENCY)) base.intent = 'emergency';
   else if (hasWord(norm, HANDOVER_WORDS) || hasPhrase(norm, HANDOVER_PHRASES)) base.intent = 'handover';
+  else if (hasPhrase(norm, MENU) && norm.split(' ').length <= 4) base.intent = 'menu';
   else if (hasPhrase(norm, CANCEL)) base.intent = 'cancel';
   else if (hasPhrase(norm, RESCHEDULE_STRONG) || (hasPhrase(norm, RESCHEDULE_WEAK) && apptWord)) base.intent = 'reschedule';
   else if (hasPhrase(norm, LIST)) base.intent = 'list';
@@ -431,7 +482,7 @@ export function parseMessage(text: string, ctx: ParseContext): Parsed {
 
 /** Does this parse carry anything usable for booking (so an LLM second opinion isn't needed)? */
 export function hasBookingSignal(p: Parsed): boolean {
-  return Boolean(p.branch || p.department || p.doctor || p.dateFrom || p.timeOfDay || p.time || p.anyDate);
+  return Boolean(p.branch || p.department || p.doctor || p.dateFrom || p.timeOfDay || p.time || p.anyDate || p.change || p.anyDoctor);
 }
 
 /** Text left after removing words we understood — used to decide whether the model should look. */

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { weekdayOfDayKey, addDays, type DayKey } from '@/lib/clinic-time';
 import { chatCompletion, extractJson, isLlmConfigured } from '@/lib/llm';
-import type { Catalog, Expecting, Intent, Parsed, TimeOfDay } from './parser';
+import type { Catalog, Change, Expecting, Intent, Parsed, TimeOfDay } from './parser';
 
 /**
  * Second opinion from the language model for messages the rules couldn't
@@ -11,7 +11,8 @@ import type { Catalog, Expecting, Intent, Parsed, TimeOfDay } from './parser';
  * branch, or a date in the past.
  */
 
-const INTENTS: Intent[] = ['book', 'reschedule', 'cancel', 'list', 'pay', 'handover', 'emergency', 'medical', 'info', 'restart', 'more', 'thanks', 'greeting', 'unknown'];
+const INTENTS: Intent[] = ['book', 'reschedule', 'cancel', 'list', 'pay', 'handover', 'emergency', 'medical', 'info', 'restart', 'more', 'thanks', 'greeting', 'menu', 'unknown'];
+const CHANGES: Change[] = ['doctor', 'time', 'branch', 'department'];
 
 const replySchema = z.object({
   intent: z.string().optional(),
@@ -25,6 +26,8 @@ const replySchema = z.object({
   option: z.number().nullable().optional(),
   yes: z.boolean().nullable().optional(),
   no: z.boolean().nullable().optional(),
+  change: z.string().nullable().optional(),
+  any_doctor: z.boolean().nullable().optional(),
 });
 
 export function buildPrompt(catalog: Catalog, today: DayKey, expecting?: Expecting, recent: string[] = []): string {
@@ -32,7 +35,7 @@ export function buildPrompt(catalog: Catalog, today: DayKey, expecting?: Expecti
   return [
     'You read one WhatsApp message to a clinic in Kuwait and return JSON. You never answer the patient.',
     'The message may be Kuwaiti/Gulf Arabic dialect, Modern Arabic, English, or Arabic in Latin letters (e.g. "abi maw3ed bukra").',
-    'Kuwaiti words: ابي/ابغى = I want; باجر/بكرة = tomorrow; عقب باجر = day after tomorrow; الحين = now; شنو = what; وين = where; زين = OK/good; الصبح = morning; الظهر = noon; العصر = afternoon; بعد المغرب/الليل = evening.',
+    'Kuwaiti words: ابي/ابغى/ودي/بغيت = I want; ثاني/غير = another/different; شلونك = how are you; ما يفرق = doesn\'t matter; باجر/بكرة = tomorrow; عقب باجر = day after tomorrow; الحين = now; شنو = what; وين = where; زين = OK/good; الصبح = morning; الظهر = noon; العصر = afternoon; بعد المغرب/الليل = evening.',
     `Today is ${dow} ${today} (Kuwait). The clinic week is Sunday–Thursday; Friday and Saturday are closed.`,
     '',
     `Branches (use the slug): ${catalog.branches.map((b) => `${b.slug} = ${b.nameEn} / ${b.nameAr}`).join('; ')}`,
@@ -42,7 +45,8 @@ export function buildPrompt(catalog: Catalog, today: DayKey, expecting?: Expecti
     recent.length ? `Recent conversation:\n${recent.join('\n')}` : '',
     '',
     'Return ONLY a JSON object with these keys (null when not mentioned):',
-    `{"intent": one of ${INTENTS.join('|')}, "branch": slug, "department": slug, "doctor": id, "date_from": "YYYY-MM-DD", "date_to": "YYYY-MM-DD", "time_of_day": "morning|noon|afternoon|evening", "time": "HH:MM" 24h, "option": number chosen from a list, "yes": boolean, "no": boolean}`,
+    `{"intent": one of ${INTENTS.join('|')}, "branch": slug, "department": slug, "doctor": id, "date_from": "YYYY-MM-DD", "date_to": "YYYY-MM-DD", "time_of_day": "morning|noon|afternoon|evening", "time": "HH:MM" 24h, "option": number chosen from a list, "yes": boolean, "no": boolean, "change": "doctor|time|branch|department" when the patient wants a different one of these for the booking being made, "any_doctor": true when any doctor is fine}`,
+    'Intent "menu" = wants the list of options / main menu. "دكتور ثاني" / "another doctor" is change=doctor (not option 2).',
     'Rules: intent "medical" = a health question or symptom with no wish to book; "emergency" = urgent danger; "handover" = wants a person. Do not invent a doctor or department that is not listed. If unsure, use null.',
   ]
     .filter(Boolean)
@@ -88,6 +92,8 @@ export function validateLlmReply(json: unknown, catalog: Catalog, today: DayKey)
   if (typeof r.option === 'number' && r.option >= 1 && r.option <= 9) out.option = r.option;
   if (r.yes) out.yes = true;
   if (r.no) out.no = true;
+  if (r.change && (CHANGES as string[]).includes(r.change)) out.change = r.change as Change;
+  if (r.any_doctor) out.anyDoctor = true;
   return out;
 }
 
@@ -96,7 +102,7 @@ export function mergeParsed(rules: Parsed, llm: Partial<Parsed> | null): Parsed 
   if (!llm) return rules;
   const merged: Parsed = { ...rules };
   if (rules.intent === 'unknown' && llm.intent) merged.intent = llm.intent;
-  for (const key of ['branch', 'department', 'doctor', 'dateFrom', 'dateTo', 'timeOfDay', 'time', 'option'] as const) {
+  for (const key of ['branch', 'department', 'doctor', 'dateFrom', 'dateTo', 'timeOfDay', 'time', 'option', 'change', 'anyDoctor'] as const) {
     if (merged[key] === undefined && llm[key] !== undefined) (merged as Record<string, unknown>)[key] = llm[key];
   }
   if (!rules.yes && !rules.no) {
