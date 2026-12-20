@@ -14,7 +14,7 @@ import type { Parsed } from './parser';
 export type Lang = 'ar' | 'en';
 const t = (lang: Lang, ar: string, en: string) => (lang === 'ar' ? ar : en);
 
-export const ASSISTANT_NAME = { ar: 'مساعد عيادة د. الجارالله', en: 'the Dr. Al Jarallah Clinic assistant' };
+export const ASSISTANT_NAME = { ar: 'مساعد clinic.mawthook.io', en: 'the clinic.mawthook.io assistant' };
 
 /* ---------------------------- formatting helpers --------------------------- */
 
@@ -234,8 +234,8 @@ export const R = {
   info: (lang: Lang, branches: { nameEn: string; nameAr: string; areaEn?: string; areaAr?: string }[]) =>
     t(
       lang,
-      `عيادة د. الجارالله 🏥\nفروعنا:\n${branches.map((b) => `• ${b.nameAr}${b.areaAr ? ` — ${b.areaAr}` : ''}`).join('\n')}\n\nأوقات الدوام تختلف حسب الدكتور، واكتب «أبي موعد» وأعرض لك الأوقات المتاحة مع الأسعار. للاستفسارات الثانية اكتب «موظف».`,
-      `Dr. Al Jarallah Clinic 🏥\nOur branches:\n${branches.map((b) => `• ${b.nameEn}${b.areaEn ? ` — ${b.areaEn}` : ''}`).join('\n')}\n\nHours vary by doctor — type "book" and I'll show you the available times and prices. For anything else, type "agent".`,
+      `clinic.mawthook.io 🏥\nفروعنا:\n${branches.map((b) => `• ${b.nameAr}${b.areaAr ? ` — ${b.areaAr}` : ''}`).join('\n')}\n\nأوقات الدوام تختلف حسب الدكتور، واكتب «أبي موعد» وأعرض لك الأوقات المتاحة مع الأسعار. للاستفسارات الثانية اكتب «موظف».`,
+      `clinic.mawthook.io 🏥\nOur branches:\n${branches.map((b) => `• ${b.nameEn}${b.areaEn ? ` — ${b.areaEn}` : ''}`).join('\n')}\n\nHours vary by doctor — type "book" and I'll show you the available times and prices. For anything else, type "agent".`,
     ),
 
   emergency: (lang: Lang) =>

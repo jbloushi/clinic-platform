@@ -40,13 +40,13 @@ const notoNaskhArabic = Noto_Naskh_Arabic({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL('http://localhost:3000'),
+  metadataBase: new URL(process.env.APP_PUBLIC_URL || 'http://localhost:3000'),
   title: {
-    default: 'Dr. Al Jarallah Clinic',
-    template: '%s · Dr. Al Jarallah Clinic',
+    default: 'clinic.mawthook.io',
+    template: '%s · clinic.mawthook.io',
   },
   description:
-    'Book specialist medical care at Dr. Al Jarallah Clinic in Hawally and Jahra, Kuwait.',
+    'Book specialist medical care online in Hawally and Jahra, Kuwait.',
   icons: {
     icon: [{ url: '/favicon.svg', type: 'image/svg+xml' }],
   },
