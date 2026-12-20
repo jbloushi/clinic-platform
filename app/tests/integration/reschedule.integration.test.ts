@@ -204,38 +204,66 @@ describe('rescheduleBookingHold', () => {
     expect(stillThere.practitionerOpenemrId).toBe(SPECIALIST_A);
   });
 
-  // Skipped: written before booking policies. By default pay-at-clinic is now off and online payment is
-  // required, so a pending cash payment is no longer carried forward as "confirmed". Rewrite it against
-  // a policy that allows pay-at-clinic.
-  it.skip('carries a still-pending cash payment forward and confirms without asking to pay again', async () => {
-    // Cash bookings confirm immediately (paid at reception) with the Payment
-    // row left at status:'pending' — this regressed once already: the
-    // carryover logic looked only for status:'succeeded' and silently fell
-    // back to an unfinalized hold while still claiming paymentRequired:false.
-    const original = await createConfirmedPaidHold(
-      new Date('2031-03-09T09:00:00.000Z'),
-      new Date('2031-03-09T09:20:00.000Z'),
-      { method: 'cash', status: 'pending' },
-    );
+  // Pay-at-clinic is off by default (online payment is required), so a cash payment that is still
+  // pending only counts as "already committed" where the booking policy allows paying at the clinic.
+  // These two tests pin both sides of that rule.
+  describe('a still-pending cash payment', () => {
+    const move = (original: { id: string }, day: string) =>
+      rescheduleBookingHold({
+        currentHoldId: original.id,
+        startAt: new Date(`2031-03-${day}T09:00:00.000Z`),
+        endAt: new Date(`2031-03-${day}T09:20:00.000Z`),
+        // Staff actor: these cover payment carry-over, and fixtures sit outside the patient booking window.
+        actor: `staff:integration-test`,
+      });
 
-    const result = await rescheduleBookingHold({
-      currentHoldId: original.id,
-      startAt: new Date('2031-03-10T09:00:00.000Z'),
-      endAt: new Date('2031-03-10T09:20:00.000Z'),
-      // Staff actor: these cover payment carry-over, and fixtures sit outside the patient booking window.
-      actor: `staff:integration-test`,
+    it('is carried forward and confirms without asking to pay again, where the policy allows paying at the clinic', async () => {
+      // Cash bookings confirm immediately (paid at reception) with the Payment row left at
+      // status:'pending' — this regressed once already: the carryover logic looked only for
+      // status:'succeeded' and silently fell back to an unfinalized hold while still claiming
+      // paymentRequired:false.
+      const override = await prisma.bookingPolicy.create({
+        data: { scope: 'SERVICE', scopeId: serviceId, active: true, allowPayAtClinic: true, note: 'integration test' },
+      });
+      try {
+        const original = await createConfirmedPaidHold(
+          new Date('2031-03-09T09:00:00.000Z'),
+          new Date('2031-03-09T09:20:00.000Z'),
+          { method: 'cash', status: 'pending' },
+        );
+
+        const result = await move(original, '10');
+
+        expect(result.ok).toBe(true);
+        if (!result.ok) throw new Error('unreachable');
+        expect(result.paymentRequired).toBe(false);
+        expect(result.hold.status).toBe('confirmed');
+        expect(result.hold.openemrAppointmentId).toBeTruthy();
+
+        const payments = await prisma.payment.findMany({ where: { bookingHoldId: { in: [original.id, result.hold.id] } } });
+        expect(payments).toHaveLength(1);
+        expect(payments[0].bookingHoldId).toBe(result.hold.id);
+        expect(payments[0].status).toBe('pending'); // still owed at reception — reschedule doesn't fabricate a charge succeeding
+      } finally {
+        await prisma.bookingPolicy.delete({ where: { id: override.id } });
+      }
     });
 
-    expect(result.ok).toBe(true);
-    if (!result.ok) throw new Error('unreachable');
-    expect(result.paymentRequired).toBe(false);
-    expect(result.hold.status).toBe('confirmed');
-    expect(result.hold.openemrAppointmentId).toBeTruthy();
+    it('is not treated as paid where the policy requires online payment — the new slot must be paid for', async () => {
+      const original = await createConfirmedPaidHold(
+        new Date('2031-03-11T09:00:00.000Z'),
+        new Date('2031-03-11T09:20:00.000Z'),
+        { method: 'cash', status: 'pending' },
+      );
 
-    const payments = await prisma.payment.findMany({ where: { bookingHoldId: { in: [original.id, result.hold.id] } } });
-    expect(payments).toHaveLength(1);
-    expect(payments[0].bookingHoldId).toBe(result.hold.id);
-    expect(payments[0].status).toBe('pending'); // still owed at reception — reschedule doesn't fabricate a charge succeeding
+      const result = await move(original, '12');
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) throw new Error('unreachable');
+      expect(result.paymentRequired).toBe(true);
+      expect(result.hold.status).not.toBe('confirmed');
+      expect(result.hold.openemrAppointmentId).toBeFalsy();
+    });
   });
 
   it('reports no_op for a same-doctor request at the exact same instant', async () => {
