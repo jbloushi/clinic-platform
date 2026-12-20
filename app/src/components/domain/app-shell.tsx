@@ -4,8 +4,10 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import {
+  Bot,
   Building2,
   Calendar,
+  CalendarSync,
   ClipboardList,
   Cog,
   FileText,
@@ -15,8 +17,11 @@ import {
   Link2,
   LogOut,
   Menu,
+  MessageSquare,
   Pill,
   Scan,
+  ScrollText,
+  ShieldCheck,
   Shuffle,
   Stethoscope,
   Tags,
@@ -56,6 +61,8 @@ const NAV: Record<Variant, NavGroup[]> = {
     {
       label: 'Business',
       items: [
+        { href: '/ops/assistant', label: 'WhatsApp assistant', icon: Bot },
+        { href: '/ops/messages', label: 'Messages', icon: MessageSquare },
         { href: '/ops/billing', label: 'Billing', icon: Wallet },
         { href: '/ops/reports', label: 'Reports', icon: FileText },
       ],
@@ -64,6 +71,8 @@ const NAV: Record<Variant, NavGroup[]> = {
       label: 'Admin',
       items: [
         { href: '/ops/users', label: 'Users', icon: User },
+        { href: '/ops/booking-policies', label: 'Booking policies', icon: ScrollText },
+        { href: '/ops/chart-access', label: 'Chart access log', icon: ShieldCheck },
         { href: '/ops/assignment-settings', label: 'Assignment settings', icon: Shuffle },
         { href: '/ops/settings', label: 'Settings', icon: Cog },
       ],
@@ -74,6 +83,7 @@ const NAV: Record<Variant, NavGroup[]> = {
       items: [
         { href: '/doctor', label: 'Overview', icon: LayoutDashboard },
         { href: '/doctor/schedule', label: "Today's schedule", icon: Calendar },
+        { href: '/doctor/calendar', label: 'Calendar sync', icon: CalendarSync },
         { href: '/doctor/patients', label: 'Patient charts', icon: Users },
       ],
     },

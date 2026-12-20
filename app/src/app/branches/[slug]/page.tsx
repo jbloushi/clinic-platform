@@ -4,13 +4,13 @@ import { MapPin, Phone } from 'lucide-react';
 import { PatientShell } from '@/components/domain/patient-shell';
 import { Button } from '@/components/ui/button';
 import { getBranchBySlug } from '@/lib/data/reference-repo';
-import { getLocale } from '@/lib/i18n-server';
+import { getT } from '@/lib/i18n/server';
 
 export const revalidate = 300;
 
 export default async function BranchPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const [locale, branch] = await Promise.all([getLocale(), getBranchBySlug(slug)]);
+  const [{ t, locale }, branch] = await Promise.all([getT(), getBranchBySlug(slug)]);
 
   if (!branch || !branch.published) notFound();
 
@@ -21,7 +21,7 @@ export default async function BranchPage({ params }: { params: Promise<{ slug: s
     <PatientShell>
       <div className="mx-auto max-w-4xl px-5 py-10 md:px-8 md:py-12">
         <Link href="/branches" className="text-sm font-semibold text-primary hover:underline">
-          <span aria-hidden>←</span> All branches
+          <span aria-hidden className="inline-block rtl:rotate-180">←</span> {t('browse.branch.all')}
         </Link>
 
         <h1 className="mt-6 font-editorial text-[28px] font-semibold md:text-4xl">{name}</h1>
@@ -39,7 +39,7 @@ export default async function BranchPage({ params }: { params: Promise<{ slug: s
               <div className="flex gap-2.5">
                 <Phone className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
                 <dd>
-                  <a href={`tel:${branch.phone}`} className="hover:underline">
+                  <a href={`tel:${branch.phone}`} dir="ltr" className="hover:underline">
                     {branch.phone}
                   </a>
                 </dd>
@@ -49,18 +49,18 @@ export default async function BranchPage({ params }: { params: Promise<{ slug: s
         )}
 
         <div className="mt-8 rounded-card border bg-surface p-5 md:p-6">
-          <h2 className="font-semibold">Plan your visit</h2>
+          <h2 className="font-semibold">{t('browse.branch.plan')}</h2>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            Choose this branch first, then see only the doctors and times available here.
+            {t('browse.branch.planDesc')}
           </p>
           <div className="mt-5 flex flex-wrap gap-2.5">
             <Button asChild className="rounded-control">
-              <Link href={`/book/v2?branch=${branch.slug}`}>Book at {name}</Link>
+              <Link href={`/book/v2?branch=${branch.slug}`}>{t('browse.branch.bookAt', { name })}</Link>
             </Button>
             {branch.mapUrl && (
               <Button asChild variant="outline" className="rounded-control">
                 <a href={branch.mapUrl} target="_blank" rel="noreferrer noopener">
-                  Open in maps
+                  {t('browse.branch.maps')}
                 </a>
               </Button>
             )}

@@ -3,19 +3,23 @@ import { ErrorState } from '@/components/domain/states';
 import { getDataProvider } from '@/lib/data';
 import { getNextAvailableMap } from '@/lib/data/availability-hints';
 import { getBranchBySlug, getDepartmentBySlug, restrictToBranch, specialtyKey } from '@/lib/data/reference-repo';
-import { getLocale } from '@/lib/i18n-server';
+import { getT } from '@/lib/i18n/server';
 import type { Practitioner } from '@/lib/data/types';
 import { SpecialistBrowser } from './specialist-browser';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata = { title: 'Find a doctor' };
+export async function generateMetadata() {
+  const { t } = await getT();
+  return { title: t('doctors.title') };
+}
 
 export default async function FindDoctorPage({
   searchParams,
 }: {
   searchParams: Promise<{ branch?: string; department?: string; specialty?: string }>;
 }) {
+  const { t, locale } = await getT();
   const { branch, department, specialty } = await searchParams;
   const dp = getDataProvider();
 
@@ -29,7 +33,7 @@ export default async function FindDoctorPage({
       selectedBranch?.id,
     );
   } catch (e: unknown) {
-    error = e instanceof Error ? e.message : 'Could not load specialists';
+    error = e instanceof Error ? e.message : t('doctors.loadFailed');
   }
 
   // A department is a set of OpenEMR specialty values, not a single one. Links
@@ -47,12 +51,9 @@ export default async function FindDoctorPage({
           .filter((value) => specialtyKey(value) === specialtyKey(specialty))
       : [];
 
-  const [locale, nextAvailable] = await Promise.all([
-    getLocale(),
-    getNextAvailableMap(dp, specialists),
-  ]);
+  const nextAvailable = await getNextAvailableMap(dp, specialists);
 
-  const heading = dept ? (locale === 'ar' ? dept.nameAr : dept.nameEn) : 'Find a doctor';
+  const heading = dept ? (locale === 'ar' ? dept.nameAr : dept.nameEn) : t('doctors.title');
 
   return (
     <PatientShell>

@@ -1,3 +1,4 @@
+import { addDays, clinicDayKey, clinicTodayKey } from '@/lib/clinic-time';
 import type { DataProvider } from '@/lib/data/provider';
 import type { ISODate, Slot } from '@/lib/data/types';
 
@@ -19,8 +20,8 @@ export async function getNextAvailableSlot(
   durationMinutes?: number,
   range?: { from: ISODate; to: ISODate },
 ): Promise<Pick<Slot, 'start' | 'end'> | null> {
-  const from = range?.from ?? new Date().toISOString().slice(0, 10);
-  const to = range?.to ?? new Date(Date.now() + SEARCH_WINDOW_DAYS * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const from = range?.from ?? clinicTodayKey();
+  const to = range?.to ?? addDays(clinicTodayKey(), SEARCH_WINDOW_DAYS);
 
   const slots = await dp.getAvailableSlots(practitionerId, from, to, durationMinutes, { branchId });
   const next = slots
@@ -50,8 +51,8 @@ export async function getAvailabilitySummary(
   range?: { from: ISODate; to: ISODate },
   maxPreviewDays: number = DEFAULT_PREVIEW_DAYS,
 ): Promise<{ nextSlot: PreviewSlot | null; previewSlots: PreviewSlot[] }> {
-  const from = range?.from ?? new Date().toISOString().slice(0, 10);
-  const to = range?.to ?? new Date(Date.now() + SEARCH_WINDOW_DAYS * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const from = range?.from ?? clinicTodayKey();
+  const to = range?.to ?? addDays(clinicTodayKey(), SEARCH_WINDOW_DAYS);
 
   const slots = await dp.getAvailableSlots(practitionerId, from, to, durationMinutes, { branchId });
   const available = slots
@@ -61,7 +62,7 @@ export async function getAvailabilitySummary(
 
   const earliestByDate = new Map<string, PreviewSlot>();
   for (const s of available) {
-    const date = s.start.slice(0, 10);
+    const date = clinicDayKey(s.start);
     if (!earliestByDate.has(date)) earliestByDate.set(date, { start: s.start, end: s.end });
   }
   const previewSlots = [...earliestByDate.entries()]

@@ -69,6 +69,14 @@ enum BookingChangeType {
   CANCELLED
   REFUNDED
   RESTORED
+  /// Appointment reminder delivered (dedupe key for the reminder cron).
+  REMINDER_SENT
+  /// Unpaid-booking reminder delivered; newData.offsetMinutes is the dedupe key.
+  PAYMENT_REMINDER_SENT
+  /// A payment link was sent to the patient (WhatsApp bot / reception).
+  PAYMENT_LINK_SENT
+  /// Released by the system — unpaid past its deadline, or an abandoned hold.
+  EXPIRED
 }
 
 /// Staff (reception/doctor/admin/finance). Maps to OpenEMR practitioner UUID for doctors.
@@ -93,6 +101,17 @@ model PatientIdentity {
   email          String?
   openemrPatientUuid String? @unique
   lastLoginAt    DateTime?
+  /// 'ar' | 'en' — language for WhatsApp messages. NULL means the clinic
+  /// default (Arabic), set from the website locale or the bot conversation.
+  preferredLanguage String? @db.VarChar(5)
+  /// Kuwait Civil ID, AES-256-GCM encrypted (lib/crypto). Never logged or shown
+  /// in full — screens use civilIdLast4.
+  civilIdEnc     String?  @db.Text
+  /// HMAC of the number, so the same ID can't sit on two identities without
+  /// storing it in the clear.
+  civilIdHash    String?  @unique @db.VarChar(64)
+  civilIdLast4   String?  @db.VarChar(4)
+  civilIdSetAt   DateTime?
   createdAt      DateTime @default(now())
 }
 
@@ -100,11 +119,17 @@ model PatientIdentity {
 model OtpCode {
   id         String   @id @default(cuid())
   mobile     String
+  /// SHA-256 of the code, keyed with AUTH_SESSION_SECRET — never the code itself.
   code       String
   expiresAt  DateTime
   consumedAt DateTime?
+  /// Wrong guesses against this code; it is dead once this reaches the cap.
+  attempts   Int      @default(0)
+  /// Requester IP, for per-IP throttling of code requests.
+  requestIp  String?
   createdAt  DateTime @default(now())
   @@index([mobile])
+  @@index([requestIp, createdAt])
 }
 
 /// Session store (iron-session uses cookies but we log active sessions for audit).
@@ -163,6 +188,9 @@ model Department {
   summaryAr   String   @db.Text
   published   Boolean  @default(true)
   sortOrder   Int      @default(0)
+  /// Chatwoot team that takes over WhatsApp conversations about this
+  /// department when a patient asks for a person. NULL = general reception team.
+  chatwootTeamId Int?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   services    Service[]
@@ -446,6 +474,187 @@ model ServiceOpenemrMapping {
   @@index([entityType, externalId])
 }
 
+/// A doctor's linked external calendar (Google, iCloud, or another CalDAV
+/// server). Appointments are written to it and its busy times block the
+/// doctor's bookable slots. Credentials (a Google refresh token, or an Apple
+/// app-specific password) are stored encrypted (lib/crypto.ts), never in clear.
+model CalendarConnection {
+  id                    String   @id @default(cuid())
+  /// The doctor (OpenEMR practitioner uuid) whose calendar this is.
+  specialistOpenemrUuid String
+  /// google | icloud | caldav
+  provider              String   @db.VarChar(10)
+  /// Shown to the doctor: the Google account email or Apple ID.
+  accountLabel          String
+  /// Google calendar id ("primary") or the CalDAV calendar URL.
+  calendarRef           String   @db.Text
+  calendarName          String?
+  /// AES-256-GCM encrypted JSON (lib/crypto.ts).
+  credentialsEnc        String   @db.Text
+  /// active | error (needs the doctor to reconnect)
+  status                String   @default("active") @db.VarChar(10)
+  /// Write the clinic's confirmed appointments into this calendar.
+  syncOutbound          Boolean  @default(true)
+  /// Block bookable slots while the doctor is busy in this calendar.
+  syncInbound           Boolean  @default(true)
+  lastSyncAt            DateTime?
+  lastError             String?  @db.Text
+  connectedBy           String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  events CalendarEvent[]
+  busy   ExternalBusyBlock[]
+
+  @@unique([specialistOpenemrUuid, provider, accountLabel], map: "CalendarConn_doctor_provider_account_key")
+  @@index([specialistOpenemrUuid, status])
+}
+
+/// The calendar entry written for one booking in one connection.
+model CalendarEvent {
+  id           String    @id @default(cuid())
+  connectionId String
+  bookingId    String
+  /// Google event id or CalDAV object URL.
+  externalId   String    @db.Text
+  etag         String?   @db.Text
+  startAt      DateTime
+  endAt        DateTime
+  /// Set once the entry was removed from the external calendar.
+  deletedAt    DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  connection CalendarConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  booking    BookingHold        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@unique([connectionId, bookingId])
+  @@index([bookingId])
+}
+
+/// A time the doctor is busy in an external calendar — only the times are
+/// kept; titles, attendees and notes are never read into the platform.
+model ExternalBusyBlock {
+  id           String   @id @default(cuid())
+  connectionId String
+  startAt      DateTime
+  endAt        DateTime
+
+  connection CalendarConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  @@index([connectionId, startAt])
+}
+
+/// One WhatsApp conversation with the booking assistant. Holds where the
+/// conversation is (booking draft, offered options, pending confirmation) so
+/// "2" or "yes" can be understood, plus a short transcript for the model and
+/// for staff to read. `key` is `cw:<chatwoot conversation id>` for real chats
+/// and `sim:<mobile>` for the ops chat simulator.
+model AssistantSession {
+  id                     String    @id @default(cuid())
+  key                    String    @unique
+  mobile                 String
+  chatwootConversationId Int?
+  /// 'ar' | 'en' — language of the patient's latest message.
+  language               String    @default("ar") @db.VarChar(5)
+  stage                  String    @default("idle") @db.VarChar(30)
+  state                  Json
+  history                Json
+  /// A person has the conversation; the assistant stays quiet until it is handed back.
+  handedOver             Boolean   @default(false)
+  handedOverAt           DateTime?
+  /// Highest Chatwoot message id processed — webhooks can be retried.
+  lastMessageId          Int?
+  /// Consecutive messages the assistant could not understand.
+  unknownStreak          Int       @default(0)
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  @@index([mobile])
+  @@index([updatedAt])
+}
+
+/// Every patient message the system sends (or, in mock mode, would send).
+/// Gives staff one place to see what a patient was told and whether delivery
+/// worked. Login codes are never stored in clear outside mock mode.
+model OutboundMessage {
+  id        String   @id @default(cuid())
+  mobile    String
+  /// otp | booking_confirmed | appointment_reminder | payment_link | payment_reminder | booking_expired | booking_cancelled | handover | test | bot_reply
+  kind      String   @db.VarChar(40)
+  language  String   @db.VarChar(5)
+  body      String   @db.Text
+  /// mock | chatwoot | meta
+  transport String   @db.VarChar(20)
+  /// sent | failed | mocked
+  status    String   @db.VarChar(20)
+  error     String?  @db.Text
+  bookingId String?
+  chatwootConversationId Int?
+  createdAt DateTime @default(now())
+
+  @@index([mobile, createdAt])
+  @@index([createdAt])
+}
+
+/// Which level a booking policy row applies to. Resolution is per field, most
+/// specific first: SERVICE → DEPARTMENT → BRANCH → CLINIC.
+enum BookingPolicyScope {
+  CLINIC
+  BRANCH
+  DEPARTMENT
+  SERVICE
+}
+
+/// Patient-facing booking rules (lead time, payment, cancellation, reminders).
+///
+/// Exactly one CLINIC row holds a value for every field; it is the default.
+/// BRANCH / DEPARTMENT / SERVICE rows are overrides: a NULL field means
+/// "inherit", so an override only states what is different. See
+/// lib/booking/policy.ts for resolution and enforcement.
+model BookingPolicy {
+  id      String             @id @default(cuid())
+  scope   BookingPolicyScope
+  /// Branch / Department / Service id; NULL for the CLINIC row.
+  scopeId String?
+  active  Boolean            @default(true)
+  /// Free-text reason for the override, shown to staff only.
+  note    String?            @db.Text
+
+  /// Earliest a visit can be booked, in minutes from now.
+  minLeadMinutes                    Int?
+  /// Furthest ahead a visit can be booked, in days.
+  maxAdvanceDays                    Int?
+  /// Whether payment is needed before the booking is confirmed.
+  paymentRequired                   Boolean?
+  /// Whether "pay at the clinic" is offered at all.
+  allowPayAtClinic                  Boolean?
+  /// Minutes after booking within which payment must arrive.
+  paymentDeadlineMinutes            Int?
+  /// …but never later than this many minutes before the visit.
+  paymentDeadlineBeforeVisitMinutes Int?
+  /// Minutes after booking at which unpaid reminders go out, e.g. [30, 90].
+  paymentReminderMinutes            Json?
+  /// Free cancellation until this many hours before the visit.
+  cancelCutoffHours                 Int?
+  /// Rescheduling allowed until this many hours before the visit.
+  rescheduleCutoffHours             Int?
+  /// How many times one booking may be moved.
+  maxReschedules                    Int?
+  /// Refund (percent of the amount paid) for a cancellation before the cutoff.
+  refundOnTimePercent               Int?
+  /// Refund for a late cancellation or no-show.
+  refundLatePercent                 Int?
+  /// Hours before the visit to send the appointment reminder; 0 = none.
+  appointmentReminderHours          Int?
+
+  updatedBy String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([scope, scopeId])
+}
+
 /// Staff-managed ranking and hold policy. A single row; kept in the database
 /// rather than env vars because these are business rules an administrator
 /// changes, not deployment configuration.
@@ -608,6 +817,7 @@ model BookingHold {
 
   slotLocks PractitionerSlotLock[]
   changes   BookingChange[]
+  calendarEvents CalendarEvent[]
   createdAt             DateTime @default(now())
   updatedAt             DateTime @updatedAt
   @@unique([activeSlotKey])
@@ -641,7 +851,14 @@ model Payment {
   method         String   // card_mock | cash | wallet | transfer
   status         String   // pending | succeeded | failed | refunded
   externalRef    String?
+  /// Set when the payment settles.
+  paidAt         DateTime?
+  /// Amount returned to the patient (full or partial). status becomes `refunded` once > 0.
+  refundedMinor  Int      @default(0)
+  refundedAt     DateTime?
   createdAt      DateTime @default(now())
+
+  @@index([bookingHoldId])
 }
 
 /// Audit log — every meaningful action.
@@ -652,5 +869,238 @@ model AuditLog {
   target    String?
   metadata  String?  @db.Text // JSON string, no PHI
   createdAt DateTime @default(now())
+  @@index([createdAt])
+}
+
+// =============================================================================
+// Clinic records (DATA_PROVIDER=database)
+//
+// The platform's own patient, doctor, appointment and clinical-record tables,
+// used instead of OpenEMR. Prefixed `Emr` so they stay apart from the booking
+// platform tables (PatientIdentity = the online login; EmrPatient = the chart).
+// =============================================================================
+
+model EmrFacility {
+  id        Int      @id @default(autoincrement())
+  name      String
+  address   String?
+  phone     String?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  practitioners EmrPractitioner[]
+  appointments  EmrAppointment[]
+}
+
+model EmrPractitioner {
+  id         String   @id @default(cuid())
+  firstName  String
+  lastName   String
+  title      String   @default("Dr.")
+  specialty  String   @default("")
+  /// doctor | nurse | technician | other — shown through formatSpecialistRole.
+  role       String   @default("doctor") @db.VarChar(30)
+  bio        String?  @db.Text
+  photoUrl   String?
+  npi        String?
+  email      String?
+  active     Boolean  @default(true)
+  facilityId Int?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  facility     EmrFacility?     @relation(fields: [facilityId], references: [id], onDelete: SetNull)
+  appointments EmrAppointment[]
+  encounters   EmrEncounter[]
+
+  @@index([active])
+}
+
+model EmrPatient {
+  id          String   @id @default(cuid())
+  /// Human-facing medical record number (what staff read out), assigned in order.
+  mrn         Int      @unique
+  firstName   String
+  lastName    String
+  mobile      String   @default("")
+  email       String?
+  dateOfBirth DateTime? @db.Date
+  sex         String   @default("unknown") @db.VarChar(10)
+  address     String?
+  /// Set when this record was merged into another (a duplicate); it is then hidden from lists.
+  mergedIntoId String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  appointments EmrAppointment[]
+  encounters   EmrEncounter[]
+  problems     EmrProblem[]
+  allergies    EmrAllergy[]
+  medications  EmrMedication[]
+  vitals       EmrVital[]
+  documents    EmrDocument[]
+
+  @@index([lastName, firstName])
+  @@index([mobile])
+}
+
+model EmrAppointment {
+  id             String   @id @default(cuid())
+  patientId      String
+  practitionerId String
+  facilityId     Int?
+  startAt        DateTime
+  endAt          DateTime
+  /// draft | held | pending_payment | confirmed | checked_in | completed | cancelled | no_show
+  status         String   @default("confirmed") @db.VarChar(20)
+  reason         String?  @db.Text
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  patient      EmrPatient      @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  practitioner EmrPractitioner @relation(fields: [practitionerId], references: [id], onDelete: Restrict)
+  facility     EmrFacility?    @relation(fields: [facilityId], references: [id], onDelete: SetNull)
+  encounters   EmrEncounter[]
+
+  @@index([practitionerId, startAt])
+  @@index([patientId, startAt])
+  @@index([startAt])
+}
+
+/// One documented visit. `signedAt` is set when the clinician signs; from then on
+/// the note is not edited (corrections are added as addenda — see phase 2).
+model EmrEncounter {
+  id             String    @id @default(cuid())
+  patientId      String
+  practitionerId String
+  appointmentId  String?
+  occurredAt     DateTime
+  reason         String?   @db.Text
+  note           String?   @db.Text
+  signedAt       DateTime?
+  signedBy       String?   @db.VarChar(191)
+  createdAt      DateTime  @default(now())
+
+  patient      EmrPatient       @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  practitioner EmrPractitioner  @relation(fields: [practitionerId], references: [id], onDelete: Restrict)
+  appointment  EmrAppointment?  @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  medications  EmrMedication[]
+  addenda      EmrEncounterAddendum[]
+
+  @@index([patientId, occurredAt])
+  @@index([appointmentId])
+}
+
+model EmrProblem {
+  id        String    @id @default(cuid())
+  patientId String
+  code      String?
+  label     String
+  onsetDate DateTime? @db.Date
+  active    Boolean   @default(true)
+  createdAt DateTime  @default(now())
+
+  patient EmrPatient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId])
+}
+
+model EmrAllergy {
+  id        String   @id @default(cuid())
+  patientId String
+  substance String
+  reaction  String?
+  severity  String?
+  createdAt DateTime @default(now())
+
+  patient EmrPatient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId])
+}
+
+/// Medication list and prescriptions in one table; `encounterId` is set when it
+/// was prescribed during a visit.
+model EmrMedication {
+  id          String    @id @default(cuid())
+  patientId   String
+  encounterId String?
+  name        String
+  dosage      String?
+  startDate   DateTime? @db.Date
+  active      Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+
+  patient   EmrPatient    @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  encounter EmrEncounter? @relation(fields: [encounterId], references: [id], onDelete: SetNull)
+
+  @@index([patientId])
+}
+
+model EmrVital {
+  id           String   @id @default(cuid())
+  patientId    String
+  takenAt      DateTime
+  systolic     Int?
+  diastolic    Int?
+  pulse        Int?
+  temperatureC Float?
+  heightCm     Float?
+  weightKg     Float?
+  createdAt    DateTime @default(now())
+
+  patient EmrPatient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId, takenAt])
+}
+
+model EmrDocument {
+  id          String   @id @default(cuid())
+  patientId   String
+  title       String
+  category    String   @default("Document")
+  /// File name under the private storage root (never a user-supplied path).
+  storagePath  String?
+  mimeType     String?
+  originalName String?
+  sizeBytes    Int?
+  sha256       String?  @db.VarChar(64)
+  /// StaffUser.id of whoever uploaded it.
+  uploadedBy   String?  @db.VarChar(191)
+  createdAt   DateTime @default(now())
+
+  patient EmrPatient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId, createdAt])
+}
+
+/// A dated correction or addition to a signed visit. The signed note itself is never edited.
+model EmrEncounterAddendum {
+  id          String   @id @default(cuid())
+  encounterId String
+  /// StaffUser.id of the author, and their name as it was at the time.
+  authorId    String   @db.VarChar(191)
+  authorName  String
+  text        String   @db.Text
+  createdAt   DateTime @default(now())
+
+  encounter EmrEncounter @relation(fields: [encounterId], references: [id], onDelete: Restrict)
+
+  @@index([encounterId, createdAt])
+}
+
+/// Who opened which patient's chart, and when. Written before the chart is shown.
+model ChartAccessLog {
+  id        String   @id @default(cuid())
+  staffId   String   @db.VarChar(191)
+  staffName String
+  role      String   @db.VarChar(20)
+  patientId String   @db.VarChar(191)
+  /// view_chart | view_demographics | sign_visit | add_addendum | access_denied
+  action    String   @db.VarChar(30)
+  detail    String?  @db.VarChar(255)
+  createdAt DateTime @default(now())
+
+  @@index([patientId, createdAt])
+  @@index([staffId, createdAt])
   @@index([createdAt])
 }

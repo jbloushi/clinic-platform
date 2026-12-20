@@ -1,3 +1,8 @@
+'use client';
+
+import { CLINIC_TIME_ZONE } from '@/lib/clinic-time';
+import { useLocale, useT } from '@/lib/i18n/client';
+import { intlLocale } from '@/lib/i18n';
 import Link from 'next/link';
 import { DoctorAvatar } from './avatar';
 import { AppointmentStatusBadge, appointmentStatusBand } from './status-badge';
@@ -48,13 +53,15 @@ export function AppointmentCard({
   footer?: React.ReactNode;
   className?: string;
 }) {
+  const t = useT();
+  const locale = useLocale();
   const date = new Date(start);
-  const exact = date.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' });
-  const relative = formatRelativeDay(start);
+  const exact = date.toLocaleDateString(intlLocale(locale), { timeZone: CLINIC_TIME_ZONE, weekday: 'short', day: 'numeric', month: 'short' });
+  const relative = formatRelativeDay(start, new Date(), locale);
   const awaitingPayment = status === 'pending_payment' || status === 'held';
 
   // Detail line: time first, then wherever and whatever the visit is.
-  const details = [formatTime(start), branchName, serviceName].filter(Boolean).join(' · ');
+  const details = [formatTime(start, locale), branchName, serviceName].filter(Boolean).join(' · ');
 
   return (
     <article className={cn('overflow-hidden rounded-card border bg-surface', className)}>
@@ -73,13 +80,13 @@ export function AppointmentCard({
 
       <div className="flex items-center gap-3.5 p-[15px]">
         <DoctorAvatar
-          name={doctorName ?? 'Specialist'}
+          name={doctorName ?? t('doctor.specialist')}
           specialty={doctorSpecialty}
           photoUrl={doctorPhotoUrl}
           size={48}
         />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[14px] font-semibold">{doctorName ?? 'Specialist'}</p>
+          <p className="truncate text-[14px] font-semibold">{doctorName ?? t('doctor.specialist')}</p>
           {details && <p className="mt-0.5 truncate text-[12px] text-muted-foreground">{details}</p>}
         </div>
       </div>
@@ -91,8 +98,8 @@ export function AppointmentCard({
           href={payHref}
           className="flex min-h-[48px] items-center justify-center border-t border-muted px-4 text-[13px] font-semibold text-primary hover:bg-tint-teal"
         >
-          Complete payment
-          {amountDueMinor && amountDueMinor > 0 ? ` · ${formatPrice(amountDueMinor, currency)}` : ''}
+          {t('appt.completePayment')}
+          {amountDueMinor && amountDueMinor > 0 ? ` · ${formatPrice(amountDueMinor, currency, locale)}` : ''}
         </Link>
       ) : (
         (rescheduleHref || cancelHref) && (
@@ -105,7 +112,7 @@ export function AppointmentCard({
                   cancelHref && 'border-e border-muted',
                 )}
               >
-                Reschedule
+                {t('appt.reschedule')}
               </Link>
             )}
             {cancelHref && (
@@ -113,7 +120,7 @@ export function AppointmentCard({
                 href={cancelHref}
                 className="flex min-h-[48px] flex-1 items-center justify-center px-3 text-[13px] font-semibold text-muted-foreground hover:bg-muted hover:text-foreground"
               >
-                Cancel
+                {t('appt.cancel')}
               </Link>
             )}
           </div>

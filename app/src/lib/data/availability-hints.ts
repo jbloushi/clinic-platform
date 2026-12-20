@@ -1,3 +1,4 @@
+import { addDays, clinicDayKey } from '@/lib/clinic-time';
 import { formatNextAvailable, type NextAvailable } from '@/lib/specialist-meta';
 import type { DataProvider } from '@/lib/data/provider';
 import type { Practitioner, Slot } from '@/lib/data/types';
@@ -16,10 +17,8 @@ export async function getNextAvailableMap(
   specialists: Practitioner[],
   { days = 7, from = new Date() }: { days?: number; from?: Date } = {},
 ): Promise<Record<string, NextAvailable>> {
-  const fromDate = from.toISOString().slice(0, 10);
-  const to = new Date(from);
-  to.setDate(to.getDate() + days - 1);
-  const toDate = to.toISOString().slice(0, 10);
+  const fromDate = clinicDayKey(from);
+  const toDate = addDays(fromDate, days - 1);
 
   const map: Record<string, NextAvailable> = {};
   await Promise.all(

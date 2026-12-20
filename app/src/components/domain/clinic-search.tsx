@@ -2,11 +2,11 @@
 
 import { useId, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useT } from '@/lib/i18n/client';
 import { CalendarHeart, Layers, Search, Stethoscope, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
-  KIND_LABEL,
   KIND_ORDER,
   searchClinicIndex,
   type SearchEntry,
@@ -31,7 +31,7 @@ const KIND_ICON: Record<SearchEntryKind, LucideIcon> = {
  */
 export function UnifiedClinicSearch({
   index,
-  placeholder = 'Search doctor, service or reason for visit',
+  placeholder,
   variant = 'elevated',
   className,
 }: {
@@ -41,6 +41,8 @@ export function UnifiedClinicSearch({
   variant?: 'elevated' | 'inline';
   className?: string;
 }) {
+  const t = useT();
+  const placeholderText = placeholder ?? t('search.placeholder');
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const listboxId = useId();
@@ -104,10 +106,10 @@ export function UnifiedClinicSearch({
           aria-controls={listboxId}
           aria-autocomplete="list"
           aria-activedescendant={activeId}
-          aria-label={placeholder}
+          aria-label={placeholderText}
           autoComplete="off"
           value={query}
-          placeholder={placeholder}
+          placeholder={placeholderText}
           onChange={(event) => {
             setQuery(event.target.value);
             setOpen(true);
@@ -128,7 +130,7 @@ export function UnifiedClinicSearch({
               setQuery('');
               inputRef.current?.focus();
             }}
-            aria-label="Clear search"
+            aria-label={t('search.clear')}
             className="flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <X className="h-4 w-4" aria-hidden />
@@ -140,18 +142,18 @@ export function UnifiedClinicSearch({
         <div
           id={listboxId}
           role="listbox"
-          aria-label="Search results"
+          aria-label={t('search.results')}
           className="absolute inset-x-0 top-[calc(100%+6px)] z-30 max-h-[min(60vh,380px)] overflow-y-auto rounded-card border bg-surface p-1.5 shadow-lg"
         >
           {flat.length === 0 ? (
             <p className="px-3 py-4 text-[13px] text-muted-foreground">
-              Nothing matched “{query.trim()}”. Try a doctor’s name, a service, or a department.
+              {t('search.nothing', { query: query.trim() })}
             </p>
           ) : (
             grouped.map((group) => (
-              <div key={group.kind} role="group" aria-label={KIND_LABEL[group.kind]} className="mb-1 last:mb-0">
+              <div key={group.kind} role="group" aria-label={t(`search.kind.${group.kind}` as const)} className="mb-1 last:mb-0">
                 <p className="px-2.5 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                  {KIND_LABEL[group.kind]}
+                  {t(`search.kind.${group.kind}` as const)}
                 </p>
                 {group.entries.map((entry) => {
                   const position = flat.indexOf(entry);

@@ -1,10 +1,12 @@
 'use client';
+import { useLocale, useT } from '@/lib/i18n/client';
+import { clinicDayKey } from '@/lib/clinic-time';
 
 import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { DoctorAvatar } from '@/components/domain/avatar';
 import { EmptyState } from '@/components/domain/states';
-import { formatCurrency } from '@/lib/utils';
+import { formatPrice } from '@/lib/utils';
 import { PractitionerSlotPicker } from '../practitioner-slot-picker';
 import { DoctorAvailabilityCard, type PreviewSlot } from '../_shared/doctor-availability-card';
 
@@ -44,6 +46,7 @@ export function DoctorFlow({
   branchId: string;
   doctors: DoctorOpt[];
 }) {
+  const t = useT();
   const [doctor, setDoctor] = useState<DoctorOpt | null>(null);
   const [service, setService] = useState<DoctorServiceOpt | null>(null);
   // A service isn't known yet when a preview time is tapped (duration/price
@@ -91,7 +94,7 @@ export function DoctorFlow({
       branchSlug={branchSlug}
       bookingEntryPath="DOCTOR_PATH"
       onBack={() => setService(null)}
-      backLabel="Change service"
+      backLabel={t('book.changeService')}
       initialDate={jumpDate}
     />
   );
@@ -104,11 +107,12 @@ function DoctorPicker({
   doctors: DoctorOpt[];
   onSelect: (d: DoctorOpt, date?: string) => void;
 }) {
+  const t = useT();
   if (doctors.length === 0) {
     return (
       <Card>
         <CardContent className="p-0">
-          <EmptyState title="No doctors available" description="No doctor is patient-selectable at this branch yet." />
+          <EmptyState title={t('book.noDoctors')} description={t('book.noDoctorsDesc')} />
         </CardContent>
       </Card>
     );
@@ -122,9 +126,9 @@ function DoctorPicker({
           specialty={d.specialty}
           photoUrl={d.photoUrl}
           previewSlots={d.previewSlots}
-          onSlotClick={(slot) => onSelect(d, slot.start.slice(0, 10))}
+          onSlotClick={(slot) => onSelect(d, clinicDayKey(slot.start))}
           onMoreTimes={() => onSelect(d)}
-          moreTimesLabel="Choose a time"
+          moreTimesLabel={t('book.chooseTime')}
         />
       ))}
     </div>
@@ -140,6 +144,8 @@ function ServicePicker({
   onSelect: (s: DoctorServiceOpt) => void;
   onBack: () => void;
 }) {
+  const t = useT();
+  const locale = useLocale();
   return (
     <div className="space-y-4">
       <button
@@ -147,7 +153,7 @@ function ServicePicker({
         onClick={onBack}
         className="flex items-center gap-1.5 text-[13px] font-semibold text-primary hover:underline"
       >
-        Change doctor
+        {t('book.changeDoctor')}
       </button>
       <div className="flex items-center gap-3.5 rounded-card border bg-surface p-4">
         <DoctorAvatar name={doctor.name} specialty={doctor.specialty} photoUrl={doctor.photoUrl} size={46} />
@@ -162,13 +168,13 @@ function ServicePicker({
             key={s.id}
             type="button"
             onClick={() => onSelect(s)}
-            className="flex min-h-[44px] items-center justify-between rounded-lg border bg-card p-4 text-left transition-all press-scale hover:border-primary/40 hover:shadow-sm"
+            className="flex min-h-[44px] items-center justify-between rounded-lg border bg-card p-4 text-start transition-all press-scale hover:border-primary/40 hover:shadow-sm"
           >
             <div className="min-w-0">
               <p className="text-sm font-semibold">{s.name}</p>
-              <p className="text-xs text-muted-foreground tabular-nums">{s.durationMinutes} min</p>
+              <p className="text-xs text-muted-foreground tabular-nums">{t('common.minutes', { n: s.durationMinutes })}</p>
             </div>
-            <p className="ml-3 shrink-0 text-sm font-semibold tabular-nums">{formatCurrency(s.priceMinor, s.currency)}</p>
+            <p className="ms-3 shrink-0 text-sm font-semibold tabular-nums">{formatPrice(s.priceMinor, s.currency, locale)}</p>
           </button>
         ))}
       </div>

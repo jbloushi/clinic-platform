@@ -3,34 +3,37 @@ import { ArrowRight } from 'lucide-react';
 import { PatientShell } from '@/components/domain/patient-shell';
 import { EmptyState } from '@/components/domain/states';
 import { listDepartments } from '@/lib/data/reference-repo';
-import { getLocale } from '@/lib/i18n-server';
+import { getT } from '@/lib/i18n/server';
 
 export const revalidate = 300;
 
-export const metadata = { title: 'Departments' };
+export async function generateMetadata() {
+  const { t } = await getT();
+  return { title: t('nav.departments') };
+}
 
 export default async function DepartmentsPage() {
-  const [locale, departments] = await Promise.all([
-    getLocale(),
+  const [{ t, locale }, departments] = await Promise.all([
+    getT(),
     listDepartments({ publishedOnly: true }),
   ]);
 
   return (
     <PatientShell>
       <div className="mx-auto max-w-5xl px-5 py-10 md:px-8 md:py-12">
-        <p className="text-sm font-semibold text-primary">Clinical departments</p>
+        <p className="text-sm font-semibold text-primary">{t('browse.dept.eyebrow')}</p>
         <h1 className="mt-2 font-editorial text-[28px] font-semibold tracking-tight md:text-4xl">
-          Specialist care, clearly organised
+          {t('browse.dept.title')}
         </h1>
         <p className="mt-3 max-w-2xl text-[14px] leading-relaxed text-muted-foreground">
-          Explore each department, then book with the appropriate service or doctor.
+          {t('browse.dept.desc')}
         </p>
 
         {departments.length === 0 ? (
           <div className="mt-8 rounded-card border bg-surface">
             <EmptyState
-              title="No departments published yet"
-              description="Please check back shortly, or browse our specialists directly."
+              title={t('browse.dept.none')}
+              description={t('browse.dept.noneDesc')}
             />
           </div>
         ) : (

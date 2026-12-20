@@ -5,6 +5,8 @@ import { getPaymentProvider } from '@/lib/payments';
 import { resolveChargeAmountMinor } from '@/lib/payments/amount';
 import { finalizeRequestSchema as bodySchema } from '@/lib/payments/finalize-request';
 import { finalizeBooking } from '@/lib/data/finalization';
+import { policyForHold } from '@/lib/booking/policy';
+import { beginCardPayment } from '@/lib/payments/checkout';
 
 /**
  * Pays for and finalizes a hold. Amount is always read from
@@ -35,30 +37,46 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     return NextResponse.json({ error: 'hold_expired' }, { status: 409 });
   }
 
-  // Only create a new payment session if this hold hasn't already got one —
-  // a retry after a finalization failure must not charge (or re-mark cash
-  // pending) twice.
-  const existingPayment = await prisma.payment.findFirst({
-    where: { bookingHoldId: hold.id },
-    orderBy: { createdAt: 'desc' },
-  });
+  const policy = await policyForHold(hold);
+  const free = (hold.servicePriceSnapshot ?? 0) === 0;
 
-  if (!existingPayment) {
-    const provider = getPaymentProvider();
-    const session_ = await provider.createSession({
-      bookingHoldId: hold.id,
-      amountMinor: resolveChargeAmountMinor(hold),
-      currency: 'KWD',
-      method: parsed.data.paymentMethod,
-    });
-    await prisma.bookingHold.update({ where: { id: hold.id }, data: { status: 'pending_payment' } });
-    await prisma.bookingChange.create({
-      data: {
-        bookingId: hold.id,
-        type: session_.status === 'succeeded' ? 'PAYMENT_SUCCEEDED' : 'PAYMENT_STARTED',
-        newData: { method: parsed.data.paymentMethod, status: session_.status },
-      },
-    });
+  if (parsed.data.paymentMethod === 'cash') {
+    if (policy.paymentRequired && !policy.allowPayAtClinic && !free) {
+      return NextResponse.json({ error: 'pay_at_clinic_not_allowed' }, { status: 409 });
+    }
+    // Pay at the clinic: one pending cash row, then confirm — the slot is real now.
+    const existing = await prisma.payment.findFirst({ where: { bookingHoldId: hold.id }, orderBy: { createdAt: 'desc' } });
+    if (!existing) {
+      const created = await getPaymentProvider().createSession({
+        bookingHoldId: hold.id,
+        amountMinor: resolveChargeAmountMinor(hold),
+        currency: 'KWD',
+        method: 'cash',
+      });
+      await prisma.bookingHold.update({ where: { id: hold.id }, data: { status: 'pending_payment' } });
+      await prisma.bookingChange.create({
+        data: { bookingId: hold.id, type: 'PAYMENT_STARTED', newData: { method: 'cash', status: created.status } },
+      });
+    }
+  } else if (!free) {
+    // Online payment: unless it already settled, send the patient to the
+    // gateway. The booking is confirmed when the gateway reports success
+    // (completePayment), not here.
+    const settled = await prisma.payment.findFirst({ where: { bookingHoldId: hold.id, status: 'succeeded' } });
+    if (!settled) {
+      const begun = await beginCardPayment(hold.id);
+      if (!begun.ok) {
+        return NextResponse.json({ error: begun.reason }, { status: begun.reason === 'hold_expired' ? 409 : 400 });
+      }
+      if (begun.payment.status !== 'succeeded') {
+        return NextResponse.json({
+          ok: true,
+          status: 'pending_payment',
+          redirectUrl: begun.redirectUrl ?? `/pay/${hold.id}`,
+          payBy: begun.deadline.toISOString(),
+        });
+      }
+    }
   }
 
   const result = await finalizeBooking(hold.id);

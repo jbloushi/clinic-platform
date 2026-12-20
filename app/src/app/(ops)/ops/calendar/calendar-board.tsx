@@ -1,4 +1,5 @@
 'use client';
+import { CLINIC_TIME_ZONE, addDays, clinicDateTimeToUtc, clinicMinutesOfDay, clinicTodayKey, formatClinicWhen } from '@/lib/clinic-time';
 
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -41,15 +42,11 @@ export function CalendarBoard(props: {
   }, []);
 
   function goDay(delta: number) {
-    const d = new Date(props.day);
-    d.setDate(d.getDate() + delta);
-    router.push(`/ops/calendar?date=${d.toISOString().slice(0, 10)}`);
+    router.push(`/ops/calendar?date=${addDays(props.day, delta)}`);
   }
 
   function timeForRow(hour: number, minute: number): string {
-    const d = new Date(props.day);
-    d.setHours(hour, minute, 0, 0);
-    return d.toISOString();
+    return clinicDateTimeToUtc(props.day, `${hour}:${minute}`).toISOString();
   }
 
   return (
@@ -70,7 +67,7 @@ export function CalendarBoard(props: {
         <Button
           variant="outline"
           size="sm"
-          onClick={() => router.push(`/ops/calendar?date=${new Date().toISOString().slice(0, 10)}`)}
+          onClick={() => router.push(`/ops/calendar?date=${clinicTodayKey()}`)}
         >
           Today
         </Button>
@@ -121,7 +118,7 @@ export function CalendarBoard(props: {
                   .map((a) => {
                     const s = new Date(a.start);
                     const e = new Date(a.end);
-                    const top = ((s.getHours() - HOUR_START) * 60 + s.getMinutes()) * (ROW_PX / SLOT_MINUTES);
+                    const top = (clinicMinutesOfDay(s) - HOUR_START * 60) * (ROW_PX / SLOT_MINUTES);
                     const height = Math.max(28, ((+e - +s) / 60000) * (ROW_PX / SLOT_MINUTES));
                     return (
                       <button
@@ -132,7 +129,7 @@ export function CalendarBoard(props: {
                         title={a.reason}
                       >
                         <div className="truncate font-medium">
-                          {s.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+                          {s.toLocaleTimeString('en-US', { timeZone: CLINIC_TIME_ZONE, hour: 'numeric', minute: '2-digit' })}
                           {' · '}
                           {a.patientName ?? 'Patient'}
                         </div>
@@ -263,7 +260,7 @@ function NewAppointmentDialog({
             </div>
             <div className="space-y-2">
               <Label>Start</Label>
-              <Input readOnly value={new Date(initial.start).toLocaleString()} />
+              <Input readOnly value={formatClinicWhen(initial.start)} />
             </div>
           </div>
           <div className="space-y-2">
@@ -326,7 +323,7 @@ function EditAppointmentDialog({
         <div className="space-y-4 text-sm">
           <div>
             <div className="text-muted-foreground">Start</div>
-            <div className="font-medium">{new Date(appointment.start).toLocaleString()}</div>
+            <div className="font-medium">{formatClinicWhen(appointment.start)}</div>
           </div>
           <div>
             <div className="text-muted-foreground">Reason</div>

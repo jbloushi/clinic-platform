@@ -1,3 +1,4 @@
+import { CLINIC_TIME_ZONE, clinicTodayKey } from '@/lib/clinic-time';
 import Link from 'next/link';
 import { CalendarDays, LayoutDashboard } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -15,7 +16,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function DoctorDashboardPage() {
   const staff = await requireStaff(['doctor', 'admin']);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = clinicTodayKey();
   const dp = getDataProvider();
 
   let practitionerId = staff.openemrUserId;
@@ -38,7 +39,7 @@ export default async function DoctorDashboardPage() {
         eyebrow="Overview"
         icon={<LayoutDashboard className="h-5 w-5" />}
         title={`Good day, Dr. ${staff.firstName}`}
-        description={new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+        description={new Date().toLocaleDateString('en-US', { timeZone: CLINIC_TIME_ZONE, weekday: 'long', month: 'long', day: 'numeric' })}
       />
 
       <div className="grid gap-4 sm:grid-cols-2">

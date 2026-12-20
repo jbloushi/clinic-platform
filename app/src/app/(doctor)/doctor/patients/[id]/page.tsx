@@ -8,11 +8,19 @@ import { PageHeader } from '@/components/domain/page-header';
 import { EmptyState } from '@/components/domain/states';
 import { getDataProvider } from '@/lib/data';
 import { formatDate } from '@/lib/utils';
+import { requireStaff } from '@/lib/auth/guards';
+import { authorizeChart } from '@/lib/clinical/access';
+import { ChartDenied } from '@/components/domain/chart-denied';
+import { AddendumForm } from './addendum-form';
+import { DocumentUpload } from './document-upload';
+import { dataProviderKind } from '@/lib/env';
 
 export const dynamic = 'force-dynamic';
 
 export default async function DoctorPatientChartPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const staff = await requireStaff(['doctor', 'admin']);
+  if (!(await authorizeChart(staff, id))) return <ChartDenied />;
   const dp = getDataProvider();
   const [patient, history, encounters] = await Promise.all([
     dp.getPatientById(id),
@@ -20,12 +28,15 @@ export default async function DoctorPatientChartPage({ params }: { params: Promi
     dp.getEncounters({ patientId: id }).catch(() => []),
   ]);
   if (!patient) notFound();
+  const supportsAddenda = Boolean(dp.addEncounterAddendum);
+  const supportsDocuments = dataProviderKind === 'database';
 
   return (
     <div className="space-y-6">
       <Button variant="ghost" size="sm" asChild className="w-fit">
         <Link href="/doctor/schedule"><ChevronLeft className="h-4 w-4" /> Back to schedule</Link>
       </Button>
+      <a href={`/api/patients/${id}/export`} className="float-right text-sm font-semibold text-primary hover:underline">Download full record (JSON)</a>
       <PageHeader
         title={`${patient.firstName} ${patient.lastName}`}
         description={`${patient.dateOfBirth ?? 'DOB unknown'} · ${patient.sex ?? 'unknown'}`}
@@ -95,9 +106,20 @@ export default async function DoctorPatientChartPage({ params }: { params: Promi
               ) : (
                 <ul className="divide-y">
                   {encounters.map((e) => (
-                    <li key={e.id} className="p-4">
-                      <div className="text-sm font-medium">{e.date ? formatDate(e.date) : ''}</div>
-                      <div className="text-sm text-muted-foreground">{e.reason ?? 'Encounter'}</div>
+                    <li key={e.id} className="space-y-2 p-4">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="text-sm font-medium">{e.date ? formatDate(e.date) : ''}</div>
+                        {e.signedAt && <span className="text-xs text-muted-foreground">Signed {formatDate(e.signedAt)}</span>}
+                      </div>
+                      <div className="text-sm font-medium">{e.reason ?? 'Encounter'}</div>
+                      {e.note && <p className="whitespace-pre-wrap text-sm text-muted-foreground">{e.note}</p>}
+                      {(e.addenda ?? []).map((a) => (
+                        <div key={a.id} className="rounded-md border-s-2 border-primary/40 bg-muted/50 p-2.5 text-sm">
+                          <p className="whitespace-pre-wrap">{a.text}</p>
+                          <p className="mt-1 text-xs text-muted-foreground">Addendum · {a.authorName} · {formatDate(a.createdAt)}</p>
+                        </div>
+                      ))}
+                      {e.signedAt && supportsAddenda && <AddendumForm encounterId={e.id} />}
                     </li>
                   ))}
                 </ul>
@@ -109,13 +131,20 @@ export default async function DoctorPatientChartPage({ params }: { params: Promi
         <TabsContent value="documents">
           <Card>
             <CardContent className="p-0">
+              {supportsDocuments && (
+                <div className="border-b p-4"><DocumentUpload patientId={id} /></div>
+              )}
               {history.documents.length === 0 ? (
                 <EmptyState title="No documents on file" />
               ) : (
                 <ul className="divide-y">
                   {history.documents.map((d) => (
-                    <li key={d.id} className="flex items-center justify-between p-4 text-sm">
-                      <span className="font-medium">{d.title}</span>
+                    <li key={d.id} className="flex items-center justify-between gap-3 p-4 text-sm">
+                      {d.downloadable ? (
+                        <a href={`/api/documents/${d.id}`} className="font-medium text-primary hover:underline">{d.title}</a>
+                      ) : (
+                        <span className="font-medium">{d.title}</span>
+                      )}
                       <span className="text-xs text-muted-foreground">{d.category} · {d.date ? formatDate(d.date) : ''}</span>
                     </li>
                   ))}

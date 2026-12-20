@@ -1,4 +1,6 @@
 'use client';
+import { useLocale, useT } from '@/lib/i18n/client';
+import { policyErrorMessage } from '@/lib/booking/policy-messages';
 
 import { useState } from 'react';
 import Link from 'next/link';
@@ -21,6 +23,8 @@ export function AppointmentActions({
   bookingId: string;
   rescheduleHref?: string;
 }) {
+  const t = useT();
+  const locale = useLocale();
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -40,9 +44,8 @@ export function AppointmentActions({
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         setError(
-          data.error === 'already_started'
-            ? 'This visit has already started — please call the clinic.'
-            : 'We could not cancel this visit. Please try again or contact the clinic.',
+          policyErrorMessage(data, locale) ??
+            (data.error === 'already_started' ? t('actions.alreadyStarted') : t('actions.cancelFailed')),
         );
         return;
       }
@@ -54,7 +57,7 @@ export function AppointmentActions({
       setConfirming(false);
       router.refresh();
     } catch {
-      setError('We could not reach the clinic. Check your connection and try again.');
+      setError(t('actions.offline'));
     } finally {
       setBusy(false);
     }
@@ -63,7 +66,7 @@ export function AppointmentActions({
   if (cancelled) {
     return (
       <p className="px-4 py-3.5 text-[13px] font-semibold text-muted-foreground">
-        Cancelled. The time has been released.
+        {t('actions.cancelled')}
       </p>
     );
   }
@@ -71,9 +74,9 @@ export function AppointmentActions({
   if (confirming) {
     return (
       <div className="p-[15px]">
-        <p className="text-[13px] font-semibold">Cancel this appointment?</p>
+        <p className="text-[13px] font-semibold">{t('actions.cancelQ')}</p>
         <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">
-          The time is released for other patients. You can book again, but this slot may be taken.
+          {t('actions.cancelNote')}
         </p>
         {error && (
           <p role="alert" className="mt-2.5 text-[12px] font-medium text-[#8A2E24]">
@@ -90,7 +93,7 @@ export function AppointmentActions({
             disabled={busy}
             className="press-scale flex min-h-[44px] flex-1 items-center justify-center rounded-control border bg-surface px-4 text-[13px] font-semibold disabled:opacity-60"
           >
-            Keep it
+            {t('actions.keep')}
           </button>
           <button
             type="button"
@@ -98,7 +101,7 @@ export function AppointmentActions({
             disabled={busy}
             className="press-scale flex min-h-[44px] flex-1 items-center justify-center rounded-control bg-[#8A2E24] px-4 text-[13px] font-semibold text-white hover:bg-[#7a2820] disabled:opacity-60"
           >
-            {busy ? 'Cancelling…' : 'Yes, cancel'}
+            {busy ? t('actions.cancelling') : t('actions.yesCancel')}
           </button>
         </div>
       </div>
@@ -115,7 +118,7 @@ export function AppointmentActions({
             'border-e border-muted',
           )}
         >
-          Reschedule
+          {t('actions.reschedule')}
         </Link>
       )}
       <button
@@ -123,7 +126,7 @@ export function AppointmentActions({
         onClick={() => setConfirming(true)}
         className="flex min-h-[48px] flex-1 items-center justify-center px-3 text-[13px] font-semibold text-muted-foreground hover:bg-muted hover:text-foreground"
       >
-        Cancel
+        {t('actions.cancel')}
       </button>
     </div>
   );

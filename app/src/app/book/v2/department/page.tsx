@@ -3,7 +3,7 @@ import { BookShell } from '@/components/domain/book-shell';
 import { getBranchBySlug } from '@/lib/data/reference-repo';
 import { listDepartments } from '@/lib/data/reference-repo';
 import { listPractitionerOfferings } from '@/lib/data/offering-repo';
-import { getLocale } from '@/lib/i18n-server';
+import { getT } from '@/lib/i18n/server';
 import { DepartmentFlow } from './department-flow';
 
 export const dynamic = 'force-dynamic';
@@ -18,7 +18,7 @@ export default async function BookV2DepartmentPage({
   const selectedBranch = branch ? await getBranchBySlug(branch) : null;
   if (!selectedBranch || !selectedBranch.published) redirect('/book/v2');
 
-  const locale = await getLocale();
+  const { t, locale } = await getT();
 
   const [departments, offerings] = await Promise.all([
     listDepartments({ publishedOnly: true }),
@@ -78,9 +78,9 @@ export default async function BookV2DepartmentPage({
   return (
     <BookShell
       backHref={`/book/v2?branch=${selectedBranch.slug}`}
-      backLabel="Change branch"
-      title="What do you need?"
-      description={`${locale === 'ar' ? selectedBranch.nameAr : selectedBranch.nameEn} · pick a department, then a service.`}
+      backLabel={t('book.changeBranch')}
+      title={t('book.department.title')}
+      description={t('book.department.description', { branch: locale === 'ar' ? selectedBranch.nameAr : selectedBranch.nameEn })}
     >
       <DepartmentFlow
         branchSlug={selectedBranch.slug}

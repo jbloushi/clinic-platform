@@ -16,7 +16,7 @@ async function markCashPaid(formData: FormData) {
   'use server';
   await requireStaff(['admin', 'reception', 'finance']);
   const paymentId = String(formData.get('paymentId'));
-  const payment = await prisma.payment.update({ where: { id: paymentId }, data: { status: 'succeeded' } });
+  const payment = await prisma.payment.update({ where: { id: paymentId }, data: { status: 'succeeded', paidAt: new Date() } });
   if (payment.bookingHoldId) await finalizeBooking(payment.bookingHoldId);
   revalidatePath('/ops/billing');
 }
@@ -26,7 +26,10 @@ export default async function BillingPage() {
     orderBy: { createdAt: 'desc' },
     take: 100,
   });
-  const total = payments.filter((p) => p.status === 'succeeded').reduce((s, p) => s + p.amountMinor, 0);
+  // Collected = paid minus anything given back.
+  const total = payments
+    .filter((p) => p.status === 'succeeded' || p.status === 'refunded')
+    .reduce((s, p) => s + p.amountMinor - p.refundedMinor, 0);
 
   return (
     <div className="space-y-6">
@@ -60,9 +63,14 @@ export default async function BillingPage() {
                 <TableRow key={p.id}>
                   <TableCell>{formatDateTime(p.createdAt.toISOString())}</TableCell>
                   <TableCell className="font-medium">{formatCurrency(p.amountMinor, p.currency)}</TableCell>
-                  <TableCell className="capitalize text-muted-foreground">{p.method.replace(/_/g, ' ')}</TableCell>
+                  <TableCell className="text-muted-foreground">
+                    {p.method === 'card_mock' ? 'Card (simulated KNET)' : p.method === 'cash' ? 'Pay at clinic' : p.method.replace(/_/g, ' ')}
+                  </TableCell>
                   <TableCell>
                     <Badge variant={p.status === 'succeeded' ? 'secondary' : 'outline'}>{p.status}</Badge>
+                    {p.refundedMinor > 0 && (
+                      <span className="ms-2 text-xs text-muted-foreground">−{formatCurrency(p.refundedMinor, p.currency)} returned</span>
+                    )}
                   </TableCell>
                   <TableCell>
                     {p.status === 'pending' && p.method === 'cash' && (

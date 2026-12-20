@@ -2,6 +2,7 @@ import type { AvailabilityRule, ISODate, ISODateTime, Slot } from '../types';
 import { restJson } from './client';
 import { toAppointment, type OpenEMRAppointmentDto } from './mappers';
 import { getCrossBranchBufferRanges } from '../travel-buffer';
+import { addDays, clinicDateTimeToUtc, clinicDayRange, weekdayOfDayKey } from '@/lib/clinic-time';
 
 /**
  * Free-slot computation for a practitioner across a date range.
@@ -30,7 +31,7 @@ export async function computeAvailableSlots(
   const [booked, bufferRanges] = await Promise.all([
     fetchBookedRanges(practitionerId, from, to, numericId),
     targetBranchId
-      ? getCrossBranchBufferRanges(practitionerId, targetBranchId, new Date(`${from}T00:00:00`), new Date(`${to}T23:59:59`))
+      ? getCrossBranchBufferRanges(practitionerId, targetBranchId, clinicDayRange(from, to).start, clinicDayRange(from, to).end)
       : Promise.resolve([]),
   ]);
   return generateSlotsFromBooked(practitionerId, availability, from, to, [...booked, ...bufferRanges], overrideSlotMinutes);
@@ -91,19 +92,15 @@ export function generateSlotsFromBooked(
   overrideSlotMinutes?: number,
 ): Slot[] {
   const slots: Slot[] = [];
-  const start = new Date(`${from}T00:00:00`);
-  const end = new Date(`${to}T00:00:00`);
-  for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
-    const dow = d.getDay() as AvailabilityRule['dayOfWeek'];
+  // Day keys and rule times are clinic wall-clock (see lib/clinic-time.ts);
+  // only the generated instants are UTC.
+  for (let day = from; day <= to; day = addDays(day, 1)) {
+    const dow = weekdayOfDayKey(day) as AvailabilityRule['dayOfWeek'];
     const rules = availability.filter((r) => r.dayOfWeek === dow);
     for (const r of rules) {
       const slotMin = overrideSlotMinutes ?? r.slotMinutes;
-      const [sh, sm] = r.startTime.split(':').map(Number);
-      const [eh, em] = r.endTime.split(':').map(Number);
-      const dayStart = new Date(d);
-      dayStart.setHours(sh, sm, 0, 0);
-      const dayEnd = new Date(d);
-      dayEnd.setHours(eh, em, 0, 0);
+      const dayStart = clinicDateTimeToUtc(day, r.startTime);
+      const dayEnd = clinicDateTimeToUtc(day, r.endTime);
       for (
         let t = new Date(dayStart);
         t.getTime() + slotMin * 60_000 <= dayEnd.getTime();

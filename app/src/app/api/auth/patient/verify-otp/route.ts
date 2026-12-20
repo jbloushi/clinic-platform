@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/db';
 import { getSession } from '@/lib/auth/session';
-import { normalizeMobile } from '@/lib/auth/mobile';
+import { normalizeMobile, toAsciiDigits } from '@/lib/auth/mobile';
+import { verifyOtp } from '@/lib/auth/otp';
+import { getLocale } from '@/lib/i18n-server';
 
 const bodySchema = z.object({
   mobile: z.string().min(6),
@@ -16,23 +18,27 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: 'invalid_input' }, { status: 400 });
 
   const mobile = normalizeMobile(parsed.data.mobile);
-  const otp = await prisma.otpCode.findFirst({
-    where: { mobile, code: parsed.data.code, consumedAt: null, expiresAt: { gt: new Date() } },
-    orderBy: { createdAt: 'desc' },
-  });
-  if (!otp) return NextResponse.json({ error: 'invalid_code' }, { status: 401 });
+  const result = await verifyOtp(mobile, toAsciiDigits(parsed.data.code));
+  if (!result.ok) {
+    return NextResponse.json(
+      { error: result.reason, attemptsLeft: result.reason === 'invalid_code' ? result.attemptsLeft : 0 },
+      { status: result.reason === 'locked' ? 429 : 401 },
+    );
+  }
 
-  await prisma.otpCode.update({ where: { id: otp.id }, data: { consumedAt: new Date() } });
-
+  // WhatsApp messages follow the language the patient used on the website.
+  const preferredLanguage = (await getLocale()) === 'ar' ? 'ar' : 'en';
   const identity = await prisma.patientIdentity.upsert({
     where: { mobile },
     update: {
+      preferredLanguage,
       firstName: parsed.data.firstName ?? undefined,
       lastName: parsed.data.lastName ?? undefined,
       lastLoginAt: new Date(),
     },
     create: {
       mobile,
+      preferredLanguage,
       firstName: parsed.data.firstName,
       lastName: parsed.data.lastName,
       lastLoginAt: new Date(),

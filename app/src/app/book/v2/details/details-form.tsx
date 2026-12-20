@@ -1,6 +1,10 @@
 'use client';
+import { useLocale, useT } from '@/lib/i18n/client';
+import { otpErrorMessage } from '@/lib/auth/otp-messages';
 
 import { useState } from 'react';
+import { civilIdErrorMessage } from '@/components/domain/civil-id-error';
+import { validateCivilId } from '@/lib/civil-id';
 import { useRouter } from 'next/navigation';
 import { ShieldCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -12,20 +16,28 @@ import { cn } from '@/lib/utils';
  * is layered on afterwards, not a precondition for reserving the time.
  */
 export function DetailsForm({ holdId, branchSlug }: { holdId: string; branchSlug?: string }) {
+  const t = useT();
+  const locale = useLocale();
   const router = useRouter();
   const [step, setStep] = useState<'details' | 'code'>('details');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [mobile, setMobile] = useState('');
   const [reason, setReason] = useState('');
+  const [civilId, setCivilId] = useState('');
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   async function requestOtp(event: React.FormEvent) {
     event.preventDefault();
-    setLoading(true);
     setError(null);
+    // Optional, but if it's there it must be right — catch a typo now, not at the desk.
+    if (civilId.trim()) {
+      const checked = validateCivilId(civilId);
+      if (!checked.ok) return setError(civilIdErrorMessage(checked.problem, t));
+    }
+    setLoading(true);
     try {
       const res = await fetch('/api/auth/patient/request-otp', {
         method: 'POST',
@@ -33,7 +45,7 @@ export function DetailsForm({ holdId, branchSlug }: { holdId: string; branchSlug
         body: JSON.stringify({ mobile }),
       });
       if (!res.ok) {
-        setError('We could not send the verification code. Check the number and try again.');
+        setError(otpErrorMessage(await res.json().catch(() => ({})), 'request', locale));
         return;
       }
       setCode('');
@@ -54,8 +66,18 @@ export function DetailsForm({ holdId, branchSlug }: { holdId: string; branchSlug
         body: JSON.stringify({ mobile, code, firstName, lastName }),
       });
       if (!verifyRes.ok) {
-        setError('That code is wrong or has expired. Request a new one and try again.');
+        setError(otpErrorMessage(await verifyRes.json().catch(() => ({})), 'verify', locale));
         return;
+      }
+
+      // Best effort: the booking must not fail because of an optional field; the
+      // patient can add it from their profile if this didn't go through.
+      if (civilId.trim()) {
+        await fetch('/api/account/civil-id', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ civilId }),
+        }).catch(() => {});
       }
 
       const patchRes = await fetch(`/api/booking-holds/${holdId}`, {
@@ -67,8 +89,8 @@ export function DetailsForm({ holdId, branchSlug }: { holdId: string; branchSlug
         const data = await patchRes.json().catch(() => ({}));
         setError(
           data.error === 'hold_expired'
-            ? 'Your reserved slot expired. Please pick a time again.'
-            : 'We could not continue with this reservation. Please try again.',
+            ? t('details.holdExpired')
+            : t('details.continueFailed'),
         );
         return;
       }
@@ -81,13 +103,15 @@ export function DetailsForm({ holdId, branchSlug }: { holdId: string; branchSlug
     }
   }
 
+  const [sentBefore, sentAfter] = t('details.sentTo', { mobile: '\u0000' }).split('\u0000');
+
   return (
     <div className="flex flex-1 flex-col">
       {step === 'details' && (
         <form onSubmit={requestOtp} className="flex flex-1 flex-col">
           <div className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="First name" htmlFor="given-name">
+              <Field label={t('details.firstName')} htmlFor="given-name">
                 <input
                   id="given-name"
                   required
@@ -97,7 +121,7 @@ export function DetailsForm({ holdId, branchSlug }: { holdId: string; branchSlug
                   className="h-[48px] w-full rounded-control border bg-surface px-3 text-[14px]"
                 />
               </Field>
-              <Field label="Last name" htmlFor="family-name">
+              <Field label={t('details.lastName')} htmlFor="family-name">
                 <input
                   id="family-name"
                   required
@@ -110,11 +134,11 @@ export function DetailsForm({ holdId, branchSlug }: { holdId: string; branchSlug
             </div>
 
             <Field
-              label="Mobile number"
+              label={t('details.mobile')}
               htmlFor="mobile"
-              hint="We'll text a one-time code to confirm — no password needed."
+              hint={t('details.mobileHint')}
             >
-              <div className="flex items-center gap-2 rounded-control border border-[1.5px] border-primary bg-surface px-3 focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
+              <div dir="ltr" className="flex items-center gap-2 rounded-control border border-[1.5px] border-primary bg-surface px-3 focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
                 <span className="shrink-0 text-[14px] text-muted-foreground" aria-hidden>
                   +965
                 </span>
@@ -132,28 +156,41 @@ export function DetailsForm({ holdId, branchSlug }: { holdId: string; branchSlug
               </div>
             </Field>
 
-            <Field label="Anything we should know?" htmlFor="reason" optional>
+            <Field label={t('civil.optional')} htmlFor="civil-id" hint={t('civil.hint')}>
+              <input
+                id="civil-id"
+                dir="ltr"
+                inputMode="numeric"
+                autoComplete="off"
+                value={civilId}
+                onChange={(event) => setCivilId(event.target.value)}
+                placeholder={t('civil.placeholder')}
+                className="h-[48px] w-full rounded-control border bg-surface px-3 text-[14px] tabular-nums tracking-wide"
+              />
+            </Field>
+
+            <Field label={t('details.reason')} htmlFor="reason" optional>
               <textarea
                 id="reason"
                 rows={3}
                 value={reason}
                 onChange={(event) => setReason(event.target.value)}
-                placeholder="Optional — briefly, what would you like to discuss?"
+                placeholder={t('details.reasonPlaceholder')}
                 className="w-full rounded-control border bg-surface p-3 text-[14px]"
               />
             </Field>
 
             <p className="flex gap-2 rounded-control bg-muted p-3 text-[11.5px] leading-relaxed text-muted-foreground">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
-              Your slot is already reserved. Verifying your number confirms who it&apos;s for.
+              {t('details.slotReserved')}
             </p>
 
             <ErrorMessage message={error} />
           </div>
 
           <div className="sticky-action-bar -mx-5 mt-6 flex gap-2.5 px-5 pt-3.5 md:-mx-8 md:px-8">
-            <SubmitButton loading={loading} loadingLabel="Sending code…">
-              Continue
+            <SubmitButton loading={loading} loadingLabel={t('details.sending')}>
+              {t('common.continue')}
             </SubmitButton>
           </div>
         </form>
@@ -163,9 +200,11 @@ export function DetailsForm({ holdId, branchSlug }: { holdId: string; branchSlug
         <form onSubmit={verifyAndContinue} className="flex flex-1 flex-col">
           <div className="space-y-4">
             <p className="text-[13.5px] leading-relaxed text-muted-foreground">
-              We sent a 6-digit code to <span className="font-semibold text-foreground">+965 {mobile}</span>.
+              {sentBefore}
+              <span dir="ltr" className="inline-block font-semibold text-foreground">+965 {mobile}</span>
+              {sentAfter}
             </p>
-            <Field label="Verification code" htmlFor="otp">
+            <Field label={t('details.code')} htmlFor="otp">
               <input
                 id="otp"
                 inputMode="numeric"
@@ -191,10 +230,10 @@ export function DetailsForm({ holdId, branchSlug }: { holdId: string; branchSlug
               disabled={loading}
               className="press-scale flex min-h-[48px] items-center justify-center rounded-[13px] border bg-surface px-5 text-[14px] font-semibold disabled:opacity-60"
             >
-              Back
+              {t('common.back')}
             </button>
-            <SubmitButton loading={loading} loadingLabel="Verifying…">
-              Verify &amp; continue
+            <SubmitButton loading={loading} loadingLabel={t('details.verifying')}>
+              {t('details.verify')}
             </SubmitButton>
           </div>
         </form>
@@ -216,11 +255,12 @@ function Field({
   optional?: boolean;
   children: React.ReactNode;
 }) {
+  const t = useT();
   return (
     <div>
       <label htmlFor={htmlFor} className="mb-1.5 block text-[12px] font-semibold text-foreground/80">
         {label}
-        {optional && <span className="ms-1 font-normal text-placeholder">(optional)</span>}
+        {optional && <span className="ms-1 font-normal text-placeholder">{t('details.optional')}</span>}
       </label>
       {children}
       {hint && <p className="mt-1.5 text-[11.5px] text-muted-foreground">{hint}</p>}

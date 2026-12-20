@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Building2, Check, Layers, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useT } from '@/lib/i18n/client';
 
 export type BranchChoice = { slug: string; name: string; area: string };
 
@@ -26,6 +27,7 @@ export function V2Entry({
   initialService?: string;
 }) {
   const router = useRouter();
+  const t = useT();
   const [branch, setBranch] = useState(initialBranch ?? '');
   const locked = !branch;
 
@@ -43,7 +45,7 @@ export function V2Entry({
     <div className="space-y-8 pb-8">
       <fieldset>
         <legend className="text-[12px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
-          1 · Choose a branch
+          {t('book.entry.step1')}
         </legend>
         <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
           {branches.map((item) => {
@@ -80,10 +82,10 @@ export function V2Entry({
 
       <fieldset aria-disabled={locked} className={cn(locked && 'opacity-45')}>
         <legend className="text-[12px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
-          2 · How would you like to start?
+          {t('book.entry.step2')}
         </legend>
         {locked && (
-          <p className="mt-2 text-[12.5px] text-muted-foreground">Choose a branch above to continue.</p>
+          <p className="mt-2 text-[12.5px] text-muted-foreground">{t('book.entry.chooseAbove')}</p>
         )}
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <button
@@ -96,9 +98,9 @@ export function V2Entry({
             )}
           >
             <Layers className="h-6 w-6 text-primary" aria-hidden />
-            <span className="mt-5 block text-[14.5px] font-semibold">Find by department</span>
+            <span className="mt-5 block text-[14.5px] font-semibold">{t('book.entry.byDepartment')}</span>
             <span className="mt-2 block text-[12.5px] leading-relaxed text-muted-foreground">
-              Choose a department and service, pick when you&apos;d like to be seen, then a doctor.
+              {t('book.entry.byDepartmentHint')}
             </span>
           </button>
           <button
@@ -111,9 +113,9 @@ export function V2Entry({
             )}
           >
             <Users className="h-6 w-6 text-primary" aria-hidden />
-            <span className="mt-5 block text-[14.5px] font-semibold">Find by doctor</span>
+            <span className="mt-5 block text-[14.5px] font-semibold">{t('book.entry.byDoctor')}</span>
             <span className="mt-2 block text-[12.5px] leading-relaxed text-muted-foreground">
-              Pick a specific doctor, then their available appointments.
+              {t('book.entry.byDoctorHint')}
             </span>
           </button>
         </div>

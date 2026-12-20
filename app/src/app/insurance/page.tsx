@@ -1,2 +1,28 @@
 import { PublicShell } from '@/components/domain/public-shell';
-export default function Page(){return <PublicShell><div className="mx-auto max-w-4xl px-4 py-12"><p className="text-sm font-semibold text-primary">Insurance</p><h1 className="mt-2 text-4xl font-semibold">Confirm your cover before your visit</h1><p className="mt-5 max-w-2xl text-lg text-muted-foreground">Coverage depends on your provider, policy, service, and required approvals. Please contact your insurer or the clinic before attending. A confirmed insurer list will appear here after clinic verification.</p><div className="mt-8 rounded-xl border bg-card p-6"><h2 className="font-semibold">Please have ready</h2><ul className="mt-3 list-disc space-y-2 ps-5 text-sm text-muted-foreground"><li>Your Civil ID or passport</li><li>Your current insurance card</li><li>Any referral or pre-authorisation requested by your insurer</li></ul></div></div></PublicShell>}
+import { getT } from '@/lib/i18n/server';
+
+export async function generateMetadata() {
+  const { t } = await getT();
+  return { title: t('browse.insurance.eyebrow') };
+}
+
+export default async function InsurancePage() {
+  const { t } = await getT();
+  return (
+    <PublicShell>
+      <div className="mx-auto max-w-4xl px-4 py-12">
+        <p className="text-sm font-semibold text-primary">{t('browse.insurance.eyebrow')}</p>
+        <h1 className="mt-2 text-4xl font-semibold">{t('browse.insurance.title')}</h1>
+        <p className="mt-5 max-w-2xl text-lg text-muted-foreground">{t('browse.insurance.body')}</p>
+        <div className="mt-8 rounded-xl border bg-card p-6">
+          <h2 className="font-semibold">{t('browse.insurance.ready')}</h2>
+          <ul className="mt-3 list-disc space-y-2 ps-5 text-sm text-muted-foreground">
+            <li>{t('browse.insurance.r1')}</li>
+            <li>{t('browse.insurance.r2')}</li>
+            <li>{t('browse.insurance.r3')}</li>
+          </ul>
+        </div>
+      </div>
+    </PublicShell>
+  );
+}

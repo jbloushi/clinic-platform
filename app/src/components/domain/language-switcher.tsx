@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { LOCALE_LABEL, LOCALE_SHORT, otherLocale, type Locale } from '@/lib/i18n';
+import { useT } from '@/lib/i18n/client';
 
 /**
  * Language control from the approved header: a single compact tile showing the
@@ -25,6 +26,7 @@ export function LanguageSwitcher({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const target = otherLocale(locale);
+  const t = useT();
 
   const query = searchParams.toString();
   const next = `${pathname}${query ? `?${query}` : ''}`;
@@ -35,7 +37,7 @@ export function LanguageSwitcher({
       href={href}
       prefetch={false}
       lang={target}
-      aria-label={`Switch language to ${LOCALE_LABEL[target]}`}
+      aria-label={t('shell.switchLanguage', { language: LOCALE_LABEL[target] })}
       className={cn(
         'press-scale inline-flex h-[38px] min-w-[38px] items-center justify-center rounded-control px-2.5 text-[15px] font-bold leading-none transition-colors',
         variant === 'on-brand'

@@ -1,4 +1,5 @@
 'use client';
+import { toMinor } from '@/lib/utils';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -30,7 +31,7 @@ export function NewProviderForm() {
           lastName,
           title,
           specialty,
-          consultationFeeMinor: Math.round(Number(fee) * 100),
+          consultationFeeMinor: toMinor(fee),
         }),
       });
       const data = await res.json();

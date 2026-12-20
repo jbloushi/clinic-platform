@@ -1,0 +1,63 @@
+import type { BookingHold } from '@prisma/client';
+import { prisma } from '@/lib/db';
+import { getDataProvider } from '@/lib/data';
+import { cancellationTerms, policyForHold } from '@/lib/booking/policy';
+import { refundForCancellation } from '@/lib/payments/checkout';
+import { notifyBookingCancelled } from '@/lib/notify';
+import { queueCalendarSync } from '@/lib/calendar/sync';
+
+/**
+ * Cancel a booking: free the slot, tell OpenEMR, close open payments, refund
+ * per policy, write the timeline and audit entries, and tell the patient.
+ *
+ * Shared by the website's cancel route and the WhatsApp assistant so both do
+ * exactly the same thing. Authorisation and the patient-facing policy cutoff
+ * are the caller's job — this performs the cancellation it is asked for.
+ */
+export async function performCancellation(booking: BookingHold, actor: string): Promise<{ refundedMinor: number }> {
+  await prisma.$transaction([
+    // The overlap locks must go too, or the cancelled time stays unbookable.
+    prisma.practitionerSlotLock.deleteMany({ where: { holdId: booking.id } }),
+    prisma.bookingHold.update({ where: { id: booking.id }, data: { status: 'cancelled', activeSlotKey: null } }),
+  ]);
+
+  if (booking.openemrAppointmentId) {
+    // Best effort: the slot is already released on our side, and a stale
+    // "confirmed" in OpenEMR is safer than leaving our own state ambiguous.
+    await getDataProvider().updateAppointmentStatus(booking.openemrAppointmentId, 'cancelled').catch(() => {});
+  }
+  await prisma.payment.updateMany({ where: { bookingHoldId: booking.id, status: 'pending' }, data: { status: 'failed' } }).catch(() => {});
+
+  // In time → the on-time share; staff cancelling inside the cutoff (patients can't) → the late share.
+  const onTime = cancellationTerms(await policyForHold(booking), booking.startAt).allowed;
+  const refundedMinor = booking.status === 'confirmed' ? await refundForCancellation(booking, onTime) : 0;
+  await prisma.bookingChange.create({
+    data: { bookingId: booking.id, type: 'CANCELLED', changedById: actor, newData: { refundedMinor, onTime } },
+  });
+  await prisma.auditLog
+    .create({
+      data: { actor, action: 'booking.cancelled', target: booking.id, metadata: JSON.stringify({ openemrAppointmentId: booking.openemrAppointmentId, refundedMinor }) },
+    })
+    .catch(() => undefined);
+  if (booking.status === 'confirmed') void notifyBookingCancelled(booking.id, refundedMinor);
+  queueCalendarSync(booking.id);
+  return { refundedMinor };
+}
+
+/** Pay at the clinic (or no payment needed): record it and confirm the booking now. */
+export async function confirmWithoutOnlinePayment(holdId: string) {
+  const { getPaymentProvider } = await import('@/lib/payments');
+  const { resolveChargeAmountMinor } = await import('@/lib/payments/amount');
+  const { finalizeBooking } = await import('@/lib/data/finalization');
+  const hold = await prisma.bookingHold.findUnique({ where: { id: holdId } });
+  if (!hold) return { ok: false as const, reason: 'hold_not_found' as const };
+  const free = (hold.servicePriceSnapshot ?? 0) === 0;
+  if (!free) {
+    const existing = await prisma.payment.findFirst({ where: { bookingHoldId: hold.id } });
+    if (!existing) {
+      await getPaymentProvider().createSession({ bookingHoldId: hold.id, amountMinor: resolveChargeAmountMinor(hold), currency: 'KWD', method: 'cash' });
+      await prisma.bookingHold.update({ where: { id: hold.id }, data: { status: 'pending_payment' } });
+    }
+  }
+  return finalizeBooking(hold.id);
+}

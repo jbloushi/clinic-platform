@@ -4,25 +4,27 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { CalendarDays, House, Plus, Stethoscope, User } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useT } from '@/lib/i18n/client';
+import type { MessageKey } from '@/lib/i18n/translate';
 
 type NavItem = {
   href: string;
   /** Full label for assistive technology. */
-  label: string;
+  label: MessageKey;
   /** Short visible label under the icon. */
-  short: string;
+  short: MessageKey;
   icon: typeof House;
 };
 
 const ITEMS: NavItem[] = [
-  { href: '/', label: 'Clinic home', short: 'Home', icon: House },
-  { href: '/doctors', label: 'Find a doctor', short: 'Doctors', icon: Stethoscope },
-  { href: '/account/appointments', label: 'My visits', short: 'Visits', icon: CalendarDays },
-  { href: '/account/profile', label: 'My account', short: 'Account', icon: User },
+  { href: '/', label: 'nav.tab.homeFull', short: 'nav.tab.home', icon: House },
+  { href: '/doctors', label: 'nav.tab.doctorsFull', short: 'nav.tab.doctors', icon: Stethoscope },
+  { href: '/account/appointments', label: 'nav.tab.visitsFull', short: 'nav.tab.visits', icon: CalendarDays },
+  { href: '/account/profile', label: 'nav.tab.accountFull', short: 'nav.tab.account', icon: User },
 ];
 
 /** Central elevated gold action, rendered between items 2 and 3. */
-const BOOK = { href: '/book/v2', label: 'Book an appointment' };
+const BOOK = { href: '/book/v2', label: 'nav.bookAnAppointment' } as const;
 
 function isActive(pathname: string, href: string): boolean {
   if (href === '/') return pathname === '/';
@@ -41,11 +43,12 @@ function isActive(pathname: string, href: string): boolean {
  */
 export function PatientMobileNav({ className }: { className?: string }) {
   const pathname = usePathname();
+  const t = useT();
   const bookActive = isActive(pathname, BOOK.href);
 
   return (
     <nav
-      aria-label="Patient navigation"
+      aria-label={t('shell.patientNav')}
       className={cn(
         'fixed inset-x-0 bottom-0 z-40 border-t bg-surface/95 backdrop-blur-md md:hidden',
         className,
@@ -60,7 +63,7 @@ export function PatientMobileNav({ className }: { className?: string }) {
         <li className="flex w-[68px] shrink-0 justify-center">
           <Link
             href={BOOK.href}
-            aria-label={BOOK.label}
+            aria-label={t(BOOK.label)}
             aria-current={bookActive ? 'page' : undefined}
             className={cn(
               'accent-gradient press-scale -mt-5 flex h-[52px] w-[52px] items-center justify-center rounded-[16px] text-white shadow-[0_8px_18px_rgba(192,152,63,.4)] ring-4 ring-background',
@@ -81,11 +84,12 @@ export function PatientMobileNav({ className }: { className?: string }) {
 
 function Tab({ item, active }: { item: NavItem; active: boolean }) {
   const Icon = item.icon;
+  const t = useT();
   return (
     <li className="flex flex-1 justify-center">
       <Link
         href={item.href}
-        aria-label={item.label}
+        aria-label={t(item.label)}
         aria-current={active ? 'page' : undefined}
         className={cn(
           'flex min-h-[52px] min-w-[56px] flex-col items-center justify-center gap-1 rounded-md px-1 pb-1 text-[10px] transition-colors',
@@ -93,7 +97,7 @@ function Tab({ item, active }: { item: NavItem; active: boolean }) {
         )}
       >
         <Icon className="h-[18px] w-[18px]" aria-hidden />
-        {item.short}
+        {t(item.short)}
       </Link>
     </li>
   );

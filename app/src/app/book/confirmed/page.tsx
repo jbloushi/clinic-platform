@@ -1,3 +1,7 @@
+import { CLINIC_TIME_ZONE } from '@/lib/clinic-time';
+import { getT } from '@/lib/i18n/server';
+import { intlLocale } from '@/lib/i18n';
+import { doctorFullName, specialtyLabel } from '@/lib/specialist-meta';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { CalendarPlus, Check, IdCard, LifeBuoy } from 'lucide-react';
@@ -14,6 +18,7 @@ export default async function ConfirmedPage({
 }: {
   searchParams: Promise<{ id?: string }>;
 }) {
+  const { t, locale } = await getT();
   const { id } = await searchParams;
   if (!id) redirect('/doctors');
   const booking = await prisma.bookingHold.findUnique({ where: { id } });
@@ -26,7 +31,7 @@ export default async function ConfirmedPage({
 
   const awaitingPayment = booking.status === 'pending_payment' || booking.status === 'held';
   const reference = `AJ-${booking.id.slice(-4).toUpperCase()}`;
-  const when = booking.startAt.toLocaleDateString('en-US', {
+  const when = booking.startAt.toLocaleDateString(intlLocale(locale), { timeZone: CLINIC_TIME_ZONE,
     weekday: 'short',
     day: 'numeric',
     month: 'short',
@@ -41,12 +46,10 @@ export default async function ConfirmedPage({
           </span>
         </div>
         <h1 className="mt-6 font-editorial text-[28px] font-semibold">
-          {awaitingPayment ? 'Your slot is reserved.' : 'You’re booked.'}
+          {awaitingPayment ? t('confirmed.reservedTitle') : t('confirmed.bookedTitle')}
         </h1>
         <p className="mt-2 max-w-[32ch] text-[14px] leading-relaxed text-surface-soft/80">
-          {awaitingPayment
-            ? 'Payment is taken at reception when you arrive. Your appointment details are below.'
-            : 'Your appointment is confirmed. You can review or change it any time under My visits.'}
+          {awaitingPayment ? t('confirmed.reservedBody') : t('confirmed.bookedBody')}
         </p>
       </main>
 
@@ -55,29 +58,27 @@ export default async function ConfirmedPage({
           <div className="rounded-card border bg-surface p-[18px]">
             <div className="flex items-center gap-3.5 border-b border-muted pb-4">
               <DoctorAvatar
-                name={doctor ? `${doctor.firstName} ${doctor.lastName}` : 'Specialist'}
-                specialty={doctor?.specialty}
+                name={doctor ? doctorFullName(doctor, locale) : t('confirmed.specialist')}
+                specialty={doctor ? specialtyLabel(doctor.specialty, locale) : undefined}
                 photoUrl={doctor?.photoUrl}
                 size={48}
               />
               <div className="min-w-0">
                 <p className="truncate text-[14px] font-semibold">
-                  {doctor
-                    ? `${doctor.title} ${doctor.firstName} ${doctor.lastName}`.trim()
-                    : 'Any available specialist'}
+                  {doctor ? doctorFullName(doctor, locale) : t('confirmed.anySpecialist')}
                 </p>
                 {doctor?.specialty && (
                   <p className="mt-0.5 truncate text-[12px] text-muted-foreground">
-                    {doctor.specialty}
+                    {specialtyLabel(doctor.specialty, locale)}
                   </p>
                 )}
               </div>
             </div>
 
             <dl className="flex gap-3 pt-4">
-              <Detail label="Date & time" value={`${when} · ${formatTime(booking.startAt.toISOString())}`} />
-              <Detail label="Service" value={service?.name ?? '—'} />
-              <Detail label="Ref" value={reference} />
+              <Detail label={t('confirmed.dateTime')} value={`${when} · ${formatTime(booking.startAt.toISOString(), locale)}`} />
+              <Detail label={t('confirmed.service')} value={(locale === 'ar' ? service?.nameAr : null) ?? service?.name ?? '—'} />
+              <Detail label={t('confirmed.ref')} value={reference} />
             </dl>
           </div>
 
@@ -87,37 +88,35 @@ export default async function ConfirmedPage({
               className="press-scale flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-control border bg-surface px-3 text-[13px] font-semibold text-primary hover:bg-tint-teal"
             >
               <CalendarPlus className="h-4 w-4 shrink-0" aria-hidden />
-              Add to calendar
+              {t('confirmed.addCalendar')}
             </a>
             <Link
               href="/account/appointments"
               className="press-scale flex min-h-[48px] flex-1 items-center justify-center rounded-control bg-primary px-3 text-[13px] font-semibold text-primary-foreground hover:bg-primary/90"
             >
-              View appointment
+              {t('confirmed.view')}
             </Link>
           </div>
 
           <p className="mt-4 flex gap-2.5 rounded-control border border-tint-gold-border bg-tint-gold p-3.5 text-[12.5px] leading-relaxed text-accent-foreground">
             <IdCard className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
             <span>
-              <b>Before you visit:</b> bring your Civil ID and arrive about 10 minutes early so
-              reception can check you in. Your specialist will explain any preparation you need at
-              or before the visit.
+              <b>{t('confirmed.before')}</b> {t('confirmed.beforeBody')}
             </span>
           </p>
 
           <p className="mt-3.5 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-[12.5px] text-muted-foreground">
             <LifeBuoy className="h-4 w-4 shrink-0" aria-hidden />
-            Need to change something?{' '}
+            {t('confirmed.change')}{' '}
             <Link
               href={`/account/appointments/${booking.id}/reschedule`}
               className="font-semibold text-primary hover:underline"
             >
-              Reschedule
+              {t('confirmed.reschedule')}
             </Link>
             <span aria-hidden>·</span>
             <Link href="/account/appointments" className="font-semibold text-primary hover:underline">
-              Manage in My visits
+              {t('confirmed.manage')}
             </Link>
           </p>
         </div>
@@ -132,7 +131,7 @@ function Detail({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0 flex-1">
       <dt className="text-[11px] text-muted-foreground">{label}</dt>
-      <dd className="mt-0.5 truncate text-[13.5px] font-semibold">{value}</dd>
+      <dd className="mt-0.5 break-words text-[13.5px] font-semibold leading-snug">{value}</dd>
     </div>
   );
 }

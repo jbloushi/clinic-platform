@@ -1,4 +1,8 @@
 'use client';
+import { useLocale, useT } from '@/lib/i18n/client';
+import { intlLocale } from '@/lib/i18n';
+import { policyErrorMessage } from '@/lib/booking/policy-messages';
+import { CLINIC_TIME_ZONE, clinicDayKey, dayKeyToDate } from '@/lib/clinic-time';
 
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -30,6 +34,8 @@ export function RescheduleFlow({
   slots: Slot[];
   currentStart: string;
 }) {
+  const t = useT();
+  const locale = useLocale();
   const router = useRouter();
   const [selected, setSelected] = useState<Slot | null>(null);
   const [busy, setBusy] = useState(false);
@@ -41,7 +47,7 @@ export function RescheduleFlow({
       // The time they already hold isn't a move — leave it out so it can't be
       // "rescheduled" onto itself.
       if (slot.start === currentStart) continue;
-      const day = slot.start.slice(0, 10);
+      const day = clinicDayKey(slot.start);
       const list = map.get(day) ?? [];
       list.push(slot);
       map.set(day, list);
@@ -73,9 +79,8 @@ export function RescheduleFlow({
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(
-          data.error === 'slot_conflict'
-            ? 'That time was just taken. Your original appointment is unchanged — please pick another.'
-            : 'We could not move this appointment. Your original time is unchanged.',
+          policyErrorMessage(data, locale) ??
+            (data.error === 'slot_conflict' ? t('resched.conflict') : t('resched.failed')),
         );
         setSelected(null);
         router.refresh();
@@ -84,7 +89,7 @@ export function RescheduleFlow({
       router.push('/account/appointments');
       router.refresh();
     } catch {
-      setError('We could not reach the clinic. Your original time is unchanged.');
+      setError(t('resched.offline'));
     } finally {
       setBusy(false);
     }
@@ -94,20 +99,20 @@ export function RescheduleFlow({
     return (
       <div className="space-y-3">
         <p className="rounded-card border bg-surface p-5 text-[13.5px] leading-relaxed text-muted-foreground">
-          {doctorName} has no other open times in the next two weeks.
+          {t('resched.noOther', { doctor: doctorName })}
         </p>
         <Link
           href={`/account/appointments/${bookingId}/reschedule/change`}
           className="block rounded-card border border-dashed border-primary/40 bg-tint-teal/40 p-4 text-center text-[13px] font-medium text-primary press-scale hover:border-primary"
         >
-          Try a different doctor, service, or branch →
+          {t('resched.tryDifferent')}
         </Link>
       </div>
     );
   }
 
   const selectedDayLabel = selectedDate
-    ? new Date(`${selectedDate}T00:00:00`).toLocaleDateString('en-US', {
+    ? dayKeyToDate(selectedDate).toLocaleDateString(intlLocale(locale), { timeZone: CLINIC_TIME_ZONE,
         weekday: 'short',
         day: 'numeric',
         month: 'short',
@@ -116,7 +121,7 @@ export function RescheduleFlow({
 
   return (
     <div>
-      <h2 className="mb-2.5 text-[14.5px] font-semibold">Choose a day</h2>
+      <h2 className="mb-2.5 text-[14.5px] font-semibold">{t('resched.chooseDay')}</h2>
       <AvailabilityDayPicker
         days={days}
         value={selectedDate}
@@ -130,15 +135,15 @@ export function RescheduleFlow({
         href={`/account/appointments/${bookingId}/reschedule/change`}
         className="mt-4 block text-[12.5px] font-medium text-primary hover:underline"
       >
-        Want a different doctor, service, or branch instead? →
+        {t('resched.wantDifferent')}
       </Link>
 
-      <h2 className="mb-2.5 mt-6 text-[14.5px] font-semibold">Available times</h2>
+      <h2 className="mb-2.5 mt-6 text-[14.5px] font-semibold">{t('resched.available')}</h2>
       <TimeSlotPicker
         slots={daySlots}
         selectedStart={selected?.start}
         onSelect={setSelected}
-        emptyDescription={`${doctorName} has no open times on ${selectedDayLabel}.`}
+        emptyDescription={t('resched.noTimesDay', { doctor: doctorName, day: selectedDayLabel })}
       />
 
       {error && (
@@ -154,14 +159,14 @@ export function RescheduleFlow({
         <div className="min-w-0 flex-1">
           {selected ? (
             <>
-              <p className="text-[11px] text-muted-foreground">New time</p>
+              <p className="text-[11px] text-muted-foreground">{t('resched.newTime')}</p>
               <p className="truncate text-[14px] font-semibold">
-                {selectedDayLabel} · {formatTime(selected.start)}
+                {selectedDayLabel} · {formatTime(selected.start, locale)}
               </p>
             </>
           ) : (
             <p className="text-[12.5px] text-muted-foreground">
-              {serviceName ? `${serviceName} · ` : ''}Select a time to continue
+              {serviceName ? `${serviceName} · ` : ''}{t('resched.selectTime')}
             </p>
           )}
         </div>
@@ -176,7 +181,7 @@ export function RescheduleFlow({
               : 'cursor-not-allowed bg-muted text-muted-foreground',
           )}
         >
-          {busy ? 'Moving…' : 'Confirm new time'}
+          {busy ? t('resched.moving') : t('resched.confirm')}
         </button>
       </div>
     </div>

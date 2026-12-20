@@ -3,8 +3,7 @@ import { z } from 'zod';
 import { prisma } from '@/lib/db';
 import { requireStaff } from '@/lib/auth/guards';
 import { getDataProvider } from '@/lib/data';
-import { useMock } from '@/lib/env';
-import { writeEncounter } from '@/lib/data/openemr/encounter-write';
+import { canOpenChart, logChartAccess } from '@/lib/clinical/access';
 
 const bodySchema = z.object({
   patientId: z.string().min(1),
@@ -19,6 +18,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const { id: appointmentId } = await params;
   const parsed = bodySchema.safeParse(await req.json().catch(() => ({})));
   if (!parsed.success) return NextResponse.json({ error: 'invalid_input' }, { status: 400 });
+
+  // A doctor signs only for patients they are treating.
+  if (!(await canOpenChart(staff, parsed.data.patientId))) {
+    await logChartAccess(staff, parsed.data.patientId, 'access_denied', `sign on appointment ${appointmentId}`);
+    return NextResponse.json({ error: 'forbidden' }, { status: 403 });
+  }
 
   // Audit first, unconditionally. Whatever happens downstream, the record that
   // this clinician signed this note at this time must exist.
@@ -36,19 +41,18 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   // clinician will look for it — so a failure here is reported rather than
   // swallowed, even though the note is already durably recorded above.
   let emrWarning: string | undefined;
-  if (!useMock) {
-    try {
-      await writeEncounter({
-        patientId: parsed.data.patientId,
-        practitionerId: staff.openemrUserId,
-        appointmentId,
-        chiefComplaint: parsed.data.chiefComplaint,
-        note: parsed.data.note,
-        prescription: parsed.data.prescription ?? undefined,
-      });
-    } catch (e: any) {
-      emrWarning = `encounter_not_written: ${e?.message ?? e}`;
-    }
+  try {
+    await getDataProvider().createEncounter({
+      patientId: parsed.data.patientId,
+      practitionerId: staff.openemrUserId,
+      appointmentId,
+      chiefComplaint: parsed.data.chiefComplaint,
+      note: parsed.data.note,
+      prescription: parsed.data.prescription ?? undefined,
+      signedBy: `staff:${staff.id}`,
+    });
+  } catch (e: any) {
+    emrWarning = `encounter_not_written: ${e?.message ?? e}`;
   }
 
   // Best-effort: mark the appointment completed in OpenEMR. The note is what
@@ -59,5 +63,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     /* leave the status alone rather than failing the sign */
   }
 
+  await logChartAccess(staff, parsed.data.patientId, 'sign_visit', `appointment ${appointmentId}`).catch(() => undefined);
   return NextResponse.json({ ok: true, warning: emrWarning });
 }

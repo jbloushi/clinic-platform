@@ -114,6 +114,8 @@ describe('createAutoAssignedBookingHold concurrency', () => {
       startAt,
       endAt,
       bookingEntryPath: 'SERVICE_PATH' as const,
+      // These test concurrency, not the booking window; the fixtures sit years out.
+      skipPolicy: true,
     };
 
     const [first, second] = await Promise.all([
@@ -150,6 +152,8 @@ describe('createAutoAssignedBookingHold concurrency', () => {
       startAt,
       endAt,
       bookingEntryPath: 'SERVICE_PATH' as const,
+      // These test concurrency, not the booking window; the fixtures sit years out.
+      skipPolicy: true,
     };
 
     const already = await createAutoAssignedBookingHold(input);

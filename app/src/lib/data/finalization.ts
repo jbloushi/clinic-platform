@@ -2,6 +2,9 @@ import type { BookingHold } from '@prisma/client';
 import { prisma } from '@/lib/db';
 import { getDataProvider } from '@/lib/data';
 import { ensureEmrPatientId } from './patient-link';
+import { notifyBookingConfirmed } from '@/lib/notify';
+import { queueCalendarSync } from '@/lib/calendar/sync';
+import { policyForHold } from '@/lib/booking/policy';
 
 /**
  * The step that turns a paid (or pay-later) hold into a real OpenEMR
@@ -42,10 +45,15 @@ export async function finalizeBooking(holdId: string): Promise<FinalizeResult> {
     where: { bookingHoldId: holdId },
     orderBy: { createdAt: 'desc' },
   });
+  // Pay-at-clinic only counts when the booking policy offers it (or doesn't
+  // require payment at all); the finalize route refuses it otherwise, this is
+  // the backstop for any other caller.
+  const policy = await policyForHold(hold);
+  const payLaterAllowed = policy.allowPayAtClinic || !policy.paymentRequired;
   const paymentSatisfied =
     (hold.servicePriceSnapshot ?? 0) === 0 ||
     payment?.status === 'succeeded' ||
-    payment?.method === 'cash';
+    (payment?.method === 'cash' && payLaterAllowed);
   if (!paymentSatisfied) return { ok: false, reason: 'payment_pending' };
 
   await prisma.bookingChange.create({
@@ -79,6 +87,10 @@ export async function finalizeBooking(holdId: string): Promise<FinalizeResult> {
     await prisma.bookingChange.create({
       data: { bookingId: hold.id, type: 'CONFIRMED', newData: { openemrAppointmentId: appt.id } },
     });
+    // Only this branch transitions a hold to confirmed, so the message goes out
+    // once per booking even though finalizeBooking itself is retried.
+    void notifyBookingConfirmed(confirmed.id);
+    queueCalendarSync(confirmed.id);
     return { ok: true, hold: confirmed };
   } catch (e: any) {
     return await failFinalization(hold, e?.message ?? String(e));
@@ -95,3 +107,4 @@ async function failFinalization(hold: BookingHold, message: string): Promise<Fin
 
 /** Same function, safe to call again — see the idempotency check above. */
 export const retryFinalization = finalizeBooking;
+

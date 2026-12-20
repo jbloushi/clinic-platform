@@ -3,31 +3,34 @@ import { MapPin } from 'lucide-react';
 import { PatientShell } from '@/components/domain/patient-shell';
 import { EmptyState } from '@/components/domain/states';
 import { listBranches } from '@/lib/data/reference-repo';
-import { getLocale } from '@/lib/i18n-server';
+import { getT } from '@/lib/i18n/server';
 
 export const revalidate = 300;
 
-export const metadata = { title: 'Branches' };
+export async function generateMetadata() {
+  const { t } = await getT();
+  return { title: t('nav.branches') };
+}
 
 export default async function BranchesPage() {
-  const [locale, branches] = await Promise.all([
-    getLocale(),
+  const [{ t, locale }, branches] = await Promise.all([
+    getT(),
     listBranches({ publishedOnly: true }),
   ]);
 
   return (
     <PatientShell>
       <div className="mx-auto max-w-5xl px-5 py-10 md:px-8 md:py-12">
-        <p className="text-sm font-semibold text-primary">Branches</p>
+        <p className="text-sm font-semibold text-primary">{t('browse.branch.eyebrow')}</p>
         <h1 className="mt-2 font-editorial text-[28px] font-semibold tracking-tight md:text-4xl">
-          Care closer to you
+          {t('browse.branch.title')}
         </h1>
 
         {branches.length === 0 ? (
           <div className="mt-8 rounded-card border bg-surface">
             <EmptyState
-              title="No branches published yet"
-              description="Please check back shortly, or contact the clinic for locations."
+              title={t('browse.branch.none')}
+              description={t('browse.branch.noneDesc')}
             />
           </div>
         ) : (

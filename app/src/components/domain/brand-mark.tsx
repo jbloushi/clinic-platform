@@ -1,4 +1,5 @@
 import { cn } from '@/lib/utils';
+import { Bi } from './bi';
 
 /**
  * Set this to a repository asset path once an approved clinic logo exists
@@ -12,6 +13,10 @@ const LOGO_SRC: string | null = null;
 export const CLINIC_NAME = 'Dr. Al Jarallah Clinic';
 export const CLINIC_NAME_SHORT = 'Dr. Al Jarallah';
 export const CLINIC_DESCRIPTOR = 'Obesity & Oncology · Kuwait';
+
+export const CLINIC_NAME_AR = 'عيادة د. الجارالله';
+export const CLINIC_NAME_SHORT_AR = 'د. الجارالله';
+export const CLINIC_DESCRIPTOR_AR = 'السمنة والأورام · الكويت';
 
 type Variant = 'surface' | 'on-brand';
 
@@ -72,14 +77,14 @@ export function ClinicBrand({
   variant = 'surface',
   size = 40,
   short = false,
-  descriptor = CLINIC_DESCRIPTOR,
+  descriptor,
   className,
 }: {
   variant?: Variant;
   size?: number;
   /** Use the shortened name — mobile headers where width is tight. */
   short?: boolean;
-  /** Pass null to render the name alone. */
+  /** Omit for the standard descriptor (in both languages); pass null to render the name alone. */
   descriptor?: string | null;
   className?: string;
 }) {
@@ -95,16 +100,16 @@ export function ClinicBrand({
             short ? 'text-[16px]' : 'text-[17px]',
           )}
         >
-          {short ? CLINIC_NAME_SHORT : CLINIC_NAME}
+          {short ? <Bi en={CLINIC_NAME_SHORT} ar={CLINIC_NAME_SHORT_AR} /> : <Bi en={CLINIC_NAME} ar={CLINIC_NAME_AR} />}
         </span>
-        {descriptor && (
+        {descriptor !== null && (
           <span
             className={cn(
               'block truncate text-[11.5px] font-semibold tracking-[0.01em]',
               onBrand ? 'text-surface-soft/70' : 'text-accent-foreground',
             )}
           >
-            {descriptor}
+            {descriptor === undefined ? <Bi en={CLINIC_DESCRIPTOR} ar={CLINIC_DESCRIPTOR_AR} /> : descriptor}
           </span>
         )}
       </span>

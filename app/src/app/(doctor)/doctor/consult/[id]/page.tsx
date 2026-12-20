@@ -7,6 +7,8 @@ import { getDataProvider } from '@/lib/data';
 import { getWalletBalance } from '@/lib/data/platform-repo';
 import type { MedicalHistory } from '@/lib/data/types';
 import { ConsultWorkspace } from './workspace';
+import { authorizeChart } from '@/lib/clinical/access';
+import { ChartDenied } from '@/components/domain/chart-denied';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,6 +36,7 @@ export default async function ConsultPage({
   if (!appointment) notFound();
 
   const patientId = patientParam ?? appointment.patientId;
+  if (!(await authorizeChart(staff, patientId, `consult ${id}`))) return <ChartDenied />;
   const [patient, history] = await Promise.all([
     dp.getPatientById(patientId),
     dp.getPatientMedicalHistory(patientId).catch(() => EMPTY_HISTORY),
@@ -48,6 +51,9 @@ export default async function ConsultPage({
 
   // Wallet balance is billing data, not clinical. Only look it up for roles
   // authorised to see it, so it can't leak through props to the client.
+  const identityForCivil = await prisma.patientIdentity
+    .findUnique({ where: { openemrPatientUuid: patientId }, select: { civilIdLast4: true } })
+    .catch(() => null);
   const canSeeWallet = staff.role === 'admin';
   let walletBalanceMinor: number | undefined;
   if (canSeeWallet) {
@@ -76,6 +82,7 @@ export default async function ConsultPage({
         history={history}
         walletBalanceMinor={walletBalanceMinor}
         canSeeWallet={canSeeWallet}
+        civilIdLast4={identityForCivil?.civilIdLast4 ?? null}
         originBookingId={originBooking?.id}
       />
     </div>

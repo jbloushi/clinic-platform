@@ -12,11 +12,18 @@ import { getDataProvider } from '@/lib/data';
 import { getWalletBalance, listWalletTransactions } from '@/lib/data/platform-repo';
 import { formatCurrency, formatDateTime } from '@/lib/utils';
 import { prisma } from '@/lib/db';
+import { requireStaff } from '@/lib/auth/guards';
+import { logChartAccess } from '@/lib/clinical/access';
+import { CivilIdCard } from './civil-id-card';
+import { MergeCard } from './merge-card';
+import { dataProviderKind } from '@/lib/env';
 
 export const dynamic = 'force-dynamic';
 
 export default async function PatientProfilePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const staff = await requireStaff(['reception', 'admin', 'finance']);
+  await logChartAccess(staff, id, 'view_demographics');
   const dp = getDataProvider();
   const patient = await dp.getPatientById(id);
   if (!patient) notFound();
@@ -61,6 +68,14 @@ export default async function PatientProfilePage({ params }: { params: Promise<{
               </dl>
             </CardContent>
           </Card>
+          <div className="mt-4">
+            <CivilIdCard patientId={id} initialLast4={identity?.civilIdLast4 ?? null} />
+          </div>
+          {staff.role === 'admin' && dataProviderKind === 'database' && (
+            <div className="mt-4">
+              <MergeCard patientId={id} mrn={patient.openemrPid} />
+            </div>
+          )}
         </TabsContent>
 
         <TabsContent value="appointments">

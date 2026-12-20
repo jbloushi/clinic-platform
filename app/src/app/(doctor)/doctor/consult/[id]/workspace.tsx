@@ -53,6 +53,7 @@ export function ConsultWorkspace({
   history,
   walletBalanceMinor,
   canSeeWallet = false,
+  civilIdLast4 = null,
   originBookingId,
 }: {
   appointment: Appointment;
@@ -60,6 +61,7 @@ export function ConsultWorkspace({
   history: MedicalHistory;
   walletBalanceMinor?: number;
   canSeeWallet?: boolean;
+  civilIdLast4?: string | null;
   /** Platform booking behind this visit, so a follow-up can continue the case. */
   originBookingId?: string;
 }) {
@@ -201,6 +203,7 @@ export function ConsultWorkspace({
         visitType={appointment.serviceName ?? appointment.reason ?? undefined}
         walletBalanceMinor={walletBalanceMinor}
         canSeeWallet={canSeeWallet}
+        civilIdLast4={civilIdLast4}
         action={
           signed ? (
             <span className="inline-flex min-h-[44px] items-center gap-2 rounded-control bg-tint-teal px-4 text-[13.5px] font-semibold text-primary">

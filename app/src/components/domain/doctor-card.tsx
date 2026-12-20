@@ -1,9 +1,12 @@
+'use client';
+
 import Link from 'next/link';
 import { Building2, Languages } from 'lucide-react';
 import { DoctorAvatar } from './avatar';
 import { cn, formatPrice } from '@/lib/utils';
+import { useLocale, useT } from '@/lib/i18n/client';
 import { specialtyColor } from '@/lib/specialty-colors';
-import { formatSpecialistRole, type NextAvailable } from '@/lib/specialist-meta';
+import { doctorFullName, formatNextAvailable, formatSpecialistRole, specialtyLabel, type NextAvailable } from '@/lib/specialist-meta';
 import type { Practitioner } from '@/lib/data/types';
 
 /**
@@ -35,9 +38,11 @@ export function DoctorCard({
   branchSlug?: string;
   className?: string;
 }) {
-  const fullName = `${specialist.title} ${specialist.firstName} ${specialist.lastName}`.trim();
+  const t = useT();
+  const locale = useLocale();
+  const fullName = doctorFullName(specialist, locale);
   const color = specialtyColor(specialist.specialty);
-  const roleLabel = formatSpecialistRole(specialist.role);
+  const roleLabel = formatSpecialistRole(specialist.role, locale);
   const showFee = specialist.consultationFeeMinor > 0;
   const profileHref = `/doctors/${specialist.id}${branchSlug ? `?branch=${branchSlug}` : ''}`;
 
@@ -71,7 +76,7 @@ export function DoctorCard({
             )}
           >
             <span aria-hidden className={cn('h-1.5 w-1.5 rounded-full', color.dot)} />
-            {specialist.specialty}
+            {specialtyLabel(specialist.specialty, locale)}
           </span>
         </div>
       </div>
@@ -95,34 +100,34 @@ export function DoctorCard({
 
       <div className="mt-3.5 flex items-end justify-between gap-3 border-t border-muted pt-3.5">
         <div className="min-w-0">
-          <p className="text-[11px] text-muted-foreground">Next available</p>
+          <p className="text-[11px] text-muted-foreground">{t('doctor.nextAvailable')}</p>
           <p
             className={cn(
               'mt-0.5 truncate text-[13px] font-semibold',
               nextAvailable ? 'text-primary' : 'text-muted-foreground',
             )}
           >
-            {nextAvailable?.label ?? 'No open times this week'}
+            {nextAvailable ? formatNextAvailable(nextAvailable.iso, locale) : t('doctor.noOpenTimes')}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2.5">
           {showFee && (
             <span className="font-editorial text-[14px] font-semibold tabular-nums">
-              {formatPrice(specialist.consultationFeeMinor, specialist.currency)}
+              {formatPrice(specialist.consultationFeeMinor, specialist.currency, locale)}
             </span>
           )}
           <Link
             href={profileHref}
             className="press-scale inline-flex min-h-[44px] items-center rounded-control px-2.5 text-[13px] font-semibold text-primary hover:bg-tint-teal"
           >
-            Profile
+            {t('doctor.profile')}
           </Link>
           <Link
             href={`${profileHref}#booking`}
-            aria-label={`Book an appointment with ${fullName}`}
+            aria-label={t('doctor.bookWith', { name: fullName })}
             className="press-scale inline-flex min-h-[44px] items-center rounded-control bg-primary px-4 text-[13px] font-semibold text-primary-foreground hover:bg-primary/90"
           >
-            Book
+            {t('doctor.book')}
           </Link>
         </div>
       </div>

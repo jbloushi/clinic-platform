@@ -1,4 +1,9 @@
 'use client';
+import { useLocale, useT } from '@/lib/i18n/client';
+import { formatPrice } from '@/lib/utils';
+import { plural } from '@/lib/i18n/translate';
+import type { MessageKey } from '@/lib/i18n/translate';
+import { addDays, clinicTodayKey } from '@/lib/clinic-time';
 
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight, Check, Layers } from 'lucide-react';
@@ -104,11 +109,13 @@ function DepartmentPicker({
   departments: DepartmentOpt[];
   onSelect: (d: DepartmentOpt) => void;
 }) {
+  const t = useT();
+  const locale = useLocale();
   if (departments.length === 0) {
     return (
       <Card>
         <CardContent className="p-0">
-          <EmptyState title="No departments available" description="No department has a bookable service at this branch yet." />
+          <EmptyState title={t('book.noDepartments')} description={t('book.noDepartmentsDesc')} />
         </CardContent>
       </Card>
     );
@@ -131,7 +138,7 @@ function DepartmentPicker({
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[14px] font-semibold">{d.name}</span>
             <span className="block truncate text-[12px] text-muted-foreground">
-              {d.services.length} service{d.services.length === 1 ? '' : 's'}
+              {plural(locale, 'book.servicesCount', d.services.length)}
             </span>
           </span>
           <ChevronRight className="h-4 w-4 shrink-0 text-primary rtl:rotate-180" aria-hidden />
@@ -150,6 +157,8 @@ function ServicePicker({
   onSelect: (s: ServiceOpt) => void;
   onBack: () => void;
 }) {
+  const t = useT();
+  const locale = useLocale();
   return (
     <div className="space-y-4">
       <button
@@ -157,7 +166,7 @@ function ServicePicker({
         onClick={onBack}
         className="flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
       >
-        <ChevronLeft className="h-4 w-4" /> Change department
+        <ChevronLeft className="h-4 w-4 rtl:rotate-180" /> {t('book.changeDepartment')}
       </button>
       <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">{department.name}</p>
       <div className="grid gap-2 sm:grid-cols-2">
@@ -166,13 +175,13 @@ function ServicePicker({
             key={s.id}
             type="button"
             onClick={() => onSelect(s)}
-            className="flex min-h-[44px] items-center justify-between rounded-lg border bg-card p-4 text-left transition-all press-scale hover:border-primary/40 hover:shadow-sm"
+            className="flex min-h-[44px] items-center justify-between rounded-lg border bg-card p-4 text-start transition-all press-scale hover:border-primary/40 hover:shadow-sm"
           >
             <div className="min-w-0">
               <p className="text-sm font-semibold">{s.name}</p>
-              <p className="text-xs text-muted-foreground tabular-nums">{s.durationMinutes} min</p>
+              <p className="text-xs text-muted-foreground tabular-nums">{t('common.minutes', { n: s.durationMinutes })}</p>
             </div>
-            <p className="ml-3 shrink-0 text-sm font-semibold tabular-nums">{formatCurrency(s.priceMinor, s.currency)}</p>
+            <p className="ms-3 shrink-0 text-sm font-semibold tabular-nums">{formatPrice(s.priceMinor, s.currency, locale)}</p>
           </button>
         ))}
       </div>
@@ -180,10 +189,10 @@ function ServicePicker({
   );
 }
 
-const RANGE_PRESETS: { key: string; label: string; days: number; offsetDays?: number }[] = [
-  { key: 'this-week', label: 'This week', days: 7 },
-  { key: 'next-week', label: 'Next week', days: 7, offsetDays: 7 },
-  { key: 'this-month', label: 'Next 30 days', days: 30 },
+const RANGE_PRESETS: { key: string; label: MessageKey; days: number; offsetDays?: number }[] = [
+  { key: 'this-week', label: 'book.range.thisWeek', days: 7 },
+  { key: 'next-week', label: 'book.range.nextWeek', days: 7, offsetDays: 7 },
+  { key: 'this-month', label: 'book.range.next30', days: 30 },
 ];
 
 function RangePicker({
@@ -195,13 +204,11 @@ function RangePicker({
   onSelect: (r: DateRange) => void;
   onBack: () => void;
 }) {
+  const t = useT();
+  const locale = useLocale();
   const [preset, setPreset] = useState<string | 'custom'>('this-week');
   const [customFrom, setCustomFrom] = useState('');
   const [customTo, setCustomTo] = useState('');
-
-  function toISODate(d: Date) {
-    return d.toISOString().slice(0, 10);
-  }
 
   function continueWithRange() {
     if (preset === 'custom') {
@@ -210,11 +217,8 @@ function RangePicker({
       return;
     }
     const chosen = RANGE_PRESETS.find((p) => p.key === preset)!;
-    const from = new Date();
-    from.setDate(from.getDate() + (chosen.offsetDays ?? 0));
-    const to = new Date(from);
-    to.setDate(to.getDate() + chosen.days - 1);
-    onSelect({ from: toISODate(from), to: toISODate(to) });
+    const from = addDays(clinicTodayKey(), chosen.offsetDays ?? 0);
+    onSelect({ from, to: addDays(from, chosen.days - 1) });
   }
 
   const customInvalid = preset === 'custom' && customFrom && customTo && customFrom > customTo;
@@ -226,24 +230,24 @@ function RangePicker({
         onClick={onBack}
         className="flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
       >
-        <ChevronLeft className="h-4 w-4" /> Change service
+        <ChevronLeft className="h-4 w-4 rtl:rotate-180" /> {t('book.changeService')}
       </button>
 
       <Card>
         <CardContent className="flex items-center justify-between gap-3 pt-5">
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold">{service.name}</p>
-            <p className="text-xs text-muted-foreground tabular-nums">{service.durationMinutes} min</p>
+            <p className="text-xs text-muted-foreground tabular-nums">{t('common.minutes', { n: service.durationMinutes })}</p>
           </div>
           <p className="shrink-0 text-sm font-semibold tabular-nums">
-            {formatCurrency(service.priceMinor, service.currency)}
+            {formatPrice(service.priceMinor, service.currency, locale)}
           </p>
         </CardContent>
       </Card>
 
       <fieldset>
         <legend className="text-[12px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
-          When would you like to be seen?
+          {t('book.range.when')}
         </legend>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           {RANGE_PRESETS.map((p) => {
@@ -259,7 +263,7 @@ function RangePicker({
                   active ? 'border-primary bg-tint-teal text-primary' : 'hover:border-primary/40',
                 )}
               >
-                {p.label}
+                {t(p.label)}
                 {active && <Check className="h-4 w-4" strokeWidth={3} />}
               </button>
             );
@@ -273,7 +277,7 @@ function RangePicker({
               preset === 'custom' ? 'border-primary bg-tint-teal text-primary' : 'hover:border-primary/40',
             )}
           >
-            Custom dates
+            {t('book.range.custom')}
             {preset === 'custom' && <Check className="h-4 w-4" strokeWidth={3} />}
           </button>
         </div>
@@ -281,27 +285,27 @@ function RangePicker({
         {preset === 'custom' && (
           <div className="mt-3 grid grid-cols-2 gap-2.5">
             <label className="text-xs font-medium text-muted-foreground">
-              From
+              {t('book.range.from')}
               <input
                 type="date"
                 value={customFrom}
-                min={toISODate(new Date())}
+                min={clinicTodayKey()}
                 onChange={(e) => setCustomFrom(e.target.value)}
                 className="mt-1 block w-full rounded-md border bg-card px-3 py-2 text-sm"
               />
             </label>
             <label className="text-xs font-medium text-muted-foreground">
-              To
+              {t('book.range.to')}
               <input
                 type="date"
                 value={customTo}
-                min={customFrom || toISODate(new Date())}
+                min={customFrom || clinicTodayKey()}
                 onChange={(e) => setCustomTo(e.target.value)}
                 className="mt-1 block w-full rounded-md border bg-card px-3 py-2 text-sm"
               />
             </label>
             {customInvalid && (
-              <p className="col-span-2 text-xs text-[#8A2E24]">End date must be on or after the start date.</p>
+              <p className="col-span-2 text-xs text-[#8A2E24]">{t('book.range.invalid')}</p>
             )}
           </div>
         )}
@@ -313,7 +317,7 @@ function RangePicker({
         onClick={continueWithRange}
         className="press-scale flex min-h-[44px] w-full items-center justify-center rounded-control bg-primary text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
       >
-        See available doctors
+        {t('book.range.seeDoctors')}
       </button>
     </div>
   );

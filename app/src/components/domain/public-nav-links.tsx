@@ -3,13 +3,15 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
+import { useT } from '@/lib/i18n/client';
+import type { MessageKey } from '@/lib/i18n/translate';
 
-export const PUBLIC_NAV = [
-  { href: '/departments', label: 'Departments' },
-  { href: '/services', label: 'Services' },
-  { href: '/doctors', label: 'Doctors' },
-  { href: '/branches', label: 'Branches' },
-] as const;
+export const PUBLIC_NAV: readonly { href: string; label: MessageKey }[] = [
+  { href: '/departments', label: 'nav.departments' },
+  { href: '/services', label: 'nav.services' },
+  { href: '/doctors', label: 'nav.doctors' },
+  { href: '/branches', label: 'nav.branches' },
+];
 
 /**
  * Section match, so `/doctors/mock-practitioner-1` still marks "Doctors".
@@ -23,6 +25,7 @@ function isActive(pathname: string, href: string): boolean {
 /** Desktop header links. */
 export function PublicNavLinks() {
   const pathname = usePathname();
+  const t = useT();
 
   return (
     <>
@@ -40,7 +43,7 @@ export function PublicNavLinks() {
                 : 'font-medium text-foreground/75 hover:bg-muted hover:text-foreground',
             )}
           >
-            {item.label}
+            {t(item.label)}
           </Link>
         );
       })}
@@ -51,6 +54,7 @@ export function PublicNavLinks() {
 /** The same destinations inside the mobile hamburger sheet. */
 export function PublicNavMenuLinks() {
   const pathname = usePathname();
+  const t = useT();
 
   return (
     <>
@@ -66,7 +70,7 @@ export function PublicNavMenuLinks() {
               active ? 'bg-tint-teal font-semibold text-primary' : 'font-medium hover:bg-muted',
             )}
           >
-            {item.label}
+            {t(item.label)}
           </Link>
         );
       })}

@@ -1,18 +1,14 @@
 import { env } from './env';
 
 /**
- * WhatsApp Cloud API client — the actual delivery channel for patient messages.
+ * WhatsApp Cloud API client, used only when MESSAGING_TRANSPORT=meta.
  *
- * Chatwoot is deliberately not in this path. It is an agent inbox, not a
- * gateway: routing outbound traffic through it adds a hop that can fail on its
- * own, and makes automated sends indistinguishable from an agent typing. So the
- * message goes to Meta directly here, and Chatwoot receives a private note
- * afterwards (see lib/chatwoot.ts) purely so a human picking up the
- * conversation can see what the system already sent.
- *
- * Every outbound-initiated message must be a Meta-approved template. WhatsApp
- * rejects free-form text outside an open 24-hour customer service window
- * regardless of what we send, so there is no plain-text fallback to offer.
+ * The clinic's chosen path (DECISION_LOG D13) is Chatwoot as the single
+ * WhatsApp gateway — Evolution API for the prototype, the WhatsApp Cloud inbox
+ * in production — so agents see every message in one thread. This direct
+ * client remains for deployments without Chatwoot. Every outbound-initiated
+ * message here must be a Meta-approved template; WhatsApp rejects free-form
+ * text outside an open 24-hour customer service window.
  */
 
 export class WhatsAppError extends Error {
@@ -41,6 +37,15 @@ function assertConfigured(templateName: string, templateEnvVar: string) {
       `WhatsApp Cloud API not configured — missing ${missing.map(([k]) => k).join(', ')}`,
     );
   }
+}
+
+/**
+ * Generic template send for MESSAGING_TRANSPORT=meta (lib/messaging.ts).
+ * Body parameters are positional, matching the template's {{1}}, {{2}}…
+ */
+export async function sendTemplateMessage(mobile: string, templateName: string, bodyParams: string[]): Promise<void> {
+  assertConfigured(templateName, 'template name');
+  await sendTemplate(mobile, templateName, bodyParams);
 }
 
 /**

@@ -1,3 +1,4 @@
+import { clinicDayKey } from '@/lib/clinic-time';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/db';
@@ -5,6 +6,9 @@ import { getSession } from '@/lib/auth/session';
 import { getDataProvider } from '@/lib/data';
 import { getBookableService } from '@/lib/data/service-catalog';
 import { ensureEmrPatientId, slotKey } from '@/lib/data/patient-link';
+import { cancellationTerms, countReschedules, policyForHold, rescheduleTerms } from '@/lib/booking/policy';
+import { performCancellation } from '@/lib/booking/actions';
+import { queueCalendarSync } from '@/lib/calendar/sync';
 
 const bodySchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('cancel') }),
@@ -60,22 +64,30 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const actor = staff ? `staff:${staff.id}` : `patient:${patient!.id}`;
   const dp = getDataProvider();
 
-  if (parsed.data.action === 'cancel') {
-    await releaseBooking(booking.id, 'cancelled');
-
-    if (booking.openemrAppointmentId) {
-      // Best effort: the slot is already released on our side, and a stale
-      // "confirmed" in OpenEMR is safer than leaving our own state ambiguous.
-      await dp.updateAppointmentStatus(booking.openemrAppointmentId, 'cancelled').catch(() => {});
+  // Booking policy binds patients acting on their own booking; staff can
+  // always act (and are audited below).
+  if (!staffMayChange) {
+    const policy = await policyForHold(booking);
+    const terms =
+      parsed.data.action === 'cancel'
+        ? cancellationTerms(policy, booking.startAt)
+        : rescheduleTerms(policy, booking.startAt, await countReschedules(booking));
+    if (!terms.allowed) {
+      return NextResponse.json(
+        {
+          error: 'policy_violation',
+          reason: terms.reason,
+          cutoffHours: terms.reason === 'past_cutoff' ? terms.cutoffHours : undefined,
+          maxReschedules: terms.reason === 'too_many_reschedules' ? terms.maxReschedules : undefined,
+        },
+        { status: 422 },
+      );
     }
-    await prisma.payment
-      .updateMany({ where: { bookingHoldId: booking.id, status: 'pending' }, data: { status: 'failed' } })
-      .catch(() => {});
-    await audit(actor, 'booking.cancelled', booking.id, {
-      openemrAppointmentId: booking.openemrAppointmentId,
-    });
+  }
 
-    return NextResponse.json({ ok: true, status: 'cancelled' });
+  if (parsed.data.action === 'cancel') {
+    const { refundedMinor } = await performCancellation(booking, actor);
+    return NextResponse.json({ ok: true, status: 'cancelled', refundedMinor });
   }
 
   // ---- reschedule ----
@@ -89,7 +101,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   // The new time must be genuinely open for the same specialist — a reschedule
   // keeps the doctor, so there's no candidate pool to fall back through.
-  const day = start.slice(0, 10);
+  const day = clinicDayKey(start);
   const slots = await dp
     .getAvailableSlots(practitionerId, day, day, service?.durationMinutes, {
       branchId: booking.branchId ?? undefined,
@@ -189,15 +201,19 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     openemrAppointmentId,
   });
 
+  queueCalendarSync(booking.id);
+  queueCalendarSync(replacement.id);
   return NextResponse.json({ ok: true, bookingId: replacement.id });
 }
 
 /** Mark a booking finished and free its slot for someone else. */
 async function releaseBooking(id: string, status: 'cancelled' | 'expired') {
-  return prisma.bookingHold.update({
-    where: { id },
-    data: { status, activeSlotKey: null },
-  });
+  // The overlap locks go with it, or the freed time stays unbookable.
+  const [, hold] = await prisma.$transaction([
+    prisma.practitionerSlotLock.deleteMany({ where: { holdId: id } }),
+    prisma.bookingHold.update({ where: { id }, data: { status, activeSlotKey: null } }),
+  ]);
+  return hold;
 }
 
 async function audit(actor: string, action: string, target: string, metadata: unknown) {

@@ -1,5 +1,7 @@
+import { holdLabels } from '@/lib/booking/hold-labels';
 import { redirect } from 'next/navigation';
 import { BookShell } from '@/components/domain/book-shell';
+import { getT } from '@/lib/i18n/server';
 import { BookingSummary } from '@/components/domain/booking-summary';
 import { prisma } from '@/lib/db';
 import { DetailsForm } from './details-form';
@@ -11,6 +13,7 @@ export default async function BookV2DetailsPage({
 }: {
   searchParams: Promise<{ holdId?: string; branch?: string }>;
 }) {
+  const { t, locale } = await getT();
   const { holdId, branch } = await searchParams;
   if (!holdId) redirect('/book/v2');
 
@@ -23,14 +26,15 @@ export default async function BookV2DetailsPage({
   const settings = await prisma.assignmentSettings.findUnique({ where: { id: 'singleton' } });
   const revealDoctor = settings?.showDoctorNameBeforePayment ?? true;
   const showDoctor = revealDoctor || hold.assignmentMode !== 'AUTO';
+  const labels = await holdLabels(hold, locale);
 
   return (
-    <BookShell backHref="/book/v2" backLabel="Start over" title="Your details">
+    <BookShell backHref="/book/v2" backLabel={t('book.startOver')} title={t('book.details.title')}>
       <BookingSummary
-        doctorName={showDoctor ? hold.practitionerNameSnapshot ?? undefined : undefined}
+        doctorName={showDoctor ? labels.doctor : undefined}
         start={hold.startAt.toISOString()}
-        branchName={hold.branchNameSnapshot ?? undefined}
-        serviceName={hold.serviceNameSnapshot ?? undefined}
+        branchName={labels.branch}
+        serviceName={labels.service}
         className="mb-5"
       />
       <DetailsForm holdId={hold.id} branchSlug={branch} />

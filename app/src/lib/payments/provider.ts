@@ -25,6 +25,12 @@ export type PaymentSession = {
 export interface PaymentProvider {
   createSession(input: PaymentSessionInput): Promise<PaymentSession>;
   verifySession(paymentId: string): Promise<PaymentSession>;
+  /**
+   * Return money for a settled payment. Optional: a provider that can't refund
+   * programmatically leaves it out and the refund is recorded for finance to
+   * pay out manually.
+   */
+  refund?(paymentId: string, amountMinor: number): Promise<{ ok: boolean; error?: string }>;
   /** Returns null when the payload isn't a webhook this provider recognizes. */
   handleWebhook(payload: unknown, headers: Headers): Promise<{ paymentId: string; status: PaymentStatus } | null>;
 }

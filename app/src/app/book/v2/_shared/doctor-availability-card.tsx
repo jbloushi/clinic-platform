@@ -1,8 +1,12 @@
 'use client';
+import { useLocale, useT } from '@/lib/i18n/client';
+import { intlLocale, type Locale } from '@/lib/i18n';
+import type { TFunction } from '@/lib/i18n/translate';
+import { CLINIC_TIME_ZONE, addDays, clinicDayKey, clinicTodayKey } from '@/lib/clinic-time';
 
 import { Card, CardContent } from '@/components/ui/card';
 import { DoctorAvatar } from '@/components/domain/avatar';
-import { cn, formatCurrency, formatTime } from '@/lib/utils';
+import { cn, formatPrice, formatTime } from '@/lib/utils';
 
 export type PreviewSlot = { start: string; end: string };
 
@@ -31,7 +35,7 @@ export function DoctorAvailabilityCard({
   reservingSlotStart,
   onSlotClick,
   onMoreTimes,
-  moreTimesLabel = 'More times',
+  moreTimesLabel,
 }: {
   name: string;
   specialty: string;
@@ -47,6 +51,8 @@ export function DoctorAvailabilityCard({
   onMoreTimes: () => void;
   moreTimesLabel?: string;
 }) {
+  const t = useT();
+  const locale = useLocale();
   return (
     <Card className={highlight ? 'border-[1.5px] border-primary' : undefined}>
       <CardContent className="flex flex-col gap-3.5 pt-5">
@@ -59,12 +65,12 @@ export function DoctorAvailabilityCard({
             </div>
           </div>
           {priceMinor != null && (
-            <p className="shrink-0 text-[13px] font-semibold tabular-nums">{formatCurrency(priceMinor, currency)}</p>
+            <p className="shrink-0 text-[13px] font-semibold tabular-nums">{formatPrice(priceMinor, currency, locale)}</p>
           )}
         </div>
 
         {previewSlots.length === 0 ? (
-          <p className="text-[12.5px] text-muted-foreground">No availability in this range</p>
+          <p className="text-[12.5px] text-muted-foreground">{t('book.noAvailabilityRange')}</p>
         ) : (
           <div className="flex flex-wrap gap-1.5">
             {previewSlots.map((slot) => (
@@ -76,10 +82,10 @@ export function DoctorAvailabilityCard({
                 className="press-scale flex min-h-[52px] min-w-[68px] flex-col items-center justify-center rounded-control border bg-surface px-2.5 py-1.5 text-center hover:border-primary hover:bg-tint-teal disabled:opacity-60"
               >
                 <span className="text-[10.5px] font-medium uppercase tracking-wide text-muted-foreground">
-                  {formatDayLabel(slot.start)}
+                  {formatDayLabel(slot.start, locale, t)}
                 </span>
                 <span className="mt-0.5 text-[12.5px] font-semibold tabular-nums">
-                  {reservingSlotStart === slot.start ? '…' : formatTime(slot.start)}
+                  {reservingSlotStart === slot.start ? '…' : formatTime(slot.start, locale)}
                 </span>
               </button>
             ))}
@@ -90,7 +96,7 @@ export function DoctorAvailabilityCard({
                 'press-scale flex min-h-[52px] min-w-[68px] items-center justify-center rounded-control border border-dashed bg-surface px-2.5 text-center text-[12px] font-semibold text-primary hover:border-primary hover:bg-tint-teal',
               )}
             >
-              {moreTimesLabel}
+              {moreTimesLabel ?? t('book.moreTimes')}
             </button>
           </div>
         )}
@@ -99,12 +105,10 @@ export function DoctorAvailabilityCard({
   );
 }
 
-function formatDayLabel(startIso: string): string {
-  const date = new Date(startIso);
-  const today = new Date();
-  if (date.toDateString() === today.toDateString()) return 'Today';
-  const tomorrow = new Date(today);
-  tomorrow.setDate(today.getDate() + 1);
-  if (date.toDateString() === tomorrow.toDateString()) return 'Tomorrow';
-  return date.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' });
+function formatDayLabel(startIso: string, locale: Locale, t: TFunction): string {
+  const day = clinicDayKey(startIso);
+  const today = clinicTodayKey();
+  if (day === today) return t('date.today');
+  if (day === addDays(today, 1)) return t('date.tomorrow');
+  return new Date(startIso).toLocaleDateString(intlLocale(locale), { timeZone: CLINIC_TIME_ZONE, weekday: 'short', day: 'numeric' });
 }

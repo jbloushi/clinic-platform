@@ -1,6 +1,11 @@
+'use client';
+
+import { CLINIC_TIME_ZONE } from '@/lib/clinic-time';
 import Link from 'next/link';
 import { DoctorAvatar } from './avatar';
 import { cn, formatTime } from '@/lib/utils';
+import { useLocale, useT } from '@/lib/i18n/client';
+import { intlLocale } from '@/lib/i18n';
 
 /**
  * The appointment-in-progress card shown above each booking step, so the patient
@@ -29,26 +34,28 @@ export function BookingSummary({
   editHref?: string;
   className?: string;
 }) {
+  const t = useT();
+  const locale = useLocale();
   const date = new Date(start);
-  const when = `${date.toLocaleDateString('en-US', {
+  const when = `${date.toLocaleDateString(intlLocale(locale), { timeZone: CLINIC_TIME_ZONE,
     weekday: 'short',
     day: 'numeric',
     month: 'short',
-  })} · ${formatTime(start)}`;
+  })} · ${formatTime(start, locale)}`;
 
   const detail = [when, branchName].filter(Boolean).join(' · ');
 
   return (
     <div className={cn('flex items-center gap-3.5 rounded-card border bg-surface p-[15px]', className)}>
       <DoctorAvatar
-        name={doctorName ?? 'Any available specialist'}
+        name={doctorName ?? t('doctor.anyAvailable')}
         specialty={doctorSpecialty}
         photoUrl={doctorPhotoUrl}
         size={46}
       />
       <div className="min-w-0 flex-1">
         <p className="truncate text-[13.5px] font-semibold">
-          {doctorName ?? 'Any available specialist'}
+          {doctorName ?? t('doctor.anyAvailable')}
         </p>
         <p className="mt-0.5 truncate text-[12px] text-muted-foreground">{detail}</p>
         {serviceName && (
@@ -60,7 +67,7 @@ export function BookingSummary({
           href={editHref}
           className="inline-flex min-h-[44px] shrink-0 items-center rounded-control px-2 text-[12.5px] font-semibold text-primary hover:bg-tint-teal"
         >
-          Edit
+          {t('summary.edit')}
         </Link>
       )}
     </div>

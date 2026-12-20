@@ -1,10 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { prisma } from '@/lib/db';
 import { env } from '@/lib/env';
-import { normalizeMobile } from '@/lib/auth/mobile';
-import { logPrivateNote } from '@/lib/chatwoot';
-import { sendOtp } from '@/lib/whatsapp';
+import { isValidMobile, normalizeMobile } from '@/lib/auth/mobile';
+import { MOCK_OTP_CODE, issueOtp, requestIpFrom, revokeOtp } from '@/lib/auth/otp';
+import { sendOtpMessage } from '@/lib/messaging';
 
 const bodySchema = z.object({ mobile: z.string().min(6) });
 
@@ -13,27 +12,30 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: 'invalid_input' }, { status: 400 });
 
   const mobile = normalizeMobile(parsed.data.mobile);
-  const code = env.OTP_MODE === 'mock' ? '123456' : String(Math.floor(100000 + Math.random() * 900000));
+  if (!isValidMobile(mobile)) return NextResponse.json({ error: 'invalid_mobile' }, { status: 400 });
 
-  // Deliver before persisting: a code we failed to send shouldn't sit in the
-  // table as a live, unused credential. `sms` has no provider wired up yet —
-  // fail loudly rather than silently pretending the code went out.
-  if (env.OTP_MODE === 'whatsapp') {
-    try {
-      await sendOtp(mobile, code);
-    } catch (e: any) {
-      return NextResponse.json({ error: `otp_delivery_failed: ${e?.message ?? e}` }, { status: 502 });
-    }
-    // Annotate the agent inbox after the send, and never with the code itself —
-    // an agent needs to know a login code went out, not what it was.
-    void logPrivateNote(mobile, 'System sent a WhatsApp login code (valid 10 minutes).');
-  } else if (env.OTP_MODE === 'sms') {
-    return NextResponse.json({ error: 'otp_delivery_not_implemented' }, { status: 501 });
+  if (env.OTP_MODE === 'mock' && env.APP_ENV === 'production') {
+    // A fixed code in production would let anyone sign in as anyone.
+    return NextResponse.json({ error: 'otp_not_configured' }, { status: 503 });
   }
 
-  await prisma.otpCode.create({
-    data: { mobile, code, expiresAt: new Date(Date.now() + 10 * 60 * 1000) },
-  });
+  const issued = await issueOtp(mobile, requestIpFrom(req.headers));
+  if (!issued.ok) {
+    return NextResponse.json(
+      { error: issued.reason, retryAfterSec: issued.retryAfterSec },
+      { status: 429, headers: { 'Retry-After': String(issued.retryAfterSec) } },
+    );
+  }
 
-  return NextResponse.json({ ok: true, mock: env.OTP_MODE === 'mock' ? code : undefined });
+  if (env.OTP_MODE !== 'mock') {
+    try {
+      await sendOtpMessage(mobile, issued.code);
+    } catch (e: any) {
+      await revokeOtp(mobile);
+      console.error('[otp] delivery failed:', e);
+      return NextResponse.json({ error: 'otp_delivery_failed' }, { status: 502 });
+    }
+  }
+
+  return NextResponse.json({ ok: true, mobile, mock: env.OTP_MODE === 'mock' ? MOCK_OTP_CODE : undefined });
 }

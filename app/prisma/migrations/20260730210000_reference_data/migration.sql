@@ -1,9 +1,9 @@
 -- AlterTable
-ALTER TABLE `bookinghold` ADD COLUMN `branchId` VARCHAR(191) NULL,
+ALTER TABLE `BookingHold` ADD COLUMN `branchId` VARCHAR(191) NULL,
     ADD COLUMN `openemrFacilityId` INTEGER NULL;
 
 -- AlterTable
-ALTER TABLE `service` ADD COLUMN `branchId` VARCHAR(191) NULL,
+ALTER TABLE `Service` ADD COLUMN `branchId` VARCHAR(191) NULL,
     ADD COLUMN `departmentId` VARCHAR(191) NULL,
     ADD COLUMN `nameAr` VARCHAR(191) NULL,
     ADD COLUMN `publishedOnWeb` BOOLEAN NOT NULL DEFAULT false,
@@ -17,8 +17,8 @@ ALTER TABLE `service` ADD COLUMN `branchId` VARCHAR(191) NULL,
     -- the default back to Prisma's expectation.
     ADD COLUMN `updatedAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3);
 
-UPDATE `service` SET `updatedAt` = `createdAt`;
-ALTER TABLE `service` ALTER COLUMN `updatedAt` DROP DEFAULT;
+UPDATE `Service` SET `updatedAt` = `createdAt`;
+ALTER TABLE `Service` ALTER COLUMN `updatedAt` DROP DEFAULT;
 
 -- CreateTable
 CREATE TABLE `Branch` (

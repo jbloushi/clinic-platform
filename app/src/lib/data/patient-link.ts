@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/db';
 import { getDataProvider } from '@/lib/data';
+import { birthDateFromStoredCivilId } from '@/lib/patient/civil-id';
 
 /**
  * Slot-reservation key written to `BookingHold.activeSlotKey`.
@@ -45,10 +46,13 @@ export async function ensureEmrPatientId(
   // one rather than have us invent a placeholder record in the EMR.
   if (!firstName || !lastName) return null;
 
+  // A Civil ID carries the date of birth, so the EMR record doesn't need the 1970 placeholder.
+  const dateOfBirth = identity.civilIdEnc ? await birthDateFromStoredCivilId(identity.id) : undefined;
   const created = await dp.createPatient({
     firstName,
     lastName,
     mobile: identity.mobile,
+    dateOfBirth,
     sex: 'unknown',
   });
 

@@ -23,30 +23,40 @@ import { upsertAvailabilityRules } from '../src/lib/data/availability-repo';
 const prisma = new PrismaClient();
 const DRY_RUN = process.argv.includes('--dry-run');
 
-/** specialistUuid -> department slug it's qualified to offer, from mock/provider.ts's specialties. */
+/**
+ * Doctor last name -> department slug they offer. Keyed by name (not id) so it
+ * works with any data provider: mock ids, OpenEMR uuids and database ids differ.
+ */
 const PRACTITIONER_DEPARTMENT_SLUG: Record<string, string> = {
-  'mock-practitioner-1': 'bariatric-surgery',
-  'mock-practitioner-2': 'gastroenterology',
-  'mock-practitioner-6': 'gastroenterology',
+  'Al-Sabah': 'bariatric-surgery',
+  'Haddad': 'gastroenterology',
+  'Saleh': 'gastroenterology',
 };
 
-/** specialistUuid -> weekly hours to seed, branch-scoped where the doctor only works one site. */
+/** Which branches each demo doctor works at (last name -> branch slugs). */
+const PRACTITIONER_BRANCHES: Record<string, string[]> = {
+  'Al-Sabah': ['hawally', 'jahra'],
+  'Haddad': ['hawally'],
+  'Saleh': ['jahra'],
+};
+
+/** Doctor last name -> weekly hours to seed, branch-scoped where the doctor only works one site. */
 const AVAILABILITY: Record<string, { branchSlug: string | null; weekday: number; startTime: string; endTime: string; slotMinutes: number }[]> = {
-  'mock-practitioner-1': [
+  'Al-Sabah': [
     // Works both branches on the same schedule — null branchId is the fallback.
     { branchSlug: null, weekday: 1, startTime: '09:00', endTime: '13:00', slotMinutes: 30 },
     { branchSlug: null, weekday: 2, startTime: '09:00', endTime: '13:00', slotMinutes: 30 },
     { branchSlug: null, weekday: 3, startTime: '09:00', endTime: '13:00', slotMinutes: 30 },
     { branchSlug: null, weekday: 4, startTime: '09:00', endTime: '13:00', slotMinutes: 30 },
   ],
-  'mock-practitioner-2': [
+  'Haddad': [
     { branchSlug: 'hawally', weekday: 0, startTime: '10:00', endTime: '14:00', slotMinutes: 20 },
     { branchSlug: 'hawally', weekday: 1, startTime: '10:00', endTime: '14:00', slotMinutes: 20 },
     { branchSlug: 'hawally', weekday: 2, startTime: '10:00', endTime: '14:00', slotMinutes: 20 },
     { branchSlug: 'hawally', weekday: 3, startTime: '10:00', endTime: '14:00', slotMinutes: 20 },
     { branchSlug: 'hawally', weekday: 4, startTime: '10:00', endTime: '14:00', slotMinutes: 20 },
   ],
-  'mock-practitioner-6': [
+  'Saleh': [
     { branchSlug: 'jahra', weekday: 0, startTime: '10:00', endTime: '14:00', slotMinutes: 20 },
     { branchSlug: 'jahra', weekday: 1, startTime: '10:00', endTime: '14:00', slotMinutes: 20 },
     { branchSlug: 'jahra', weekday: 2, startTime: '10:00', endTime: '14:00', slotMinutes: 20 },
@@ -55,7 +65,33 @@ const AVAILABILITY: Record<string, { branchSlug: string | null; weekday: number;
   ],
 };
 
-async function seedOfferings() {
+/** last name -> practitioner id in whichever provider is active. */
+async function practitionerIdsByLastName(): Promise<Map<string, string>> {
+  const { getDataProvider } = await import('../src/lib/data');
+  const all = await getDataProvider().getPractitioners({ activeOnly: false });
+  return new Map(all.map((p) => [p.lastName, p.id]));
+}
+
+/** Idempotent: doctor ↔ branch assignments the offerings are built on. */
+async function linkDoctorsToBranches(ids: Map<string, string>) {
+  const branches = await prisma.branch.findMany({ select: { id: true, slug: true } });
+  const branchIdBySlug = new Map(branches.map((b) => [b.slug, b.id]));
+  for (const [lastName, slugs] of Object.entries(PRACTITIONER_BRANCHES)) {
+    const uuid = ids.get(lastName);
+    if (!uuid) continue;
+    for (const slug of slugs) {
+      const branchId = branchIdBySlug.get(slug);
+      if (!branchId || DRY_RUN) continue;
+      await prisma.practitionerBranch.upsert({
+        where: { specialistOpenemrUuid_branchId: { specialistOpenemrUuid: uuid, branchId } },
+        update: { active: true },
+        create: { specialistOpenemrUuid: uuid, branchId },
+      });
+    }
+  }
+}
+
+async function seedOfferings(ids: Map<string, string>) {
   const practitionerBranches = await prisma.practitionerBranch.findMany({ where: { active: true } });
   const branchesByUuid = new Map<string, string[]>();
   for (const row of practitionerBranches) {
@@ -67,7 +103,12 @@ async function seedOfferings() {
   let created = 0;
   const skipped: string[] = [];
 
-  for (const [uuid, deptSlug] of Object.entries(PRACTITIONER_DEPARTMENT_SLUG)) {
+  for (const [lastName, deptSlug] of Object.entries(PRACTITIONER_DEPARTMENT_SLUG)) {
+    const uuid = ids.get(lastName);
+    if (!uuid) {
+      skipped.push(`No doctor named ${lastName} — run the clinic seed first.`);
+      continue;
+    }
     const department = await prisma.department.findUnique({ where: { slug: deptSlug } });
     if (!department) {
       skipped.push(`No department "${deptSlug}" for ${uuid}.`);
@@ -124,11 +165,13 @@ async function seedOfferings() {
   }
 }
 
-async function seedAvailability() {
+async function seedAvailability(ids: Map<string, string>) {
   const branches = await prisma.branch.findMany({ select: { id: true, slug: true } });
   const branchIdBySlug = new Map(branches.map((b) => [b.slug, b.id]));
 
-  for (const [uuid, rules] of Object.entries(AVAILABILITY)) {
+  for (const [lastName, rules] of Object.entries(AVAILABILITY)) {
+    const uuid = ids.get(lastName);
+    if (!uuid) continue;
     if (DRY_RUN) {
       console.log(`Would write ${rules.length} availability rule(s) for ${uuid}`);
       continue;
@@ -149,8 +192,10 @@ async function seedAvailability() {
 
 async function main() {
   console.log(`Offering + availability seed${DRY_RUN ? ' (dry run)' : ''}\n`);
-  await seedOfferings();
-  await seedAvailability();
+  const ids = await practitionerIdsByLastName();
+  await linkDoctorsToBranches(ids);
+  await seedOfferings(ids);
+  await seedAvailability(ids);
 
   const [offerings, availabilityRules, autoAssignable] = await Promise.all([
     prisma.practitionerOffering.count(),

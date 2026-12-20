@@ -109,6 +109,16 @@ export interface Encounter {
   date: ISODateTime;
   reason?: string;
   note?: string;
+  /** Set once the clinician has signed; a signed note is not edited, only added to. */
+  signedAt?: ISODateTime;
+  addenda?: EncounterAddendum[];
+}
+
+export interface EncounterAddendum {
+  id: string;
+  text: string;
+  authorName: string;
+  createdAt: ISODateTime;
 }
 
 export interface MedicalHistory {
@@ -124,7 +134,8 @@ export interface MedicalHistory {
     heightCm?: number;
     weightKg?: number;
   }[];
-  documents: { id: string; title: string; category: string; date: ISODateTime }[];
+  /** `downloadable` = a stored file exists (served from /api/documents/<id>). */
+  documents: { id: string; title: string; category: string; date: ISODateTime; downloadable?: boolean }[];
 }
 
 export interface Paged<T> {

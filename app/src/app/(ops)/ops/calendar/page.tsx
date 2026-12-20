@@ -1,3 +1,4 @@
+import { clinicTodayKey } from '@/lib/clinic-time';
 import { PageHeader } from '@/components/domain/page-header';
 import { Card, CardContent } from '@/components/ui/card';
 import { ErrorState, EmptyState } from '@/components/domain/states';
@@ -10,7 +11,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
   const { date } = await searchParams;
-  const day = date ?? new Date().toISOString().slice(0, 10);
+  const day = date ?? clinicTodayKey();
   const dp = getDataProvider();
 
   let practitioners: Practitioner[] = [];
