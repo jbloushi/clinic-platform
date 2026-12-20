@@ -1,12 +1,7 @@
-import { Suspense } from 'react';
-import { StaffLoginForm } from './login-form';
+import { redirect } from 'next/navigation';
 
-export default function StaffLoginPage() {
-  return (
-    <main className="flex min-h-screen items-center justify-center bg-background p-4">
-      <Suspense fallback={null}>
-        <StaffLoginForm />
-      </Suspense>
-    </main>
-  );
+/** Old address — staff now sign in on the shared /login screen. */
+export default async function StaffLoginRedirect({ searchParams }: { searchParams: Promise<{ forbidden?: string }> }) {
+  const { forbidden } = await searchParams;
+  redirect(forbidden ? '/login?tab=staff&forbidden=1' : '/login?tab=staff');
 }

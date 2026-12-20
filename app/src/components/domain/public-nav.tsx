@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { CalendarDays, Menu, Phone, ShieldCheck } from 'lucide-react';
+import { CalendarDays, LogIn, Menu, Phone, ShieldCheck } from 'lucide-react';
 import { ClinicBrand, CLINIC_NAME } from './brand-mark';
 import { LanguageSwitcher } from './language-switcher';
 import { PublicNavLinks, PublicNavMenuLinks } from './public-nav-links';
@@ -28,6 +28,12 @@ export async function PublicHeader() {
 
         <div className="ms-auto flex items-center gap-2 md:ms-1">
           <LanguageSwitcher locale={locale} />
+          <Button asChild size="sm" variant="outline" className="hidden rounded-control sm:inline-flex">
+            <Link href="/login">
+              <LogIn />
+              {t('nav.signIn')}
+            </Link>
+          </Button>
           <Button asChild size="sm" className="hidden rounded-control sm:inline-flex">
             <Link href="/book/v2">
               <CalendarDays />
@@ -53,6 +59,10 @@ export async function PublicHeader() {
                 {t('nav.bookAppointment')}
               </Link>
               <PublicNavMenuLinks />
+              <Link href="/login" className="mt-1 flex min-h-11 items-center gap-2 rounded-control border px-3 py-3 text-sm font-medium">
+                <LogIn className="h-4 w-4" />
+                {t('nav.signIn')}
+              </Link>
             </nav>
           </details>
         </div>

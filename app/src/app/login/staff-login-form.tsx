@@ -11,8 +11,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 export function StaffLoginForm() {
   const router = useRouter();
   const params = useSearchParams();
-  const [email, setEmail] = useState('admin@clinic.local');
-  const [password, setPassword] = useState('demo1234');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(params.get('forbidden') ? 'You do not have access to that area.' : null);
 
@@ -77,11 +77,6 @@ export function StaffLoginForm() {
           <Button type="submit" className="w-full" disabled={loading}>
             {loading ? 'Signing in…' : 'Sign in'}
           </Button>
-          <p className="pt-2 text-center text-xs text-muted-foreground">
-            Demo accounts (password <code className="rounded bg-muted px-1">demo1234</code>):
-            <br />
-            admin@clinic.local · reception@clinic.local · doctor@clinic.local · finance@clinic.local
-          </p>
         </form>
       </CardContent>
     </Card>
