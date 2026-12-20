@@ -5,6 +5,10 @@ platform's own MariaDB (`Emr*` tables) instead of OpenEMR. Everything else — b
 payments, WhatsApp, calendar sync, Civil ID — is unchanged. Choices: `database` | `openemr` | `mock`
 (unset = `mock` if `USE_MOCK_DATA=true`, otherwise `openemr`).
 
+> The setup scripts (`npm run seed:clinic`, `backfill:*`, `seed:offerings`, `post-deploy`) read `app/.env.local`
+> and then `app/.env`, like the app does, so `DATA_PROVIDER=database` only has to be in `.env.local`.
+> (Older versions read only `.env` and silently fell back to OpenEMR, leaving branches unpublished.)
+
 ## What is stored
 Facilities, doctors, patients (with a medical record number), appointments, visits (a visit is
 **signed** when the doctor signs the consult; a prescription becomes a medication on the chart),
