@@ -32,7 +32,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { ClinicBrand, ClinicBrandMark } from '@/components/domain/brand-mark';
+import { ClinicBrand, ClinicBrandMark, CLINIC_NAME_SHORT } from '@/components/domain/brand-mark';
 
 type Variant = 'ops' | 'doctor' | 'patient';
 
@@ -172,7 +172,7 @@ export function AppShell({
               <ClinicBrandMark size={34} variant="on-brand" />
               <span className="min-w-0 leading-tight">
                 <span className="block truncate font-editorial text-[14px] font-semibold">
-                  Al Jarallah
+                  {CLINIC_NAME_SHORT}
                 </span>
                 <span className="block truncate text-[10.5px] text-surface-soft/65">
                   {PORTAL_LABEL[variant]}

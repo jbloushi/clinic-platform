@@ -3,20 +3,24 @@ import { Bi } from './bi';
 
 /**
  * Set this to a repository asset path once an approved clinic logo exists
- * (e.g. '/brand/aljarallah-mark.svg'). Every monogram in the product renders
+ * (e.g. '/brand/clinic-mark.svg'). Every monogram in the product renders
  * through `ClinicBrand`, so filling this in swaps the mark everywhere at once —
- * no screen has an inline "AJ" of its own.
+ * no screen has an inline monogram of its own.
  */
 const LOGO_SRC: string | null = null;
 
 /** Clinic name and descriptor, kept here so headers don't retype them. */
-export const CLINIC_NAME = 'Dr. Al Jarallah Clinic';
-export const CLINIC_NAME_SHORT = 'Dr. Al Jarallah';
-export const CLINIC_DESCRIPTOR = 'Obesity & Oncology · Kuwait';
+export const CLINIC_NAME = 'clinic.mawthook.io';
+export const CLINIC_NAME_SHORT = 'clinic.mawthook.io';
+/** Empty = no descriptor line under the name. */
+export const CLINIC_DESCRIPTOR = '';
 
-export const CLINIC_NAME_AR = 'عيادة د. الجارالله';
-export const CLINIC_NAME_SHORT_AR = 'د. الجارالله';
-export const CLINIC_DESCRIPTOR_AR = 'السمنة والأورام · الكويت';
+export const CLINIC_NAME_AR = 'clinic.mawthook.io';
+export const CLINIC_NAME_SHORT_AR = 'clinic.mawthook.io';
+export const CLINIC_DESCRIPTOR_AR = '';
+
+/** Letter inside the monogram tile when no logo image is set. */
+const MONOGRAM = 'C';
 
 type Variant = 'surface' | 'on-brand';
 
@@ -63,7 +67,7 @@ export function ClinicBrandMark({
       )}
       style={{ width: size, height: size, borderRadius: radius, fontSize: Math.round(size * 0.42) }}
     >
-      AJ
+      {MONOGRAM}
     </span>
   );
 }
@@ -102,7 +106,7 @@ export function ClinicBrand({
         >
           {short ? <Bi en={CLINIC_NAME_SHORT} ar={CLINIC_NAME_SHORT_AR} /> : <Bi en={CLINIC_NAME} ar={CLINIC_NAME_AR} />}
         </span>
-        {descriptor !== null && (
+        {descriptor !== null && (descriptor !== undefined || CLINIC_DESCRIPTOR || CLINIC_DESCRIPTOR_AR) && (
           <span
             className={cn(
               'block truncate text-[11.5px] font-semibold tracking-[0.01em]',

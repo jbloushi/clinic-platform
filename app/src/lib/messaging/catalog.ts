@@ -9,8 +9,8 @@
 
 export type Language = 'ar' | 'en';
 
-export const CLINIC_NAME_EN = 'Dr. Al Jarallah Clinic';
-export const CLINIC_NAME_AR = 'عيادة د. الجارالله';
+export const CLINIC_NAME_EN = 'clinic.mawthook.io';
+export const CLINIC_NAME_AR = 'clinic.mawthook.io';
 
 export type MessageParams = {
   otp: { code: string };

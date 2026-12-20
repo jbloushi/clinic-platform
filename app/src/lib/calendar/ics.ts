@@ -43,7 +43,7 @@ export function buildIcs(event: CalendarEventInput, opts: { sequence?: number } 
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Dr. Al Jarallah Clinic//Calendar sync//EN',
+    'PRODID:-//clinic.mawthook.io//Calendar sync//EN',
     'CALSCALE:GREGORIAN',
     'BEGIN:VEVENT',
     `UID:${event.uid}`,
