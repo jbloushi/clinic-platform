@@ -6,6 +6,7 @@ import { normalizeMobile, isValidMobile } from '@/lib/auth/mobile';
 import { assistantEnabled, handleIncoming, whatsappSay } from '@/lib/assistant/engine';
 import { unsupportedMedia } from '@/lib/assistant/replies';
 import { detectLanguage } from '@/lib/assistant/text';
+import { activate, activationEnabled, deactivate, isActive, parseActivationCommand } from '@/lib/assistant/activation';
 
 /**
  * Chatwoot → assistant. Point a Chatwoot webhook (Settings → Integrations →
@@ -75,11 +76,6 @@ export async function POST(req: NextRequest) {
   if (env.CHATWOOT_WHATSAPP_INBOX_ID && inboxId && inboxId !== Number(env.CHATWOOT_WHATSAPP_INBOX_ID)) {
     return skip('other_inbox', { conversationId, inboxId, expectedInbox: Number(env.CHATWOOT_WHATSAPP_INBOX_ID) });
   }
-  // A human agent owns it: the assistant stays out.
-  if (conversation?.meta?.assignee) {
-    return skip('assigned_to_agent', { conversationId, status: conversation?.status, assigneeId: conversation.meta.assignee.id });
-  }
-
   const sender = conversation?.meta?.sender ?? body.sender ?? {};
   const rawNumber: string = sender.phone_number || String(sender.identifier ?? '').split('@')[0];
   const mobile = normalizeMobile(rawNumber || '');
@@ -87,8 +83,37 @@ export async function POST(req: NextRequest) {
     return skip('no_valid_number', { conversationId, hasPhoneNumber: !!sender.phone_number, hasIdentifier: !!sender.identifier });
   }
 
-  const text = String(body.content ?? '').trim();
+  let text = String(body.content ?? '').trim();
   const messageId = Number(body.id) || undefined;
+  const key = `cw:${conversationId}`;
+
+  if (activationEnabled()) {
+    // Opt-in mode (a personal number, a demo): silent until someone sends the activation phrase.
+    const phrase = env.ASSISTANT_ACTIVATION_PHRASE.trim();
+    const command = parseActivationCommand(text, phrase, env.ASSISTANT_STOP_PHRASE);
+    if (command.kind === 'stop') {
+      await deactivate(key);
+      after(async () => {
+        await whatsappSay(mobile, conversationId)(
+          'تم إيقاف المساعد. اكتب ' + phrase + ' لتشغيله من جديد.\nThe assistant is off. Send ' + phrase + ' to turn it on again.',
+        ).catch((error) => console.error('[chatwoot-webhook] stop notice failed:', error));
+      });
+      console.log('[chatwoot-webhook] assistant switched off', JSON.stringify({ conversationId }));
+      return NextResponse.json({ ok: true, assistant: 'stopped' });
+    }
+    if (command.kind === 'start') {
+      await activate(key);
+      console.log('[chatwoot-webhook] assistant switched on', JSON.stringify({ conversationId }));
+      text = command.rest || (/^[\x20-\x7e]+$/.test(phrase) ? 'hello' : 'مرحبا');
+    } else if (!(await isActive(key))) {
+      return skip('not_activated', { conversationId });
+    }
+    // Someone asked for the assistant in this conversation, so an assigned agent doesn't block it.
+  } else if (conversation?.meta?.assignee) {
+    // A human agent owns it: the assistant stays out.
+    return skip('assigned_to_agent', { conversationId, status: conversation?.status, assigneeId: conversation.meta.assignee.id });
+  }
+
   const status: string | undefined = conversation?.status;
 
   console.log('[chatwoot-webhook] handling', JSON.stringify({ conversationId, status, messageId, hasText: !!text }));

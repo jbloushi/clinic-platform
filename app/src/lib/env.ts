@@ -90,6 +90,15 @@ const envSchema = z.object({
    * rules, just with less tolerance for unusual phrasing.
    */
   ASSISTANT_ENABLED: z.enum(['true', 'false']).default('true'),
+  /**
+   * Empty = the assistant answers every WhatsApp conversation. Set it (e.g. "/clinic") and the
+   * assistant stays silent in a conversation until someone sends that phrase, which suits a
+   * personal number or a demo. It then keeps answering until ASSISTANT_STOP_PHRASE, or until
+   * ASSISTANT_ACTIVE_MINUTES pass without a message.
+   */
+  ASSISTANT_ACTIVATION_PHRASE: z.string().default(''),
+  ASSISTANT_STOP_PHRASE: z.string().default('/stop'),
+  ASSISTANT_ACTIVE_MINUTES: z.coerce.number().int().min(1).max(1440).default(60),
   LLM_BASE_URL: z.string().default(''),
   LLM_API_KEY: z.string().default(''),
   LLM_MODEL: z.string().default(''),
