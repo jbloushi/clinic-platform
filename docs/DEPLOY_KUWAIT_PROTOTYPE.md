@@ -83,6 +83,10 @@ npm run normalize:mobiles                  # review the dry run first; conflicti
 
 If `db push` reports it would lose data, **stop** and send me the message — don't force it.
 
+### Optional: run without OpenEMR
+To use the platform's own database for patient and clinical records instead of OpenEMR, see
+[DATABASE_MODE.md](DATABASE_MODE.md) (set `DATA_PROVIDER=database`). Do this on a demo first.
+
 ## 4. Connect Chatwoot and the assistant
 
 1. In Evolution API, the WhatsApp instance is already connected to Chatwoot as an inbox → put the

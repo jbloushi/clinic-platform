@@ -43,3 +43,4 @@ coverage/
 # app/src/lib/data/openemr/ (which must be committed).
 /openemr/
 /openemr-*/
+.env.database-test
