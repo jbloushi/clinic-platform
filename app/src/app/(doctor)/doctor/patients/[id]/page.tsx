@@ -12,6 +12,8 @@ import { requireStaff } from '@/lib/auth/guards';
 import { authorizeChart } from '@/lib/clinical/access';
 import { ChartDenied } from '@/components/domain/chart-denied';
 import { AddendumForm } from './addendum-form';
+import { DocumentUpload } from './document-upload';
+import { dataProviderKind } from '@/lib/env';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,12 +29,14 @@ export default async function DoctorPatientChartPage({ params }: { params: Promi
   ]);
   if (!patient) notFound();
   const supportsAddenda = Boolean(dp.addEncounterAddendum);
+  const supportsDocuments = dataProviderKind === 'database';
 
   return (
     <div className="space-y-6">
       <Button variant="ghost" size="sm" asChild className="w-fit">
         <Link href="/doctor/schedule"><ChevronLeft className="h-4 w-4" /> Back to schedule</Link>
       </Button>
+      <a href={`/api/patients/${id}/export`} className="float-right text-sm font-semibold text-primary hover:underline">Download full record (JSON)</a>
       <PageHeader
         title={`${patient.firstName} ${patient.lastName}`}
         description={`${patient.dateOfBirth ?? 'DOB unknown'} · ${patient.sex ?? 'unknown'}`}
@@ -127,13 +131,20 @@ export default async function DoctorPatientChartPage({ params }: { params: Promi
         <TabsContent value="documents">
           <Card>
             <CardContent className="p-0">
+              {supportsDocuments && (
+                <div className="border-b p-4"><DocumentUpload patientId={id} /></div>
+              )}
               {history.documents.length === 0 ? (
                 <EmptyState title="No documents on file" />
               ) : (
                 <ul className="divide-y">
                   {history.documents.map((d) => (
-                    <li key={d.id} className="flex items-center justify-between p-4 text-sm">
-                      <span className="font-medium">{d.title}</span>
+                    <li key={d.id} className="flex items-center justify-between gap-3 p-4 text-sm">
+                      {d.downloadable ? (
+                        <a href={`/api/documents/${d.id}`} className="font-medium text-primary hover:underline">{d.title}</a>
+                      ) : (
+                        <span className="font-medium">{d.title}</span>
+                      )}
                       <span className="text-xs text-muted-foreground">{d.category} · {d.date ? formatDate(d.date) : ''}</span>
                     </li>
                   ))}

@@ -927,6 +927,8 @@ model EmrPatient {
   dateOfBirth DateTime? @db.Date
   sex         String   @default("unknown") @db.VarChar(10)
   address     String?
+  /// Set when this record was merged into another (a duplicate); it is then hidden from lists.
+  mergedIntoId String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -1056,9 +1058,14 @@ model EmrDocument {
   patientId   String
   title       String
   category    String   @default("Document")
-  /// Set once document upload exists (phase 3); a path under the private storage root.
-  storagePath String?
-  mimeType    String?
+  /// File name under the private storage root (never a user-supplied path).
+  storagePath  String?
+  mimeType     String?
+  originalName String?
+  sizeBytes    Int?
+  sha256       String?  @db.VarChar(64)
+  /// StaffUser.id of whoever uploaded it.
+  uploadedBy   String?  @db.VarChar(191)
   createdAt   DateTime @default(now())
 
   patient EmrPatient @relation(fields: [patientId], references: [id], onDelete: Cascade)

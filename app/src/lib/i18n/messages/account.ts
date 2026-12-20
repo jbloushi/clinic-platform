@@ -44,6 +44,8 @@ export const account = defineMessages({
   'profile.wallet': { en: 'Wallet balance', ar: 'رصيد المحفظة' },
   'profile.noWallet': { en: 'No wallet activity yet.', ar: 'لا يوجد نشاط في المحفظة بعد.' },
 
+  'records.export': { en: 'Download a copy of my record (JSON)', ar: 'تنزيل نسخة من سجلي (JSON)' },
+  'records.download': { en: 'Download', ar: 'تنزيل' },
   'records.title': { en: 'Medical records', ar: 'السجل الطبي' },
   'records.tab.visits': { en: 'Visits', ar: 'الزيارات' },
   'records.tab.prescriptions': { en: 'Prescriptions', ar: 'الوصفات' },

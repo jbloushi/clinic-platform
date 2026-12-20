@@ -133,6 +133,7 @@ export default async function MyRecordsPage({
       date: document.date,
       title: document.title,
       provider: document.category,
+      ...(document.downloadable ? { actionHref: `/api/documents/${document.id}`, actionLabel: t('records.download') } : {}),
     }));
 
   const active = {
@@ -188,6 +189,10 @@ export default async function MyRecordsPage({
           locale={locale}
         />
       </div>
+
+      <p className="mt-4 text-[12.5px]">
+        <a href="/api/account/export" className="font-semibold text-primary hover:underline">{t('records.export')}</a>
+      </p>
 
       <p className="mt-6 text-[11.5px] leading-relaxed text-muted-foreground">
         {t('records.readOnly')}

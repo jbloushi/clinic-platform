@@ -15,6 +15,8 @@ import { prisma } from '@/lib/db';
 import { requireStaff } from '@/lib/auth/guards';
 import { logChartAccess } from '@/lib/clinical/access';
 import { CivilIdCard } from './civil-id-card';
+import { MergeCard } from './merge-card';
+import { dataProviderKind } from '@/lib/env';
 
 export const dynamic = 'force-dynamic';
 
@@ -69,6 +71,11 @@ export default async function PatientProfilePage({ params }: { params: Promise<{
           <div className="mt-4">
             <CivilIdCard patientId={id} initialLast4={identity?.civilIdLast4 ?? null} />
           </div>
+          {staff.role === 'admin' && dataProviderKind === 'database' && (
+            <div className="mt-4">
+              <MergeCard patientId={id} mrn={patient.openemrPid} />
+            </div>
+          )}
         </TabsContent>
 
         <TabsContent value="appointments">

@@ -11,6 +11,8 @@ const envSchema = z.object({
    * Unset: falls back to USE_MOCK_DATA (true → mock, otherwise openemr).
    */
   DATA_PROVIDER: z.enum(['database', 'openemr', 'mock']).optional(),
+  /** Where uploaded chart documents are kept (database mode). Use an absolute path outside the web root and back it up. */
+  DOCUMENT_STORAGE_DIR: z.string().default('./storage/documents'),
   ALLOW_WRITES: z.enum(['true', 'false']).default('true'),
 
   ADAPTER_DATABASE_URL: z.string().default('file:./prisma/dev.db'),

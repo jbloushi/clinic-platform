@@ -117,6 +117,7 @@ export const databaseProvider: DataProvider = {
     const term = query.query?.trim();
     const where: Prisma.EmrPatientWhereInput = term
       ? {
+          mergedIntoId: null,
           OR: [
             { firstName: { contains: term } },
             { lastName: { contains: term } },
@@ -128,7 +129,7 @@ export const databaseProvider: DataProvider = {
               : []),
           ],
         }
-      : {};
+      : { mergedIntoId: null };
     const [rows, total] = await Promise.all([
       prisma.emrPatient.findMany({
         where,
@@ -382,7 +383,7 @@ export const databaseProvider: DataProvider = {
         heightCm: v.heightCm ?? undefined,
         weightKg: v.weightKg ?? undefined,
       })),
-      documents: documents.map((d) => ({ id: d.id, title: d.title, category: d.category, date: d.createdAt.toISOString() })),
+      documents: documents.map((d) => ({ id: d.id, title: d.title, category: d.category, date: d.createdAt.toISOString(), downloadable: Boolean(d.storagePath) })),
     };
   },
 

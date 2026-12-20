@@ -44,3 +44,6 @@ coverage/
 /openemr/
 /openemr-*/
 .env.database-test
+
+# Uploaded chart documents (database mode)
+app/storage/

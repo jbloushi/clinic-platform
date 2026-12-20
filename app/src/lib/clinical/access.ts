@@ -1,7 +1,16 @@
 import { prisma } from '@/lib/db';
 import { getDataProvider } from '@/lib/data';
 
-export type ChartAction = 'view_chart' | 'view_demographics' | 'sign_visit' | 'add_addendum' | 'access_denied';
+export type ChartAction =
+  | 'view_chart'
+  | 'view_demographics'
+  | 'sign_visit'
+  | 'add_addendum'
+  | 'upload_document'
+  | 'view_document'
+  | 'merge_patients'
+  | 'export_record'
+  | 'access_denied';
 
 type StaffLike = { id: string; role: string; firstName: string; lastName: string; openemrUserId?: string | null };
 

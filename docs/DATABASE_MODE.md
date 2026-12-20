@@ -47,7 +47,25 @@ settings can stay empty. Existing OpenEMR data is **not** migrated (there is no 
 - With OpenEMR or mock data the same access rule and log apply, but addenda are only available in
   database mode.
 
-## Not done yet (later phases)
-- No document upload, patient merge or patient data export (phase 3).
-- No backup/restore runbook specific to clinical data — take regular `mysqldump`s meanwhile (phase 4).
+## Chart tools (phase 3)
+- **Documents.** Doctors (for their own patients) and admins upload PDF, JPEG or PNG files (max 10 MB)
+  from the patient chart → Documents. The file type is checked from the file's own contents, files are
+  stored under a generated name in `DOCUMENT_STORAGE_DIR`, and are served only through
+  `/api/documents/<id>` — to the patient they belong to, an admin or the treating doctor — as downloads
+  with `nosniff`. Views and uploads are in the chart access log. **Set `DOCUMENT_STORAGE_DIR` to an
+  absolute path outside the web root (e.g. `/var/clinic-documents`) and include it in your backups**;
+  the default `./storage/documents` is only for local testing.
+- **Merge duplicates** (admin, Ops → patient → *Merge a duplicate*). Enter the duplicate's MRN, review
+  what will move, confirm. Appointments, visits, history and documents move to the kept record, blank
+  details are filled from the duplicate, and the duplicate is hidden (not deleted). Refused if both
+  records have their own online account. Logged in the chart access log and the audit log.
+- **Record export.** A patient downloads their own record from *Medical records*; an admin or the treating
+  doctor downloads any patient's from the doctor chart. JSON: details, appointments, visits with
+  addenda, problems, allergies, medications, vitals and document list (files are downloaded
+  individually). Staff exports are logged.
+
+## Not done yet
+- Backup/restore runbook for clinical data and the cut-over from OpenEMR (phase 4) — take regular
+  `mysqldump`s and copies of `DOCUMENT_STORAGE_DIR` meanwhile.
+- Uploaded files aren't virus-scanned or encrypted at rest beyond what the server's disk provides.
 - Access rules are role + care relationship only; there is no "break the glass" emergency access.
