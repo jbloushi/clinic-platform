@@ -64,8 +64,13 @@ settings can stay empty. Existing OpenEMR data is **not** migrated (there is no 
   addenda, problems, allergies, medications, vitals and document list (files are downloaded
   individually). Staff exports are logged.
 
+## Backups and cut-over (phase 4)
+- [BACKUP_AND_RESTORE.md](BACKUP_AND_RESTORE.md) — `npm run backup` (database + documents + checksums),
+  a restore drill that proves a backup is complete, and a real restore. **Required before real patient data.**
+- [CUTOVER_FROM_OPENEMR.md](CUTOVER_FROM_OPENEMR.md) — switching the VPS from OpenEMR, the go-live
+  checklist, retiring OpenEMR, and rollback.
+- In database mode every `OPENEMR_*` setting is ignored (and the Ops settings page hides the OpenEMR card).
+
 ## Not done yet
-- Backup/restore runbook for clinical data and the cut-over from OpenEMR (phase 4) — take regular
-  `mysqldump`s and copies of `DOCUMENT_STORAGE_DIR` meanwhile.
 - Uploaded files aren't virus-scanned or encrypted at rest beyond what the server's disk provides.
 - Access rules are role + care relationship only; there is no "break the glass" emergency access.

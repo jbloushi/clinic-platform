@@ -23,6 +23,8 @@
     "seed:offerings": "tsx --env-file=.env.local scripts/seed-offerings.ts",
     "seed:clinic": "tsx --env-file=.env scripts/seed-clinic.ts",
     "setup:database": "prisma migrate deploy && tsx --env-file=.env prisma/seed.ts && tsx --env-file=.env scripts/seed-clinic.ts && tsx --env-file=.env scripts/backfill-reference-data.ts && tsx --env-file=.env scripts/backfill-booking-offerings.ts && tsx --env-file=.env scripts/seed-offerings.ts",
+    "backup": "bash scripts/backup.sh",
+    "restore:drill": "bash scripts/restore.sh",
     "post-deploy": "tsx --env-file=.env scripts/post-deploy.ts",
     "normalize:mobiles": "tsx --env-file=.env scripts/normalize-mobiles.ts",
     "setup": "prisma migrate deploy && tsx --env-file=.env prisma/seed.ts && tsx --env-file=.env scripts/backfill-reference-data.ts && tsx --env-file=.env scripts/seed-openemr.ts"

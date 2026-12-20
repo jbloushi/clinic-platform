@@ -23,6 +23,7 @@ What changes for a running install:
 
 ```bash
 mysqldump -u root -p --single-transaction clinic_platform > ~/clinic_platform-$(date +%F).sql
+# once the new code is deployed, use `npm run backup` instead — see BACKUP_AND_RESTORE.md
 git -C /www/wwwroot/clinic-app rev-parse HEAD        # note this commit — it is your rollback point
 ```
 
@@ -85,7 +86,9 @@ If `db push` reports it would lose data, **stop** and send me the message — do
 
 ### Optional: run without OpenEMR
 To use the platform's own database for patient and clinical records instead of OpenEMR, see
-[DATABASE_MODE.md](DATABASE_MODE.md) (set `DATA_PROVIDER=database`). Do this on a demo first.
+[DATABASE_MODE.md](DATABASE_MODE.md) (set `DATA_PROVIDER=database`). The step-by-step switch, go-live
+checklist and rollback are in [CUTOVER_FROM_OPENEMR.md](CUTOVER_FROM_OPENEMR.md); set up
+[backups](BACKUP_AND_RESTORE.md) before any real patient data.
 
 ## 4. Connect Chatwoot and the assistant
 

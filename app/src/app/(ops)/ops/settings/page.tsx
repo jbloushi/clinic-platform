@@ -25,6 +25,7 @@ export default function SettingsPage() {
         </CardContent>
       </Card>
 
+      {dataProviderKind === 'openemr' && (
       <Card>
         <CardHeader><CardTitle className="text-base">OpenEMR connection</CardTitle></CardHeader>
         <CardContent className="grid gap-3 text-sm">
@@ -36,6 +37,7 @@ export default function SettingsPage() {
           <Row label="Appointment category ID" value={String(env.OPENEMR_APPOINTMENT_CATEGORY_ID)} />
         </CardContent>
       </Card>
+      )}
 
       <Card>
         <CardHeader><CardTitle className="text-base">Patient messaging</CardTitle></CardHeader>
