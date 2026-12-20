@@ -2,13 +2,16 @@ import type { AssistantSession, Prisma } from '@prisma/client';
 import { prisma } from '@/lib/db';
 import type { DayKey } from '@/lib/clinic-time';
 import type { Expecting, TimeOfDay } from './parser';
+import type { MenuState } from './menu';
 import type { SlotOption } from './search';
 
 /** What the assistant is waiting for, so "2" or "yes" can be understood. */
 export type Stage =
   | 'idle'
+  | 'menu'
   | 'ask_branch'
   | 'ask_department'
+  | 'ask_doctor'
   | 'ask_when'
   | 'offered'
   | 'confirm'
@@ -35,8 +38,10 @@ export type SessionState = {
   draft: Draft;
   /** What is currently numbered on the patient's screen. */
   options?: OfferedOption[];
-  /** Branch / department choices when those lists are on screen. */
+  /** Branch / department / doctor choices when those lists are on screen. */
   choices?: string[];
+  /** A numbered menu of actions on screen (main menu, "what would you like to change?", …). */
+  menu?: MenuState;
   selected?: OfferedOption;
   /** Cancel / reschedule in progress: the bookings listed, and the one chosen. */
   manage?: { action: 'cancel' | 'reschedule'; holds: string[]; holdId?: string };
@@ -93,6 +98,9 @@ export function expectingFor(stage: Stage): Expecting | undefined {
       return 'department';
     case 'ask_when':
       return 'datetime';
+    case 'ask_doctor':
+      return 'doctor';
+    case 'menu':
     case 'offered':
     case 'pick_booking':
       return 'option';

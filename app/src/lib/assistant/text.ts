@@ -42,12 +42,37 @@ export function hasPhrase(norm: string, phrases: string[]): boolean {
   return wordsRegex(phrases).test(norm);
 }
 
-/** 'ar' when most letters are Arabic script, else 'en'. Digits and symbols don't count. */
+/** Kuwaiti words people type in Latin letters ("abi maw3ed bukra", "shlonik"). */
+const ARABIZI_WORDS = new Set([
+  'abi', 'abee', 'abgha', 'abga', 'abghi', 'abgy', 'ab6a', 'wedi', 'widdi', 'bukra', 'bokra', 'bkra', 'bajer', 'bajir', 'bacher', 'baachir',
+  'shlon', 'shlonik', 'shlonk', 'shloonik', 'shakhbarik', 'shno', 'shnu', 'shino', 'wain', 'wein', 'wayed', 'zain', 'zeen', 'yalla', 'hala',
+  'halla', 'marhaba', 'salam', 'mashkoor', 'mashkora', 'tislam', 'inshallah', 'ya3ni', 'ya3ny', 'mabi', 'aywa', 'aiwa',
+  'ee', 'la2', 'laa', 'tamam', 'alhin', 'el7een', 'il7in', 'daktor', 'dktor', 'yom', 'elyom', 'alyoum', 'sobeh', 'sbah', '3asr',
+  'maghrib', 'hajz', '7ajz', 'maw3ed', 'maw3id', 'mw3d', 'mw3ed', 'mawid', 'ahjez', 'ahjiz', 'alghi', 'algi', 'agayer', 'aghayer', 'mo3ad',
+]);
+/** Words that only make sense in English sentences — they keep "doctor tomorrow" English. */
+const ENGLISH_WORDS = new Set(['i', 'the', 'to', 'a', 'an', 'my', 'me', 'want', 'need', 'please', 'can', 'could', 'would', 'like', 'is', 'are', 'for', 'with', 'tomorrow', 'today', 'book', 'appointment', 'cancel', 'change', 'hi', 'hello', 'thanks', 'thank', 'you', 'yes', 'no', 'ok', 'okay', 'what', 'when', 'where', 'how']);
+
+/** Latin-letter Arabic: a word mixing letters with the digits used for Arabic sounds (3=ع, 7=ح, 2=ء, 6=ط, 5=خ, 9=ص). */
+function looksArabizi(word: string): boolean {
+  if (/^\d+(?:am|pm|st|nd|rd|th|h|m|min|mins)?$/.test(word)) return false; // 10am, 2nd, 30min
+  return /[a-z][2356790]|[2356790][a-z]/.test(word) || ARABIZI_WORDS.has(word);
+}
+
+/**
+ * 'ar' when most letters are Arabic script, else 'en'. Digits and symbols don't count.
+ * Arabic typed in Latin letters ("abi maw3ed bukra") counts as Arabic, so the reply comes in Arabic.
+ */
 export function detectLanguage(text: string, fallback: 'ar' | 'en' = 'ar'): 'ar' | 'en' {
   const arabic = (text.match(/[\u0600-\u06FF]/g) ?? []).length;
   const latin = (text.match(/[A-Za-z]/g) ?? []).length;
   if (arabic === 0 && latin === 0) return fallback;
-  return arabic >= latin ? 'ar' : 'en';
+  if (arabic >= latin) return 'ar';
+  const words = text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  const arabizi = words.filter((w) => !ENGLISH_WORDS.has(w) && looksArabizi(w)).length;
+  const english = words.filter((w) => ENGLISH_WORDS.has(w)).length;
+  // Strong Arabizi words only; shared ones like "ok"/"doctor" are neutral.
+  return arabizi > 0 && arabizi >= english ? 'ar' : 'en';
 }
 
 /**
