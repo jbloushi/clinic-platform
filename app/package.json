@@ -25,6 +25,7 @@
     "setup:database": "prisma migrate deploy && tsx --import ./scripts/load-env.mjs prisma/seed.ts && tsx --import ./scripts/load-env.mjs scripts/seed-clinic.ts && tsx --import ./scripts/load-env.mjs scripts/backfill-reference-data.ts && tsx --import ./scripts/load-env.mjs scripts/backfill-booking-offerings.ts && tsx --import ./scripts/load-env.mjs scripts/seed-offerings.ts",
     "backup": "bash scripts/backup.sh",
     "restore:drill": "bash scripts/restore.sh",
+    "chatwoot:webhook": "node scripts/chatwoot-webhook.mjs",
     "post-deploy": "tsx --import ./scripts/load-env.mjs scripts/post-deploy.ts",
     "normalize:mobiles": "tsx --import ./scripts/load-env.mjs scripts/normalize-mobiles.ts",
     "setup": "prisma migrate deploy && tsx --import ./scripts/load-env.mjs prisma/seed.ts && tsx --import ./scripts/load-env.mjs scripts/backfill-reference-data.ts && tsx --import ./scripts/load-env.mjs scripts/seed-openemr.ts"
