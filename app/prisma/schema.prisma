@@ -574,6 +574,14 @@ model AssistantSession {
   @@index([updatedAt])
 }
 
+/// Conversations where the assistant has been switched on with the activation phrase
+/// (ASSISTANT_ACTIVATION_PHRASE). Only used when that phrase is configured.
+model AssistantActivation {
+  key         String   @id
+  activeUntil DateTime
+  updatedAt   DateTime @updatedAt
+}
+
 /// Every patient message the system sends (or, in mock mode, would send).
 /// Gives staff one place to see what a patient was told and whether delivery
 /// worked. Login codes are never stored in clear outside mock mode.

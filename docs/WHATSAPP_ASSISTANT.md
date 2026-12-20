@@ -8,6 +8,20 @@ and refund rules as the website. Anything else goes to a person in Chatwoot.
 
 Try it without WhatsApp: **Ops → WhatsApp assistant → Try the assistant**.
 
+## Personal number or demo: switch it on with a phrase
+
+By default the assistant answers every conversation on the clinic's WhatsApp number. If that number is
+also your personal one, set **`ASSISTANT_ACTIVATION_PHRASE`** (for example `/clinic`) in `app/.env.local`
+and restart. Then:
+
+- The assistant stays **silent** in every conversation, including your friends' and family's.
+- Someone sends `/clinic` (or `/clinic book me a dermatology appointment`) and the assistant starts answering
+  in that conversation, even if a Chatwoot agent is assigned to it.
+- `/stop` switches it off again and clears the conversation. It also switches itself off after
+  `ASSISTANT_ACTIVE_MINUTES` (default 60) without a message.
+- The phrase must be a whole word: `/clinics` or text before it does nothing. Only incoming messages count,
+  so a phrase you type yourself on the phone in someone else's chat has no effect.
+
 ## How it decides things
 
 ```
