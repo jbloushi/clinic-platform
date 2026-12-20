@@ -20,6 +20,10 @@ export const dynamic = 'force-dynamic';
 
 export default async function ProviderPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  // The doctor portal (where calendars are managed) admits doctors and admins
+  // only; reception and finance were sent to the "forbidden" sign-in screen.
+  const staff = await requireStaff();
+  const canManageCalendars = staff.role === 'admin' || staff.role === 'doctor';
   const dp = getDataProvider();
   const provider = await dp.getPractitionerById(id);
   if (!provider) notFound();
@@ -113,9 +117,11 @@ export default async function ProviderPage({ params }: { params: Promise<{ id: s
               ))}
             </ul>
           )}
-          <Button asChild variant="outline" size="sm">
-            <Link href={`/doctor/calendar?doctor=${encodeURIComponent(id)}`}>Manage this doctor&apos;s calendars</Link>
-          </Button>
+          {canManageCalendars && (
+            <Button asChild variant="outline" size="sm">
+              <Link href={`/doctor/calendar?doctor=${encodeURIComponent(id)}`}>Manage this doctor&apos;s calendars</Link>
+            </Button>
+          )}
         </CardContent>
       </Card>
 
