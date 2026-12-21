@@ -22,6 +22,10 @@ export const account = defineMessages({
   'visits.findDoctor': { en: 'Find a doctor', ar: 'ابحث عن طبيب' },
   'visits.followUp': { en: 'Book a follow-up', ar: 'احجز موعد متابعة' },
 
+  'actions.payNow': { en: 'Pay {amount} · by {when}', ar: 'ادفع {amount} · قبل {when}' },
+  'actions.confirmNow': { en: 'Confirm this visit · by {when}', ar: 'أكّد هذا الموعد · قبل {when}' },
+  'actions.lapsed': { en: 'This time was released because payment wasn’t received.', ar: 'تم تحرير هذا الوقت لعدم وصول الدفع.' },
+  'actions.bookAgain': { en: 'Book again', ar: 'احجز من جديد' },
   'actions.cancelled': { en: 'Cancelled. The time has been released.', ar: 'تم الإلغاء وتحرير الموعد.' },
   'actions.cancelQ': { en: 'Cancel this appointment?', ar: 'هل تريد إلغاء هذا الموعد؟' },
   'actions.cancelNote': { en: 'The time is released for other patients. You can book again, but this slot may be taken.', ar: 'سيتم تحرير الموعد لمرضى آخرين. يمكنك الحجز من جديد لكن قد يُحجز هذا الوقت.' },

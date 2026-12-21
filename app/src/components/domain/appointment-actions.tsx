@@ -28,6 +28,7 @@ export function AppointmentActions({
   notes = [],
   refundNote,
   contact,
+  pay,
 }: {
   bookingId: string;
   /** Omit when the policy no longer allows moving this visit. */
@@ -40,6 +41,8 @@ export function AppointmentActions({
   refundNote?: string;
   /** How to reach the branch about a change that is closed online. */
   contact?: { label: string; href: string };
+  /** An unpaid visit still inside its payment window: the primary action. */
+  pay?: { href: string; label: string };
 }) {
   const t = useT();
   const locale = useLocale();
@@ -133,6 +136,16 @@ export function AppointmentActions({
 
   return (
     <div>
+      {pay && (
+        <div className="p-[15px] pb-0">
+          <Link
+            href={pay.href}
+            className="press-scale flex min-h-[48px] w-full items-center justify-center rounded-control bg-primary px-4 text-[14px] font-semibold text-primary-foreground hover:bg-primary/90"
+          >
+            {pay.label}
+          </Link>
+        </div>
+      )}
       {(notes.length > 0 || contact) && (
         <div className="px-[15px] py-3 text-[12.5px] leading-relaxed text-foreground/80">
           {notes.map((note) => (

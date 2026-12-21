@@ -10,7 +10,8 @@ import { humanDuration, type ChangeOptions, type ChangeTerms } from './policy-ru
  * says the same thing the server will enforce.
  */
 
-function deadline(at: Date, locale: Locale): string {
+/** "Mon, Dec 21 · 9:00 AM" in clinic time. */
+export function formatDeadline(at: Date, locale: Locale): string {
   const day = formatInClinic(at, { weekday: 'short', day: 'numeric', month: 'short' }, intlLocale(locale));
   return `${day} · ${formatTime(at.toISOString(), locale)}`;
 }
@@ -44,15 +45,15 @@ function cancelClosedReason(o: ChangeOptions, locale: Locale): string | null {
 /** One or two short sentences: the deadline for what is open, the reason for what isn't. */
 export function changeNotice(o: ChangeOptions, locale: Locale): string[] {
   if (o.cancel.allowed && o.reschedule.allowed && o.cancelUntil.getTime() === o.rescheduleUntil.getTime()) {
-    return [translate(locale, 'rules.bothUntil', { when: deadline(o.cancelUntil, locale) })];
+    return [translate(locale, 'rules.bothUntil', { when: formatDeadline(o.cancelUntil, locale) })];
   }
   const closedAt = pastCutoff(o.cancel);
   if (closedAt !== null && closedAt === pastCutoff(o.reschedule)) {
     return [translate(locale, 'rules.bothClosed', { d: cutoff(closedAt, locale) })];
   }
   const lines = [
-    rescheduleClosedReason(o, locale) ?? translate(locale, 'rules.rescheduleUntil', { when: deadline(o.rescheduleUntil, locale) }),
-    cancelClosedReason(o, locale) ?? translate(locale, 'rules.cancelUntil', { when: deadline(o.cancelUntil, locale) }),
+    rescheduleClosedReason(o, locale) ?? translate(locale, 'rules.rescheduleUntil', { when: formatDeadline(o.rescheduleUntil, locale) }),
+    cancelClosedReason(o, locale) ?? translate(locale, 'rules.cancelUntil', { when: formatDeadline(o.cancelUntil, locale) }),
   ];
   return [...new Set(lines)];
 }
