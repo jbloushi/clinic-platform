@@ -1,12 +1,7 @@
-import { StubPage } from '@/components/domain/stub-page';
+import { OrdersList } from '@/components/domain/orders-list';
+
+export const dynamic = 'force-dynamic';
 
 export default function Page() {
-  return (
-    <StubPage
-      title="Prescriptions"
-      description="Prescriptions you have issued."
-      detail="You can write prescriptions inside a consultation. A separate list with renewals isn’t available yet."
-      backHref="/doctor"
-    />
-  );
+  return <OrdersList type="prescription" title="Prescriptions" description="Everything you prescribed while signing visits." emptyTitle="No prescriptions yet" />;
 }

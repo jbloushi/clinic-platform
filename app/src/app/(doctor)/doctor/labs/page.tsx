@@ -1,12 +1,7 @@
-import { StubPage } from '@/components/domain/stub-page';
+import { OrdersList } from '@/components/domain/orders-list';
+
+export const dynamic = 'force-dynamic';
 
 export default function Page() {
-  return (
-    <StubPage
-      title="Lab requests"
-      description="Order labs and view results."
-      detail="Lab orders can’t be placed from here yet. Existing results appear in each patient’s chart."
-      backHref="/doctor"
-    />
-  );
+  return <OrdersList type="lab" title="Lab requests" description="Lab tests you ordered while signing visits." emptyTitle="No lab requests yet" />;
 }

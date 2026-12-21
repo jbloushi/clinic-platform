@@ -76,6 +76,7 @@ export function ConsultWorkspace({
   const [confirming, setConfirming] = useState(false);
   const [signing, setSigning] = useState(false);
   const [signed, setSigned] = useState(appointment.status === 'completed');
+  const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const signInFlight = useRef(false);
@@ -151,15 +152,8 @@ export function ConsultWorkspace({
           prescription: prescriptions[0]
             ? { drug: prescriptions[0].drug, dosage: prescriptions[0].dosage }
             : null,
-          orders: [
-            ...orders,
-            // Additional prescriptions ride along as orders so nothing the
-            // clinician entered is silently dropped by the single-item API.
-            ...prescriptions.slice(1).map((p) => ({
-              type: 'prescription',
-              text: `${p.drug}${p.dosage ? ` — ${p.dosage}` : ''}`,
-            })),
-          ],
+          orders,
+          extraPrescriptions: prescriptions.slice(1).map((p) => ({ drug: p.drug, dosage: p.dosage })),
         }),
       });
 
@@ -167,6 +161,18 @@ export function ConsultWorkspace({
         setError('The note could not be signed. Nothing was saved — please try again.');
         return;
       }
+
+      // Signed, but tell the clinician plainly if the chart or the orders were not
+      // fully written, instead of letting "Signed and locked" imply they were.
+      const result = (await res.json().catch(() => ({}))) as { warning?: string; ordersWarning?: string };
+      const problems: string[] = [];
+      if (result.warning) problems.push('the note could not be written to the patient’s chart');
+      if (result.ordersWarning) problems.push('some orders or prescriptions could not be saved');
+      setNotice(
+        problems.length
+          ? `Signed, but ${problems.join(' and ')}. It is recorded in the audit log. Please tell an administrator before the patient leaves.`
+          : null,
+      );
 
       setSigned(true);
       setDirty(false);
@@ -230,6 +236,14 @@ export function ConsultWorkspace({
         </aside>
 
         <div className="min-w-0 flex-1 overflow-y-auto p-5 md:p-6">
+          {notice && (
+            <p
+              role="alert"
+              className="mb-4 rounded-control border border-[#E4D3A0] bg-[#F9EED3] px-3 py-2.5 text-[12.5px] text-[#6B4A00]"
+            >
+              {notice}
+            </p>
+          )}
           {error && (
             <p
               role="alert"

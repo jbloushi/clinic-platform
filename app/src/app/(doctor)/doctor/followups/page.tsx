@@ -1,12 +1,7 @@
-import { StubPage } from '@/components/domain/stub-page';
+import { OrdersList } from '@/components/domain/orders-list';
+
+export const dynamic = 'force-dynamic';
 
 export default function Page() {
-  return (
-    <StubPage
-      title="Follow-ups"
-      description="Patients who need a follow-up, with one-click rebooking."
-      detail="This list isn’t available yet."
-      backHref="/doctor"
-    />
-  );
+  return <OrdersList type="followup" title="Follow-ups" description="Follow-up visits you asked for while signing visits." emptyTitle="No follow-ups yet" />;
 }

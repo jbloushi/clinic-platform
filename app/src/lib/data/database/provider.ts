@@ -408,13 +408,14 @@ export const databaseProvider: DataProvider = {
           signedBy: input.signedBy ?? null,
         },
       });
-      if (input.prescription?.drug) {
+      for (const rx of [input.prescription, ...(input.additionalPrescriptions ?? [])]) {
+        if (!rx?.drug) continue;
         await tx.emrMedication.create({
           data: {
             patientId: input.patientId,
             encounterId: encounter.id,
-            name: input.prescription.drug,
-            dosage: input.prescription.dosage,
+            name: rx.drug,
+            dosage: rx.dosage,
             startDate: asDate(clinicDayKey(now)),
             active: true,
           },

@@ -86,6 +86,8 @@ export type EncounterInput = {
   chiefComplaint: string;
   note: string;
   prescription?: { drug: string; dosage?: string };
+  /** Further prescriptions from the same visit; providers that keep a medication list add them to it. */
+  additionalPrescriptions?: { drug: string; dosage?: string }[];
   /** Who signed, for the record (staff id). */
   signedBy?: string;
 }

@@ -115,6 +115,31 @@ model PatientIdentity {
   createdAt      DateTime @default(now())
 }
 
+/// What a clinician asked for when signing a visit: a lab test, an imaging
+/// study, a follow-up, or a prescription. Kept in the platform database in every
+/// data mode, so an order is never lost because the chart provider has no place
+/// for it. `patientId` is the chart provider's patient id.
+model ChartOrder {
+  id            String   @id @default(cuid())
+  patientId     String
+  encounterId   String?
+  appointmentId String?
+  /// lab | imaging | followup | prescription
+  type          String   @db.VarChar(20)
+  text          String   @db.Text
+  /// ordered | done | cancelled
+  status        String   @default("ordered") @db.VarChar(20)
+  /// `staff:<StaffUser.id>` of the clinician who signed it, and their name at the time.
+  orderedBy     String
+  orderedByName String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([patientId, createdAt])
+  @@index([type, status, createdAt])
+  @@index([orderedBy, createdAt])
+}
+
 /// A family member someone books for from their own account (a parent for a
 /// child). They get their own record in the EMR; only the mobile number used to
 /// reach the family is shared with the account that made the booking.

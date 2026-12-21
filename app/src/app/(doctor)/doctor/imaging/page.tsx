@@ -1,12 +1,7 @@
-import { StubPage } from '@/components/domain/stub-page';
+import { OrdersList } from '@/components/domain/orders-list';
+
+export const dynamic = 'force-dynamic';
 
 export default function Page() {
-  return (
-    <StubPage
-      title="Imaging"
-      description="Order imaging and view reports."
-      detail="Imaging orders can’t be placed from here yet. Existing reports appear in each patient’s chart."
-      backHref="/doctor"
-    />
-  );
+  return <OrdersList type="imaging" title="Imaging requests" description="Scans and X-rays you ordered while signing visits." emptyTitle="No imaging requests yet" />;
 }

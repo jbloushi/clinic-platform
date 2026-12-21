@@ -10,6 +10,8 @@ import { getDataProvider } from '@/lib/data';
 import { formatDate } from '@/lib/utils';
 import { requireStaff } from '@/lib/auth/guards';
 import { authorizeChart } from '@/lib/clinical/access';
+import { listPatientOrders } from '@/lib/clinical/orders';
+import { ORDER_TYPE_LABEL, type OrderType } from '@/lib/clinical/orders-core';
 import { ChartDenied } from '@/components/domain/chart-denied';
 import { AddendumForm } from './addendum-form';
 import { DocumentUpload } from './document-upload';
@@ -22,6 +24,7 @@ export default async function DoctorPatientChartPage({ params }: { params: Promi
   const staff = await requireStaff(['doctor', 'admin']);
   if (!(await authorizeChart(staff, id))) return <ChartDenied />;
   const dp = getDataProvider();
+  const orders = await listPatientOrders(id).catch(() => []);
   const [patient, history, encounters] = await Promise.all([
     dp.getPatientById(id),
     dp.getPatientMedicalHistory(id).catch(() => ({ problems: [], allergies: [], medications: [], vitals: [], documents: [] })),
@@ -62,6 +65,27 @@ export default async function DoctorPatientChartPage({ params }: { params: Promi
                       {p.code && <span className="ml-2 text-xs text-muted-foreground">({p.code})</span>}
                     </span>
                     <span className="text-xs text-muted-foreground">{p.onsetDate ? formatDate(p.onsetDate) : ''}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </ChartCard>
+          <ChartCard title="Orders">
+            {orders.length === 0 ? (
+              <EmptyState title="No orders" />
+            ) : (
+              <ul className="divide-y">
+                {orders.map((o) => (
+                  <li key={o.id} className="flex items-start justify-between gap-3 py-2 text-sm">
+                    <span className="min-w-0 break-words">
+                      <span className="mr-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                        {ORDER_TYPE_LABEL[o.type as OrderType] ?? o.type}
+                      </span>
+                      {o.text}
+                    </span>
+                    <span className="shrink-0 text-xs text-muted-foreground">
+                      {o.status === 'ordered' ? formatDate(o.createdAt.toISOString()) : o.status === 'done' ? 'Done' : 'Cancelled'}
+                    </span>
                   </li>
                 ))}
               </ul>
