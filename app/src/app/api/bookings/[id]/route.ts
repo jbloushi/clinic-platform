@@ -5,10 +5,9 @@ import { prisma } from '@/lib/db';
 import { getSession } from '@/lib/auth/session';
 import { getDataProvider } from '@/lib/data';
 import { getBookableService } from '@/lib/data/service-catalog';
-import { ensureEmrPatientId, slotKey } from '@/lib/data/patient-link';
+import { rescheduleBookingHold } from '@/lib/data/reschedule';
 import { cancellationTerms, countReschedules, policyForHold, rescheduleTerms } from '@/lib/booking/policy';
 import { performCancellation } from '@/lib/booking/actions';
-import { queueCalendarSync } from '@/lib/calendar/sync';
 
 const bodySchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('cancel') }),
@@ -25,14 +24,10 @@ const CHANGEABLE = new Set(['held', 'pending_payment', 'confirmed']);
 /**
  * Cancel or reschedule a booking.
  *
- * Both actions release the original slot by nulling `activeSlotKey` rather than
- * deleting the row: the visit still happened as a decision, and billing and
- * audit both need it. A released key stops competing in the unique index, so
- * the freed time becomes bookable again.
- *
- * Reschedule is deliberately cancel-then-create rather than an in-place move —
- * the new time has to win the same concurrency gate as any other booking, and
- * an UPDATE would sidestep it.
+ * Both release the original slot but keep the row: the visit still happened as a
+ * decision, and billing and audit both need it. Rescheduling here only moves the
+ * time; `rescheduleBookingHold` does the work, and reports `paymentRequired` when
+ * the visit hasn't been paid for yet, in which case it stays unconfirmed.
  */
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -111,110 +106,23 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const openForSlot = slots.some((slot) => slot.available && slot.start === start && slot.end === end);
   if (!openForSlot) return NextResponse.json({ error: 'slot_conflict' }, { status: 409 });
 
-  // Release first so moving within the same doctor's calendar can't deadlock
-  // against its own old key, then claim the new one under the unique index.
-  await releaseBooking(booking.id, 'cancelled');
-
-  let replacement;
-  try {
-    replacement = await prisma.bookingHold.create({
-      data: {
-        patientIdentityId: booking.patientIdentityId,
-        practitionerOpenemrId: practitionerId,
-        serviceId: booking.serviceId,
-        startAt: new Date(start),
-        endAt: new Date(end),
-        status: 'confirmed',
-        activeSlotKey: slotKey(practitionerId, start),
-        reason: booking.reason,
-        holdExpiresAt: new Date(start),
-        followUpFromBookingId: booking.followUpFromBookingId,
-        rescheduledFromBookingId: booking.id,
-        // A reschedule moves the time, not the location. Carrying these forward
-        // is what stops the replacement being written against the env default
-        // facility — i.e. silently relocating the patient to another clinic.
-        branchId: booking.branchId,
-        openemrFacilityId: booking.openemrFacilityId,
-      },
-    });
-  } catch (e: any) {
-    // Lost the race. Put the patient back where they were rather than leaving
-    // them with no appointment at all.
-    await prisma.bookingHold
-      .update({
-        where: { id: booking.id },
-        data: { status: booking.status, activeSlotKey: slotKey(practitionerId, booking.startAt) },
-      })
-      .catch(() => {});
-    if (e?.code === 'P2002') return NextResponse.json({ error: 'slot_conflict' }, { status: 409 });
-    throw e;
-  }
-
-  // Move the OpenEMR appointment across: cancel the old event, create the new.
-  let openemrAppointmentId: string | undefined;
-  try {
-    if (booking.openemrAppointmentId) {
-      await dp.updateAppointmentStatus(booking.openemrAppointmentId, 'cancelled').catch(() => {});
+  const result = await rescheduleBookingHold({ currentHoldId: booking.id, startAt: new Date(start), endAt: new Date(end), actor });
+  if (!result.ok) {
+    if (result.reason === 'policy_violation') {
+      return NextResponse.json({ error: 'policy_violation', details: result.details }, { status: 422 });
     }
-    const patientUuid = booking.patientIdentityId
-      ? await ensureEmrPatientId(booking.patientIdentityId)
-      : null;
-    if (!patientUuid) throw new Error('patient_record_unavailable');
-    const created = await dp.createAppointment({
-      patientId: patientUuid,
-      practitionerId,
-      facilityId: booking.openemrFacilityId ?? undefined,
-      start,
-      end,
-      reason: booking.reason ?? undefined,
-      status: 'confirmed',
-    });
-    openemrAppointmentId = created.id;
-    replacement = await prisma.bookingHold.update({
-      where: { id: replacement.id },
-      data: { openemrAppointmentId },
-    });
-  } catch (e: any) {
-    // The EMR write failed, so this booking doesn't represent a real
-    // appointment — undo it rather than leaving a slot held for nothing.
-    await releaseBooking(replacement.id, 'cancelled').catch(() => {});
-    await prisma.bookingHold
-      .update({
-        where: { id: booking.id },
-        data: { status: booking.status, activeSlotKey: slotKey(practitionerId, booking.startAt) },
-      })
-      .catch(() => {});
-    return NextResponse.json(
-      { error: `reschedule_failed: ${e?.message ?? e}` },
-      { status: 502 },
-    );
+    if (result.reason === 'no_availability') return NextResponse.json({ error: 'slot_conflict' }, { status: 409 });
+    return NextResponse.json({ error: result.reason, details: 'details' in result ? result.details : undefined }, { status: 409 });
   }
 
-  // Carry the payment across so a paid visit stays paid at its new time.
-  await prisma.payment
-    .updateMany({ where: { bookingHoldId: booking.id }, data: { bookingHoldId: replacement.id } })
-    .catch(() => {});
-
-  await audit(actor, 'booking.rescheduled', replacement.id, {
+  await audit(actor, 'booking.rescheduled', result.hold.id, {
     from: booking.id,
     previousStart: booking.startAt.toISOString(),
     start,
-    openemrAppointmentId,
+    openemrAppointmentId: result.hold.openemrAppointmentId,
   });
 
-  queueCalendarSync(booking.id);
-  queueCalendarSync(replacement.id);
-  return NextResponse.json({ ok: true, bookingId: replacement.id });
-}
-
-/** Mark a booking finished and free its slot for someone else. */
-async function releaseBooking(id: string, status: 'cancelled' | 'expired') {
-  // The overlap locks go with it, or the freed time stays unbookable.
-  const [, hold] = await prisma.$transaction([
-    prisma.practitionerSlotLock.deleteMany({ where: { holdId: id } }),
-    prisma.bookingHold.update({ where: { id }, data: { status, activeSlotKey: null } }),
-  ]);
-  return hold;
+  return NextResponse.json({ ok: true, bookingId: result.hold.id, paymentRequired: result.paymentRequired });
 }
 
 async function audit(actor: string, action: string, target: string, metadata: unknown) {

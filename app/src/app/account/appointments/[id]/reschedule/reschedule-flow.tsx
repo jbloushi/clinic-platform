@@ -18,8 +18,8 @@ import type { Slot } from '@/lib/data/types';
  * Reuses the same day/slot pickers as a first booking so the interaction is one
  * the patient has already learned. Confirming is a single request the server
  * treats atomically: if the new time is lost to someone else in between, the
- * original booking is restored and the patient is told, rather than being left
- * with no appointment at all.
+ * original booking is untouched and the patient is told, rather than being left
+ * with no appointment at all. A visit that isn't paid for yet goes on to payment.
  */
 export function RescheduleFlow({
   bookingId,
@@ -86,7 +86,7 @@ export function RescheduleFlow({
         router.refresh();
         return;
       }
-      router.push('/account/appointments');
+      router.push(data.paymentRequired ? `/book/v2/review?holdId=${data.bookingId}` : '/account/appointments');
       router.refresh();
     } catch {
       setError(t('resched.offline'));

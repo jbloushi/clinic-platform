@@ -1,4 +1,4 @@
-import type { BookingEntryPath, BookingHold } from '@prisma/client';
+import type { BookingEntryPath, BookingHold, BookingAssignmentMode } from '@prisma/client';
 import { prisma } from '@/lib/db';
 import { getDataProvider } from '@/lib/data';
 import { slotKey } from './patient-link';
@@ -51,6 +51,13 @@ export type CreateHoldInput = {
   rescheduledFromBookingId?: string;
   previousPractitionerUuid?: string | null;
   isFollowUp?: boolean;
+  /**
+   * Set when a visit only moves in time and keeps the doctor it already has.
+   * The patient isn't choosing a doctor, so an auto-assigned one stays valid
+   * even where the offering doesn't let patients pick; the original mode is
+   * kept so an undisclosed doctor stays undisclosed.
+   */
+  keptAssignmentMode?: BookingAssignmentMode;
   /**
    * Staff booking on a patient's behalf (walk-ins, phone bookings) may go
    * inside the patient-facing booking window; the override is audited by the
@@ -182,10 +189,10 @@ export async function createPractitionerSelectedBookingHold(
     include: { service: true, department: true, branch: true },
   });
   if (!offering) return { ok: false, reason: 'offering_invalid', details: ['offering_not_found'] };
-  if (!offering.allowPatientChoice) {
+  if (!input.keptAssignmentMode && !offering.allowPatientChoice) {
     return { ok: false, reason: 'offering_invalid', details: ['offering_not_patient_selectable'] };
   }
-  if (!canSatisfySelectionMode('PATIENT_CHOICE', [offering])) {
+  if (!input.keptAssignmentMode && !canSatisfySelectionMode('PATIENT_CHOICE', [offering])) {
     return { ok: false, reason: 'offering_invalid', details: ['selection_mode_unsatisfiable'] };
   }
 
@@ -229,7 +236,7 @@ export async function createPractitionerSelectedBookingHold(
     settings,
     specialistOpenemrUuid: input.specialistOpenemrUuid,
     practitionerOfferingId: offering.id,
-    assignmentMode: 'PATIENT_SELECTED',
+    assignmentMode: input.keptAssignmentMode ?? 'PATIENT_SELECTED',
     assignmentReason: null,
     eligibleDoctorCount: 1,
   });
@@ -242,7 +249,7 @@ async function tryCreateHold(args: {
   settings: Awaited<ReturnType<typeof getAssignmentSettings>>;
   specialistOpenemrUuid: string;
   practitionerOfferingId: string;
-  assignmentMode: 'AUTO' | 'PATIENT_SELECTED';
+  assignmentMode: BookingAssignmentMode;
   assignmentReason: string | null;
   eligibleDoctorCount: number;
 }): Promise<BookingHold | null> {

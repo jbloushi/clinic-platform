@@ -11,22 +11,16 @@ import { queueCalendarSync } from '@/lib/calendar/sync';
 import { countReschedules, policyForHold, rescheduleTerms } from '@/lib/booking/policy';
 
 /**
- * Branch/doctor/service-changing reschedule for holds created by the new
- * engine — the old `PATCH /api/bookings/[id]/route.ts` reschedule endpoint
- * stays untouched (same-doctor, same-branch, same-service only, per the
- * original plan's decision) since it still serves the old booking model.
+ * The one way a booking moves: a new time only (`PATCH /api/bookings/[id]`), or
+ * a different branch, service or doctor too (`POST /api/booking-holds/[id]/
+ * reschedule`, the WhatsApp assistant). The new appointment is resolved through
+ * the same `booking-hold-engine.ts` used for a first-time booking (full
+ * offering validation, atomic slot locking, auto-assignment ranking if no
+ * doctor is named), and it is confirmed only by `finalizeBooking`, so moving a
+ * visit can never confirm one that hasn't been paid for.
  *
- * This is a genuinely different operation from that endpoint, not an
- * extension of it: any of branch, service, or doctor may change, so "the new
- * appointment" is resolved through the same `booking-hold-engine.ts` used for
- * a first-time booking (full offering validation, atomic slot locking,
- * auto-assignment ranking if no doctor is named) rather than a narrower
- * same-doctor availability check.
- *
- * Ordering is deliberately create-then-cancel, not cancel-then-create: the
- * old route cancels first to avoid a self-collision on the doctor+time unique
- * index, which means a failed re-book leaves the patient with nothing. Here
- * the new hold has to exist before the old one is touched, so a failure
+ * Ordering is deliberately create-then-cancel, not cancel-then-create: the new
+ * hold has to exist before the old one is touched, so a failure
  * (no availability, invalid offering) leaves the original booking completely
  * unaffected. The only case this reintroduces a self-collision is an
  * unchanged doctor at the exact same instant, which is treated as a no-op
@@ -108,6 +102,7 @@ export async function rescheduleBookingHold(input: RescheduleInput): Promise<Res
     return { ok: false, reason: 'no_op' };
   }
 
+  const timeOnly = keepingSameDoctor && !branchChanged && !serviceChanged;
   const engineInput = {
     serviceId: targetServiceId,
     branchId: targetBranchId,
@@ -117,6 +112,8 @@ export async function rescheduleBookingHold(input: RescheduleInput): Promise<Res
     reason: input.reason ?? current.reason ?? undefined,
     bookingEntryPath: current.bookingEntryPath ?? 'SERVICE_PATH',
     rescheduledFromBookingId: current.id,
+    followUpFromBookingId: current.followUpFromBookingId ?? undefined,
+    keptAssignmentMode: timeOnly ? (current.assignmentMode ?? 'PATIENT_SELECTED') : undefined,
     skipPolicy: !byPatient,
   };
 
@@ -137,7 +134,22 @@ export async function rescheduleBookingHold(input: RescheduleInput): Promise<Res
   }
 
   if (!result.ok) return result;
-  const newHold = result.hold;
+  let newHold = result.hold;
+  if (timeOnly) {
+    newHold = await prisma.bookingHold.update({
+      where: { id: newHold.id },
+      data: {
+        // Same visit, new time: the price is the one already agreed, so a price
+        // change since then never re-bills someone who has paid.
+        servicePriceSnapshot: current.servicePriceSnapshot ?? newHold.servicePriceSnapshot,
+        // Someone given two hours to pay keeps what's left of them.
+        holdExpiresAt:
+          current.status === 'pending_payment' && current.holdExpiresAt > newHold.holdExpiresAt && current.holdExpiresAt < newHold.startAt
+            ? current.holdExpiresAt
+            : newHold.holdExpiresAt,
+      },
+    });
+  }
 
   const doctorChanged = newHold.practitionerOpenemrId !== current.practitionerOpenemrId;
 
@@ -160,7 +172,7 @@ export async function rescheduleBookingHold(input: RescheduleInput): Promise<Res
   });
 
   const wasPaid = current.status === 'confirmed';
-  const samePriceAsBefore = newHold.servicePriceSnapshot === current.servicePriceSnapshot;
+  const samePriceAsBefore = timeOnly || newHold.servicePriceSnapshot === current.servicePriceSnapshot;
 
   if (wasPaid && samePriceAsBefore) {
     // No new charge: the price didn't move, so the existing payment still
@@ -175,6 +187,9 @@ export async function rescheduleBookingHold(input: RescheduleInput): Promise<Res
     });
     if (payment) {
       await prisma.payment.update({ where: { id: payment.id }, data: { bookingHoldId: newHold.id } });
+    }
+    // A free visit was confirmed without any payment row, and still is.
+    if (payment || (newHold.servicePriceSnapshot ?? 0) === 0) {
       const finalized = await finalizeBooking(newHold.id);
       // Only report "no charge needed" when finalization genuinely went
       // through — if it didn't (e.g. an EMR hiccup), the new hold still
@@ -184,6 +199,9 @@ export async function rescheduleBookingHold(input: RescheduleInput): Promise<Res
       }
     }
   }
+
+  // A checkout started for the old time is over; the new hold starts its own.
+  await prisma.payment.updateMany({ where: { bookingHoldId: current.id, status: 'pending' }, data: { status: 'failed' } });
 
   // Either nothing was paid yet, or the price changed — the old payment (if
   // any) stays attached to the now-cancelled original hold as a historical

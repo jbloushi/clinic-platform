@@ -15,8 +15,8 @@ export const dynamic = 'force-dynamic';
 /**
  * The flexible counterpart to the same-doctor `../page.tsx` reschedule —
  * branch, service, and doctor may all change here. Routes through
- * `POST /api/booking-holds/[id]/reschedule` (`reschedule.ts`), not the old
- * same-doctor-only `PATCH /api/bookings/[id]`.
+ * `POST /api/booking-holds/[id]/reschedule`; the same-doctor page uses
+ * `PATCH /api/bookings/[id]`. Both end in `reschedule.ts`.
  */
 export default async function ChangeReschedulePage({ params }: { params: Promise<{ id: string }> }) {
   const { t, locale } = await getT();

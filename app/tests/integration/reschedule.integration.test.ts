@@ -266,6 +266,67 @@ describe('rescheduleBookingHold', () => {
     });
   });
 
+  // The same-doctor page used to have its own copy of this logic that always wrote `confirmed`.
+  describe('moving only the time', () => {
+    const at = (day: string, time = '09:00') => new Date(`2031-04-${day}T${time}:00.000Z`);
+    const move = (id: string, day: string) =>
+      rescheduleBookingHold({ currentHoldId: id, startAt: at(day), endAt: at(day, '09:20'), actor: 'staff:integration-test' });
+
+    it('does not confirm a visit that has not been paid for', async () => {
+      const original = await createConfirmedPaidHold(at('01'), at('01', '09:20'), { method: 'card_mock', status: 'pending' });
+      const payBy = new Date(Date.now() + 90 * 60_000);
+      await prisma.bookingHold.update({ where: { id: original.id }, data: { status: 'pending_payment', openemrAppointmentId: null, holdExpiresAt: payBy } });
+
+      const result = await move(original.id, '02');
+      if (!result.ok) throw new Error(result.reason);
+      expect(result.paymentRequired).toBe(true);
+      expect(result.hold.status).toBe('held');
+      expect(result.hold.openemrAppointmentId).toBeFalsy();
+      expect(result.hold.servicePriceSnapshot).toBe(1500);
+      expect(Math.abs(result.hold.holdExpiresAt.getTime() - payBy.getTime())).toBeLessThan(1000);
+      const old = await prisma.payment.findFirstOrThrow({ where: { bookingHoldId: original.id } });
+      expect(old.status).toBe('failed');
+    });
+
+    it('keeps a paid visit paid and locks the new time, even after a price rise', async () => {
+      const original = await createConfirmedPaidHold(at('03'), at('03', '09:20'));
+      await prisma.service.update({ where: { id: serviceId }, data: { priceMinor: 9000 } });
+      try {
+        const result = await move(original.id, '04');
+        if (!result.ok) throw new Error(result.reason);
+        expect(result.paymentRequired).toBe(false);
+        expect(result.hold.status).toBe('confirmed');
+        expect(result.hold.servicePriceSnapshot).toBe(1500);
+        expect(await prisma.practitionerSlotLock.count({ where: { holdId: result.hold.id } })).toBeGreaterThan(0);
+        const payments = await prisma.payment.findMany({ where: { bookingHoldId: { in: [original.id, result.hold.id] } } });
+        expect(payments.map((p) => [p.bookingHoldId, p.status])).toEqual([[result.hold.id, 'succeeded']]);
+      } finally {
+        await prisma.service.update({ where: { id: serviceId }, data: { priceMinor: 1500 } });
+      }
+    });
+
+    it('confirms a free visit that never had a payment', async () => {
+      const original = await createConfirmedPaidHold(at('05'), at('05', '09:20'));
+      await prisma.payment.deleteMany({ where: { bookingHoldId: original.id } });
+      await prisma.bookingHold.update({ where: { id: original.id }, data: { servicePriceSnapshot: 0 } });
+      const result = await move(original.id, '06');
+      expect(result).toMatchObject({ ok: true, paymentRequired: false, hold: { status: 'confirmed' } });
+    });
+
+    it('keeps an auto-assigned doctor that patients may not pick themselves', async () => {
+      const original = await createConfirmedPaidHold(at('07'), at('07', '09:20'));
+      await prisma.bookingHold.update({ where: { id: original.id }, data: { assignmentMode: 'AUTO' } });
+      const autoOnly = { where: { branchId, specialistOpenemrUuid: SPECIALIST_A } };
+      await prisma.practitionerOffering.updateMany({ ...autoOnly, data: { allowPatientChoice: false } });
+      try {
+        const result = await move(original.id, '08');
+        expect(result).toMatchObject({ ok: true, hold: { practitionerOpenemrId: SPECIALIST_A, assignmentMode: 'AUTO', status: 'confirmed' } });
+      } finally {
+        await prisma.practitionerOffering.updateMany({ ...autoOnly, data: { allowPatientChoice: true } });
+      }
+    });
+  });
+
   it('reports no_op for a same-doctor request at the exact same instant', async () => {
     const original = await createConfirmedPaidHold(
       new Date('2031-03-07T09:00:00.000Z'),
