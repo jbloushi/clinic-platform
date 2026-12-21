@@ -14,7 +14,13 @@ export function StaffLoginForm() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(params.get('forbidden') ? 'You do not have access to that area.' : null);
+  const [error, setError] = useState<string | null>(
+    params.get('disabled')
+      ? 'This account has been disabled. Please contact an administrator.'
+      : params.get('forbidden')
+        ? 'You do not have access to that area.'
+        : null,
+  );
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
