@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { StatusBadge } from '@/components/domain/status-badge';
 import type { Appointment, AppointmentStatus } from '@/lib/data/types';
+import { layoutLanes } from '@/lib/calendar/lanes';
 
 type Provider = { id: string; name: string; specialty: string };
 type Service = { id: string; name: string; durationMinutes: number };
@@ -113,9 +114,8 @@ export function CalendarBoard(props: {
                     aria-label={`New appointment at ${r.label}`}
                   />
                 ))}
-                {props.appointments
-                  .filter((a) => a.practitionerId === p.id)
-                  .map((a) => {
+                {layoutLanes(props.appointments.filter((a) => a.practitionerId === p.id))
+                  .map(({ appointment: a, lane, lanes }) => {
                     const s = new Date(a.start);
                     const e = new Date(a.end);
                     const top = (clinicMinutesOfDay(s) - HOUR_START * 60) * (ROW_PX / SLOT_MINUTES);
@@ -124,8 +124,9 @@ export function CalendarBoard(props: {
                       <button
                         key={a.id}
                         onClick={() => setOpenEdit(a)}
-                        className="absolute left-1 right-1 rounded-md border border-primary/40 bg-primary/10 p-1.5 text-left text-xs text-foreground shadow-sm hover:bg-primary/15"
-                        style={{ top, height }}
+                        className="absolute rounded-md border border-primary/40 bg-primary/10 p-1.5 text-left text-xs text-foreground shadow-sm hover:bg-primary/15"
+                        // Visits that overlap sit side by side instead of on top of each other.
+                        style={{ top, height, left: `calc(${(lane / lanes) * 100}% + 4px)`, width: `calc(${100 / lanes}% - 8px)` }}
                         title={a.reason}
                       >
                         <div className="truncate font-medium">

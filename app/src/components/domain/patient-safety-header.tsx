@@ -1,6 +1,6 @@
 import { AlertTriangle, Pill } from 'lucide-react';
 import { DoctorAvatar } from './avatar';
-import { cn, ageFrom, formatPrice, formatTime, maskIdentifier } from '@/lib/utils';
+import { cn, ageFrom, formatCurrency, formatTime, maskIdentifier } from '@/lib/utils';
 import type { MedicalHistory, Patient } from '@/lib/data/types';
 import { maskCivilId } from '@/lib/civil-id';
 
@@ -56,7 +56,7 @@ export function PatientSafetyHeader({
     age !== null ? `${age}` : null,
     civilIdLast4 ? `Civil ID ${maskCivilId(civilIdLast4)}` : patient ? `MRN ${maskIdentifier(patient.openemrPid ?? patient.id)}` : null,
     canSeeWallet && walletBalanceMinor !== undefined
-      ? `Wallet ${formatPrice(walletBalanceMinor, currency)}`
+      ? `Wallet ${formatCurrency(walletBalanceMinor, currency)}`
       : null,
   ].filter(Boolean);
 
@@ -68,10 +68,11 @@ export function PatientSafetyHeader({
       <div className="flex flex-wrap items-center gap-4 px-5 py-4 md:px-6">
         <DoctorAvatar name={name} specialty={patient?.sex ?? name} size={52} />
 
-        <div className="min-w-0 flex-1">
-          <h2 className="truncate font-editorial text-[19px] font-semibold leading-tight">{name}</h2>
+        {/* A minimum width makes the appointment and the sign button wrap below on a phone, so the name isn't cut to "Patient…". */}
+        <div className="min-w-[12rem] flex-1">
+          <h2 className="break-words font-editorial text-[19px] font-semibold leading-tight">{name}</h2>
           {identity.length > 0 && (
-            <p className="mt-0.5 truncate text-[12.5px] text-muted-foreground">
+            <p className="mt-0.5 text-[12.5px] text-muted-foreground">
               {identity.join(' · ')}
             </p>
           )}

@@ -71,14 +71,14 @@ export default async function DoctorSchedulePage({ searchParams }: { searchParam
               className="block"
             >
               <Card className="transition-colors hover:border-primary/40 hover:bg-primary/5">
-                <CardContent className="flex items-center gap-4 py-4">
+                <CardContent className="flex flex-wrap items-center gap-x-4 gap-y-2 py-4">
                   <div className="w-20 text-sm">
                     <div className="font-semibold">{formatTime(a.start)}</div>
                     <div className="text-xs text-muted-foreground">→ {formatTime(a.end)}</div>
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="truncate font-medium">{a.patientName ?? `Patient ${a.patientId}`}</div>
-                    <div className="truncate text-sm text-muted-foreground">{a.reason ?? 'Consultation'}</div>
+                  <div className="min-w-[10rem] flex-1">
+                    <div className="break-words font-medium">{a.patientName ?? `Patient ${a.patientId}`}</div>
+                    <div className="break-words text-sm text-muted-foreground">{a.reason ?? 'Consultation'}</div>
                   </div>
                   <StatusBadge status={a.status} />
                 </CardContent>

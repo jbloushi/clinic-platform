@@ -1,7 +1,7 @@
 import { revalidatePath } from 'next/cache';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
+import { PaymentStatusBadge } from '@/components/domain/payment-status-badge';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/domain/page-header';
 import { EmptyState } from '@/components/domain/states';
@@ -67,7 +67,7 @@ export default async function BillingPage() {
                     {p.method === 'card_mock' ? 'Card (simulated KNET)' : p.method === 'cash' ? 'Pay at clinic' : p.method.replace(/_/g, ' ')}
                   </TableCell>
                   <TableCell>
-                    <Badge variant={p.status === 'succeeded' ? 'secondary' : 'outline'}>{p.status}</Badge>
+                    <PaymentStatusBadge status={p.status} />
                     {p.refundedMinor > 0 && (
                       <span className="ms-2 text-xs text-muted-foreground">−{formatCurrency(p.refundedMinor, p.currency)} returned</span>
                     )}

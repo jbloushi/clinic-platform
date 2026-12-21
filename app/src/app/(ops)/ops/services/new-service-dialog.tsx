@@ -21,7 +21,7 @@ export function NewServiceDialog() {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
   const [duration, setDuration] = useState('20');
-  const [price, setPrice] = useState('150');
+  const [price, setPrice] = useState('');
   const [showInSearch, setShowInSearch] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -76,7 +76,7 @@ export function NewServiceDialog() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="price">Fee (KWD)</Label>
-              <Input id="price" type="number" min={0} step={0.01} required value={price} onChange={(e) => setPrice(e.target.value)} />
+              <Input id="price" type="number" min={0} step={0.001} required placeholder="e.g. 15" value={price} onChange={(e) => setPrice(e.target.value)} />
             </div>
           </div>
           <label className="flex items-center gap-2 text-sm">

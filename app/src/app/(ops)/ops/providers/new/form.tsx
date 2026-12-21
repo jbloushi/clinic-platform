@@ -6,17 +6,16 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { SPECIALTIES } from '@/lib/specialties';
 
-export function NewProviderForm() {
+export function NewProviderForm({ specialties }: { specialties: string[] }) {
   const router = useRouter();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [title, setTitle] = useState('Dr.');
-  const [specialty, setSpecialty] = useState(SPECIALTIES[0]);
-  const [fee, setFee] = useState('150');
+  const [specialty, setSpecialty] = useState(specialties[0] ?? '');
+  const [fee, setFee] = useState('');
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -61,7 +60,7 @@ export function NewProviderForm() {
             onChange={(e) => setSpecialty(e.target.value)}
             className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
           >
-            {SPECIALTIES.map((s) => (
+            {specialties.map((s) => (
               <option key={s} value={s}>
                 {s}
               </option>
@@ -81,7 +80,7 @@ export function NewProviderForm() {
       </div>
       <div className="space-y-2 sm:max-w-xs">
         <Label htmlFor="fee">Consultation fee (KWD)</Label>
-        <Input id="fee" type="number" min="0" step="0.01" value={fee} onChange={(e) => setFee(e.target.value)} />
+        <Input id="fee" type="number" required placeholder="e.g. 15" min="0" step="0.001" value={fee} onChange={(e) => setFee(e.target.value)} />
       </div>
       {error && <p className="text-sm text-red-600">{error}</p>}
       <div className="flex gap-2">

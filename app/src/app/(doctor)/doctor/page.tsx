@@ -78,11 +78,12 @@ export default async function DoctorDashboardPage() {
           ) : (
             <ul className="divide-y">
               {appointments.map((a) => (
-                <li key={a.id} className="flex items-center gap-3 p-4">
+                <li key={a.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 p-4">
                   <div className="w-16 text-sm font-medium">{formatTime(a.start)}</div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium">{a.patientName ?? a.patientId}</p>
-                    <p className="truncate text-sm text-muted-foreground">{a.reason ?? 'Consultation'}</p>
+                  {/* On a phone the status and Open wrap under the name instead of squeezing it to "Patie…". */}
+                  <div className="min-w-[10rem] flex-1">
+                    <p className="break-words font-medium">{a.patientName ?? a.patientId}</p>
+                    <p className="break-words text-sm text-muted-foreground">{a.reason ?? 'Consultation'}</p>
                   </div>
                   <StatusBadge status={a.status} />
                   <Button asChild size="sm" variant="ghost">
