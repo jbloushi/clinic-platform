@@ -38,7 +38,7 @@ export async function PublicHeader() {
   return (
     <header className="sticky top-0 z-40 border-b bg-surface-soft/95 backdrop-blur">
       <div className="mx-auto flex min-h-16 max-w-6xl items-center gap-3 px-4 py-2">
-        <Link href="/" aria-label={`${CLINIC_NAME} · ${t('shell.home')}`} className="min-w-0">
+        <Link href="/" aria-label={`${CLINIC_NAME} · ${t('shell.home')}`} className="flex min-h-11 min-w-0 items-center">
           <ClinicBrand size={34} />
         </Link>
 
@@ -91,6 +91,9 @@ export async function PublicHeader() {
   );
 }
 
+/** Footer links are 20px of text; the padding makes them a 44px target (DESIGN.md) without touching the typography. */
+const FOOTER_LINK = 'flex min-h-11 items-center';
+
 export async function PublicFooter() {
   const { t } = await getT();
   return (
@@ -105,9 +108,9 @@ export async function PublicFooter() {
         <div>
           <h2 className="text-sm font-semibold">{t('footer.patientInfo')}</h2>
           <div className="mt-3 grid gap-2 text-sm text-muted-foreground">
-            <Link href="/branches">{t('footer.branches')}</Link>
-            <Link href="/insurance">{t('footer.insurance')}</Link>
-            <Link href="/contact">{t('footer.contact')}</Link>
+            <Link href="/branches" className={FOOTER_LINK}>{t('footer.branches')}</Link>
+            <Link href="/insurance" className={FOOTER_LINK}>{t('footer.insurance')}</Link>
+            <Link href="/contact" className={FOOTER_LINK}>{t('footer.contact')}</Link>
           </div>
         </div>
         <div className="space-y-3 text-sm text-muted-foreground">

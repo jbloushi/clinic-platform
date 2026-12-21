@@ -61,8 +61,9 @@ export function DoctorCard({
           size={54}
         />
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-[14.5px] font-semibold leading-[1.15]">
-            <Link href={profileHref} className="text-foreground hover:text-primary">
+          <h3 className="text-[14.5px] font-semibold leading-[1.15]">
+            {/* Padding and an equal negative margin make a 44px target without moving the text. */}
+            <Link href={profileHref} className="-my-3.5 block truncate py-3.5 text-foreground hover:text-primary">
               {fullName}
             </Link>
           </h3>

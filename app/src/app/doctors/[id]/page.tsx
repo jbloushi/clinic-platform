@@ -76,7 +76,7 @@ export default async function DoctorProfilePage({
           <div className="mb-4 flex items-center justify-between gap-3">
             <Link
               href={selectedBranch ? `/doctors?branch=${selectedBranch.slug}` : '/doctors'}
-              className="-ms-2 inline-flex min-h-9 items-center gap-1.5 rounded-control px-2 text-[13px] font-semibold hover:bg-white/10"
+              className="-ms-2 inline-flex min-h-11 items-center gap-1.5 rounded-control px-2 text-[13px] font-semibold hover:bg-white/10"
             >
               <ChevronLeft className="h-4 w-4 rtl:rotate-180" aria-hidden />
               {t('doctor.all')}

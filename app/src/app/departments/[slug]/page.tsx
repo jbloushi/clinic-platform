@@ -31,7 +31,7 @@ export default async function DepartmentPage({ params }: { params: Promise<{ slu
   return (
     <PatientShell>
       <div className="mx-auto max-w-5xl px-5 py-10 md:px-8 md:py-12">
-        <Link href="/departments" className="text-sm font-semibold text-primary hover:underline">
+        <Link href="/departments" className="-my-3 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary hover:underline">
           <span aria-hidden className="inline-block rtl:rotate-180">←</span> {t('browse.dept.all')}
         </Link>
 
@@ -39,10 +39,10 @@ export default async function DepartmentPage({ params }: { params: Promise<{ slu
         <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">{summary}</p>
 
         <div className="mt-7 flex flex-wrap gap-3">
-          <Button asChild className="rounded-control">
+          <Button asChild className="min-h-11 rounded-control">
             <Link href={`/book/v2?department=${department.slug}`}>{t('browse.dept.book')}</Link>
           </Button>
-          <Button asChild variant="outline" className="rounded-control">
+          <Button asChild variant="outline" className="min-h-11 rounded-control">
             {/* By department slug, not by specialty name. The doctor list resolves
                 the slug to the set of OpenEMR specialty values mapped to it —
                 passing a display name here could never match the free-text

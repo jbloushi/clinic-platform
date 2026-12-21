@@ -191,7 +191,7 @@ export default async function MyRecordsPage({
       </div>
 
       <p className="mt-4 text-[12.5px]">
-        <a href="/api/account/export" className="font-semibold text-primary hover:underline">{t('records.export')}</a>
+        <a href="/api/account/export" className="-my-3 inline-flex min-h-11 items-center font-semibold text-primary hover:underline">{t('records.export')}</a>
       </p>
 
       <p className="mt-6 text-[11.5px] leading-relaxed text-muted-foreground">

@@ -39,7 +39,7 @@ export function LanguageSwitcher({
       lang={target}
       aria-label={t('shell.switchLanguage', { language: LOCALE_LABEL[target] })}
       className={cn(
-        'press-scale inline-flex h-[38px] min-w-[38px] items-center justify-center rounded-control px-2.5 text-[15px] font-bold leading-none transition-colors',
+        'press-scale inline-flex h-11 min-w-11 items-center justify-center rounded-control px-2.5 text-[15px] font-bold leading-none transition-colors',
         variant === 'on-brand'
           ? 'bg-white/[.12] text-surface-soft hover:bg-white/20'
           : 'border bg-surface text-primary hover:bg-muted',

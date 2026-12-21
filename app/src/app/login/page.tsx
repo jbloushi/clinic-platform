@@ -11,7 +11,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-background p-4">
       {/* The only way off this screen used to be the browser's back button. */}
-      <Link href="/" aria-label={t('shell.home')}>
+      <Link href="/" aria-label={t('shell.home')} className="flex min-h-11 items-center">
         <ClinicBrand size={34} />
       </Link>
       <Suspense fallback={null}>
