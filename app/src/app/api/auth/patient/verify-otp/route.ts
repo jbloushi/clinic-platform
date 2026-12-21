@@ -5,6 +5,7 @@ import { getSession } from '@/lib/auth/session';
 import { normalizeMobile, toAsciiDigits } from '@/lib/auth/mobile';
 import { verifyOtp } from '@/lib/auth/otp';
 import { getLocale } from '@/lib/i18n-server';
+import { namesToStore } from '@/lib/patient/names';
 
 const bodySchema = z.object({
   mobile: z.string().min(6),
@@ -28,21 +29,13 @@ export async function POST(req: NextRequest) {
 
   // WhatsApp messages follow the language the patient used on the website.
   const preferredLanguage = (await getLocale()) === 'ar' ? 'ar' : 'en';
+  // A name typed at sign-in only fills a gap; it never renames an existing account.
+  const existing = await prisma.patientIdentity.findUnique({ where: { mobile }, select: { firstName: true, lastName: true } });
+  const names = namesToStore(existing, parsed.data);
   const identity = await prisma.patientIdentity.upsert({
     where: { mobile },
-    update: {
-      preferredLanguage,
-      firstName: parsed.data.firstName ?? undefined,
-      lastName: parsed.data.lastName ?? undefined,
-      lastLoginAt: new Date(),
-    },
-    create: {
-      mobile,
-      preferredLanguage,
-      firstName: parsed.data.firstName,
-      lastName: parsed.data.lastName,
-      lastLoginAt: new Date(),
-    },
+    update: { preferredLanguage, ...names, lastLoginAt: new Date() },
+    create: { mobile, preferredLanguage, ...names, lastLoginAt: new Date() },
   });
 
   const session = await getSession();

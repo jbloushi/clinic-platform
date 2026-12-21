@@ -4,7 +4,10 @@ import { BookShell } from '@/components/domain/book-shell';
 import { getT } from '@/lib/i18n/server';
 import { BookingSummary } from '@/components/domain/booking-summary';
 import { prisma } from '@/lib/db';
+import { getSession } from '@/lib/auth/session';
+import { missingNameParts } from '@/lib/patient/names';
 import { DetailsForm } from './details-form';
+import { SignedInDetails } from './signed-in-details';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,6 +31,17 @@ export default async function BookV2DetailsPage({
   const showDoctor = revealDoctor || hold.assignmentMode !== 'AUTO';
   const labels = await holdLabels(hold, locale);
 
+  // Already signed in (and the time isn't someone else's): the booking is theirs,
+  // so skip the form and the code. Anything else gets the normal form.
+  const session = await getSession();
+  const mine = session.patient && (!hold.patientIdentityId || hold.patientIdentityId === session.patient.id);
+  const identity = mine
+    ? await prisma.patientIdentity.findUnique({
+        where: { id: session.patient!.id },
+        select: { firstName: true, lastName: true, mobile: true, civilIdLast4: true },
+      })
+    : null;
+
   return (
     <BookShell backHref="/book/v2" backLabel={t('book.startOver')} title={t('book.details.title')}>
       <BookingSummary
@@ -39,7 +53,20 @@ export default async function BookV2DetailsPage({
         serviceName={labels.service}
         className="mb-5"
       />
-      <DetailsForm holdId={hold.id} branchSlug={branch} />
+      {identity ? (
+        <SignedInDetails
+          holdId={hold.id}
+          branchSlug={branch}
+          name={[identity.firstName, identity.lastName].filter(Boolean).join(' ') || null}
+          mobileLast4={identity.mobile.replace(/\D/g, '').slice(-4)}
+          missing={missingNameParts(identity)}
+          askCivilId={!identity.civilIdLast4}
+          initialReason={hold.patientIdentityId === session.patient!.id ? hold.reason ?? '' : ''}
+          canSwitch={hold.status === 'held'}
+        />
+      ) : (
+        <DetailsForm holdId={hold.id} branchSlug={branch} />
+      )}
     </BookShell>
   );
 }

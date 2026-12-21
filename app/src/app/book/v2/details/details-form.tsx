@@ -242,7 +242,7 @@ export function DetailsForm({ holdId, branchSlug }: { holdId: string; branchSlug
   );
 }
 
-function Field({
+export function Field({
   label,
   htmlFor,
   hint,
@@ -268,7 +268,7 @@ function Field({
   );
 }
 
-function SubmitButton({ loading, loadingLabel, children }: { loading: boolean; loadingLabel: string; children: React.ReactNode }) {
+export function SubmitButton({ loading, loadingLabel, children }: { loading: boolean; loadingLabel: string; children: React.ReactNode }) {
   return (
     <button
       type="submit"
@@ -280,7 +280,7 @@ function SubmitButton({ loading, loadingLabel, children }: { loading: boolean; l
   );
 }
 
-function ErrorMessage({ message, className }: { message: string | null; className?: string }) {
+export function ErrorMessage({ message, className }: { message: string | null; className?: string }) {
   if (!message) return null;
   return (
     <p
