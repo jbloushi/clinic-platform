@@ -31,6 +31,6 @@ export const shell = defineMessages({
   'footer.branches': { en: 'Clinic branches', ar: 'فروع العيادة' },
   'footer.insurance': { en: 'Insurance information', ar: 'معلومات التأمين' },
   'footer.contact': { en: 'Contact the clinic', ar: 'تواصل مع العيادة' },
-  'footer.record': { en: 'Your clinical record remains protected in OpenEMR.', ar: 'سجلّك الطبي محفوظ ومحمي في نظام OpenEMR.' },
+  'footer.record': { en: 'Your medical record is kept private and secure.', ar: 'سجلّك الطبي محفوظ بسرّية وأمان.' },
   'footer.urgent': { en: 'For urgent symptoms, contact emergency services.', ar: 'في الحالات الطارئة، اتصل بخدمات الطوارئ.' },
 });

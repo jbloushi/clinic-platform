@@ -25,7 +25,6 @@ export default async function ProfilePage() {
           <CardContent className="space-y-3 text-sm">
             <Field label={t('profile.name')} value={[patient.firstName, patient.lastName].filter(Boolean).join(' ') || '—'} />
             <Field label={t('profile.mobile')} value={patient.mobile} dir="ltr" />
-            <Field label={t('profile.openemr')} value={patient.openemrPatientUuid ?? t('profile.notLinked')} />
           </CardContent>
         </Card>
 
