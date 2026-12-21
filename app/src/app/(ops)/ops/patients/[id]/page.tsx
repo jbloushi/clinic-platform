@@ -15,6 +15,7 @@ import { prisma } from '@/lib/db';
 import { requireStaff } from '@/lib/auth/guards';
 import { logChartAccess } from '@/lib/clinical/access';
 import { CivilIdCard } from './civil-id-card';
+import { EditDetailsCard } from './edit-details-card';
 import { MergeCard } from './merge-card';
 import { dataProviderKind } from '@/lib/env';
 
@@ -32,6 +33,7 @@ export default async function PatientProfilePage({ params }: { params: Promise<{
     dp.getAppointments({ patientId: id }).catch(() => []),
     prisma.patientIdentity.findUnique({ where: { chartPatientId: id } }),
   ]);
+  const canEdit = staff.role === 'reception' || staff.role === 'admin';
   const walletTx = identity ? await listWalletTransactions(identity.id) : [];
   const walletBalance = identity ? await getWalletBalance(identity.id) : 0;
 
@@ -65,7 +67,31 @@ export default async function PatientProfilePage({ params }: { params: Promise<{
                 <Field label="Email" value={patient.email} />
                 <Field label="Address" value={patient.address} />
                 <Field label="Record number" value={patient.mrn ?? patient.id} />
+                <Field label="Date of birth" value={patient.dateOfBirth} />
+                <Field label="Nationality" value={patient.nationality} />
+                <Field label="Emergency contact" value={[patient.emergencyContactName, patient.emergencyContactPhone].filter(Boolean).join(' · ') || undefined} />
+                <Field label="Insurance" value={patient.insuranceNote} />
               </dl>
+              {canEdit && (
+                <div className="mt-4">
+                  <EditDetailsCard
+                    patientId={id}
+                    initial={{
+                      firstName: patient.firstName,
+                      lastName: patient.lastName,
+                      mobile: patient.mobile ?? '',
+                      email: patient.email ?? '',
+                      dateOfBirth: patient.dateOfBirth ?? '',
+                      sex: patient.sex ?? 'unknown',
+                      address: patient.address ?? '',
+                      nationality: patient.nationality ?? '',
+                      emergencyContactName: patient.emergencyContactName ?? '',
+                      emergencyContactPhone: patient.emergencyContactPhone ?? '',
+                      insuranceNote: patient.insuranceNote ?? '',
+                    }}
+                  />
+                </div>
+              )}
             </CardContent>
           </Card>
           <div className="mt-4">

@@ -926,23 +926,28 @@ model EmrPractitioner {
 }
 
 model EmrPatient {
-  id                   String    @id @default(cuid())
+  id                    String    @id @default(cuid())
   /// Human-facing medical record number (what staff read out), assigned in order.
-  mrn                  Int       @unique
-  firstName            String
-  lastName             String
-  mobile               String    @default("")
-  email                String?
-  dateOfBirth          DateTime? @db.Date
-  sex                  String    @default("unknown") @db.VarChar(10)
-  address              String?
+  mrn                   Int       @unique
+  firstName             String
+  lastName              String
+  mobile                String    @default("")
+  email                 String?
+  dateOfBirth           DateTime? @db.Date
+  sex                   String    @default("unknown") @db.VarChar(10)
+  address               String?
+  nationality           String?
+  emergencyContactName  String?
+  emergencyContactPhone String?
+  /// Free text for now: insurer and policy number, as the front desk records them.
+  insuranceNote         String?
   /// Set when a clinician confirmed the patient has no known allergies. Cleared when an
   /// allergy is added. Without it, an empty allergy list means "not asked", not "none".
-  allergiesConfirmedAt DateTime?
+  allergiesConfirmedAt  DateTime?
   /// Set when this record was merged into another (a duplicate); it is then hidden from lists.
-  mergedIntoId         String?
-  createdAt            DateTime  @default(now())
-  updatedAt            DateTime  @updatedAt
+  mergedIntoId          String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
 
   appointments EmrAppointment[]
   encounters   EmrEncounter[]

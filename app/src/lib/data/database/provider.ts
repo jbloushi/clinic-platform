@@ -43,6 +43,10 @@ function toPatient(row: PatientRow): Patient {
     dateOfBirth: isoDate(row.dateOfBirth),
     sex: (['male', 'female', 'other', 'unknown'].includes(row.sex) ? row.sex : 'unknown') as Patient['sex'],
     address: row.address ?? undefined,
+    nationality: row.nationality ?? undefined,
+    emergencyContactName: row.emergencyContactName ?? undefined,
+    emergencyContactPhone: row.emergencyContactPhone ?? undefined,
+    insuranceNote: row.insuranceNote ?? undefined,
     createdAt: row.createdAt.toISOString(),
   };
 }
@@ -174,6 +178,27 @@ export const databaseProvider: DataProvider = {
   },
 
   // ------------------------------------------------------------ practitioners
+  async updatePatient(id, data) {
+    const blank = (v: string | undefined) => (v === undefined ? undefined : v.trim() === '' ? null : v.trim());
+    const row = await prisma.emrPatient.update({
+      where: { id },
+      data: {
+        ...(data.firstName !== undefined && { firstName: data.firstName.trim() }),
+        ...(data.lastName !== undefined && { lastName: data.lastName.trim() }),
+        ...(data.mobile !== undefined && { mobile: data.mobile.trim() }),
+        ...(data.sex !== undefined && { sex: data.sex }),
+        ...(data.dateOfBirth !== undefined && { dateOfBirth: data.dateOfBirth ? asDate(data.dateOfBirth) : null }),
+        email: blank(data.email),
+        address: blank(data.address),
+        nationality: blank(data.nationality),
+        emergencyContactName: blank(data.emergencyContactName),
+        emergencyContactPhone: blank(data.emergencyContactPhone),
+        insuranceNote: blank(data.insuranceNote),
+      },
+    });
+    return toPatient(row);
+  },
+
   async getPractitioners(query = {}) {
     const rows = await prisma.emrPractitioner.findMany({
       where: {

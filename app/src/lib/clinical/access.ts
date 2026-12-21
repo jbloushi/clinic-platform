@@ -4,6 +4,7 @@ import { getDataProvider } from '@/lib/data';
 export type ChartAction =
   | 'view_chart'
   | 'view_demographics'
+  | 'edit_details'
   | 'sign_visit'
   | 'add_addendum'
   | 'edit_chart'

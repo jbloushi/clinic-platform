@@ -252,6 +252,12 @@ export const mockProvider: DataProvider = {
     patients.push(patient);
     return clone(patient);
   },
+  async updatePatient(id, data) {
+    const patient = patients.find((p) => p.id === id);
+    if (!patient) throw new Error('Patient not found');
+    Object.assign(patient, Object.fromEntries(Object.entries(data).filter(([, v]) => v !== undefined)));
+    return clone(patient);
+  },
   async getPractitioners(query = {}) {
     let items = query.activeOnly === false ? practitioners : practitioners.filter((practitioner) => practitioner.active);
     if (query.specialty) items = items.filter((practitioner) => practitioner.specialty.toLowerCase().includes(query.specialty!.toLowerCase()));

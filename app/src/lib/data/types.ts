@@ -35,6 +35,10 @@ export interface Patient {
   dateOfBirth?: ISODate;
   sex?: 'male' | 'female' | 'other' | 'unknown';
   address?: string;
+  nationality?: string;
+  emergencyContactName?: string;
+  emergencyContactPhone?: string;
+  insuranceNote?: string;
   createdAt?: ISODateTime;
 }
 

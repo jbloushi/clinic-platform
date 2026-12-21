@@ -15,11 +15,18 @@ import type {
   Slot,
 } from './types';
 
+/** The details staff may edit after a patient is registered. */
+export type PatientDetailsUpdate = Partial<
+  Pick<Patient, 'firstName' | 'lastName' | 'mobile' | 'email' | 'dateOfBirth' | 'sex' | 'address' | 'nationality' | 'emergencyContactName' | 'emergencyContactPhone' | 'insuranceNote'>
+>;
+
 export interface DataProvider {
   // Patients
   getPatients(q?: PatientQuery): Promise<Paged<Patient>>;
   getPatientById(id: string): Promise<Patient | null>;
   createPatient(data: Omit<Patient, 'id' | 'createdAt'>): Promise<Patient>;
+  /** Change a patient's details. Only the fields given are changed; an empty string clears an optional one. */
+  updatePatient(id: string, data: PatientDetailsUpdate): Promise<Patient>;
 
   // Practitioners
   getPractitioners(q?: PractitionerQuery): Promise<Practitioner[]>;

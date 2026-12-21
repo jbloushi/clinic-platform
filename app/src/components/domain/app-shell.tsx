@@ -106,7 +106,7 @@ const NAV: Record<Variant, NavGroup[]> = {
     {
       label: 'Clinical',
       items: [
-        { href: '/doctor/encounters', label: 'Consultations', icon: FileText, soon: true },
+        { href: '/doctor/encounters', label: 'Consultations', icon: FileText },
         { href: '/doctor/prescriptions', label: 'Prescriptions', icon: Pill },
         { href: '/doctor/labs', label: 'Lab requests', icon: FlaskConical },
         { href: '/doctor/imaging', label: 'Imaging', icon: Scan },
