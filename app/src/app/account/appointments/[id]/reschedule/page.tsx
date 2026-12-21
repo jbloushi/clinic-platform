@@ -1,6 +1,9 @@
 import { CLINIC_TIME_ZONE, addDays, clinicTodayKey } from '@/lib/clinic-time';
 import { notFound, redirect } from 'next/navigation';
 import { BookShell } from '@/components/domain/book-shell';
+import { ChangeClosed } from '@/components/domain/change-closed';
+import { bookingChangeOptions, branchContact, CHANGEABLE_STATUSES } from '@/lib/booking/change-options';
+import { rescheduleClosedReason } from '@/lib/booking/change-notice';
 import { prisma } from '@/lib/db';
 import { requirePatient } from '@/lib/auth/guards';
 import { getDataProvider } from '@/lib/data';
@@ -12,8 +15,6 @@ import { intlLocale } from '@/lib/i18n';
 import { doctorFullName } from '@/lib/specialist-meta';
 
 export const dynamic = 'force-dynamic';
-
-const CHANGEABLE = new Set(['held', 'pending_payment', 'confirmed']);
 
 /**
  * Move an existing booking to a new time with the same specialist.
@@ -31,7 +32,7 @@ export default async function ReschedulePage({ params }: { params: Promise<{ id:
     where: { id, patientIdentityId: patient.id },
   });
   if (!booking) notFound();
-  if (!CHANGEABLE.has(booking.status) || booking.startAt.getTime() <= Date.now()) {
+  if (!CHANGEABLE_STATUSES.has(booking.status) || booking.startAt.getTime() <= Date.now()) {
     redirect('/account/appointments');
   }
 
@@ -41,6 +42,29 @@ export default async function ReschedulePage({ params }: { params: Promise<{ id:
     getBookableService(booking.serviceId),
   ]);
 
+  const doctorName = doctor ? doctorFullName(doctor, locale) : t('resched.yourSpecialist');
+  const currently = `${booking.startAt.toLocaleDateString(intlLocale(locale), { timeZone: CLINIC_TIME_ZONE,
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  })} · ${formatTime(booking.startAt.toISOString(), locale)}`;
+
+  // Say so before showing times the patient could pick but not keep.
+  const closedReason = rescheduleClosedReason(await bookingChangeOptions(booking), locale);
+  if (closedReason) {
+    return (
+      <BookShell
+        embedded
+        backHref="/account/appointments"
+        backLabel={t('resched.back')}
+        title={t('resched.closedTitle')}
+        description={t('resched.closedDesc', { current: currently, doctor: doctorName })}
+      >
+        <ChangeClosed reason={closedReason} contact={await branchContact(booking.branchId, locale)} />
+      </BookShell>
+    );
+  }
+
   const from = clinicTodayKey();
   const windowEnd = addDays(from, 13);
   const slots = await dp
@@ -48,15 +72,10 @@ export default async function ReschedulePage({ params }: { params: Promise<{ id:
       // Same branch as the original visit — a reschedule moves the time, not
       // the location, so offering times from another site would be wrong.
       branchId: booking.branchId ?? undefined,
+      // So a service's own booking window applies here as it does to a new booking.
+      serviceId: booking.serviceId,
     })
     .catch(() => []);
-
-  const doctorName = doctor ? doctorFullName(doctor, locale) : t('resched.yourSpecialist');
-  const currently = `${booking.startAt.toLocaleDateString(intlLocale(locale), { timeZone: CLINIC_TIME_ZONE,
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-  })} · ${formatTime(booking.startAt.toISOString(), locale)}`;
 
   return (
     <BookShell

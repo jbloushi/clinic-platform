@@ -4,7 +4,8 @@ import { PublicShell } from '@/components/domain/public-shell';
 import { prisma } from '@/lib/db';
 import { env } from '@/lib/env';
 import { formatPrice } from '@/lib/utils';
-import { describePolicy, policyForHold } from '@/lib/booking/policy';
+import { changeOptions, describePolicy, policyForHold } from '@/lib/booking/policy';
+import { commitWarning } from '@/lib/booking/change-notice';
 import { formatWhen } from '@/lib/notify';
 import { getLocale } from '@/lib/i18n-server';
 import { CheckoutActions } from './checkout-actions';
@@ -89,6 +90,7 @@ export default async function PayPage({ params }: { params: Promise<{ holdId: st
   } else {
     const policy = await policyForHold(hold);
     const labels = await holdLabels(hold, lang);
+    const warnings = commitWarning(changeOptions(policy, hold.startAt, 0), lang);
     const amount = formatPrice(hold.servicePriceSnapshot ?? 0, 'KWD', lang);
     body = (
       <div className="space-y-5" dir={lang === 'ar' ? 'rtl' : 'ltr'} lang={lang}>
@@ -109,6 +111,13 @@ export default async function PayPage({ params }: { params: Promise<{ holdId: st
             {t.payBy} <b>{formatWhen(hold.holdExpiresAt, lang)}</b>
           </p>
         </div>
+        {warnings.length > 0 && (
+          <div role="note" className="space-y-1 rounded-control border border-tint-gold-border bg-tint-gold p-3.5 text-[13px] font-medium leading-relaxed text-foreground">
+            {warnings.map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+          </div>
+        )}
         <CheckoutActions holdId={hold.id} lang={lang} />
         <ul className="list-disc space-y-1 ps-5 text-[12.5px] leading-relaxed text-muted-foreground">
           {describePolicy(policy, lang).map((line) => (

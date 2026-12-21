@@ -160,6 +160,24 @@ export function rescheduleTerms(p: PolicyRules, startAt: Date, reschedulesSoFar:
   return { allowed: true, refundPercent: 100 };
 }
 
+/** What a patient may still do online with a booking, and until when. */
+export type ChangeOptions = {
+  cancel: ChangeTerms;
+  reschedule: ChangeTerms;
+  cancelUntil: Date;
+  rescheduleUntil: Date;
+};
+
+/** Both change rules at once, so a screen can state them before the patient tries. */
+export function changeOptions(p: PolicyRules, startAt: Date, reschedulesSoFar: number, now = new Date()): ChangeOptions {
+  return {
+    cancel: cancellationTerms(p, startAt, now),
+    reschedule: rescheduleTerms(p, startAt, reschedulesSoFar, now),
+    cancelUntil: new Date(startAt.getTime() - p.cancelCutoffHours * 3_600_000),
+    rescheduleUntil: new Date(startAt.getTime() - p.rescheduleCutoffHours * 3_600_000),
+  };
+}
+
 /** "2 hours", "90 minutes", "1 day" */
 export function humanDuration(minutes: number, lang: 'en' | 'ar' = 'en'): string {
   if (lang === 'ar') {
@@ -187,7 +205,12 @@ export function describePolicy(p: PolicyRules, lang: 'en' | 'ar' = 'en'): string
       lines.push(`لازم الدفع خلال ${humanDuration(p.paymentDeadlineMinutes, 'ar')} عشان يتأكد الموعد، وإلا ينلغى الحجز تلقائياً.`);
     }
     if (p.allowPayAtClinic) lines.push('تقدر تدفع في العيادة.');
-    lines.push(`تقدر تلغي أو تغيّر الموعد لين قبل ${humanDuration(p.cancelCutoffHours * 60, 'ar')} من الموعد.`);
+    if (p.cancelCutoffHours === p.rescheduleCutoffHours) {
+      lines.push(`تقدر تلغي أو تغيّر الموعد لين قبل ${humanDuration(p.cancelCutoffHours * 60, 'ar')} من الموعد.`);
+    } else {
+      lines.push(`تقدر تلغي الموعد لين قبل ${humanDuration(p.cancelCutoffHours * 60, 'ar')} من الموعد.`);
+      lines.push(`وتقدر تغيّر وقته لين قبل ${humanDuration(p.rescheduleCutoffHours * 60, 'ar')} من الموعد.`);
+    }
     if (p.refundOnTimePercent > 0) lines.push(`إذا ألغيت في الوقت، ترجع لك ${p.refundOnTimePercent}% من المبلغ.`);
     lines.push(p.refundLatePercent > 0 ? `الإلغاء المتأخر أو عدم الحضور: يرجع ${p.refundLatePercent}% بس.` : 'الإلغاء المتأخر أو عدم الحضور ما له استرجاع.');
     return lines;
@@ -196,7 +219,12 @@ export function describePolicy(p: PolicyRules, lang: 'en' | 'ar' = 'en'): string
     lines.push(`Payment is required within ${humanDuration(p.paymentDeadlineMinutes)} to confirm; unpaid bookings are released.`);
   }
   if (p.allowPayAtClinic) lines.push('You can also pay at the clinic.');
-  lines.push(`Free cancellation or rescheduling until ${humanDuration(p.cancelCutoffHours * 60)} before your visit.`);
+  if (p.cancelCutoffHours === p.rescheduleCutoffHours) {
+    lines.push(`Free cancellation or rescheduling until ${humanDuration(p.cancelCutoffHours * 60)} before your visit.`);
+  } else {
+    lines.push(`Free cancellation until ${humanDuration(p.cancelCutoffHours * 60)} before your visit.`);
+    lines.push(`Free rescheduling until ${humanDuration(p.rescheduleCutoffHours * 60)} before your visit.`);
+  }
   if (p.refundOnTimePercent > 0 && p.refundOnTimePercent < 100) lines.push(`On-time cancellations are refunded ${p.refundOnTimePercent}%.`);
   lines.push(p.refundLatePercent > 0 ? `Late cancellations and no-shows are refunded ${p.refundLatePercent}%.` : 'Late cancellations and no-shows are not refunded.');
   return lines;

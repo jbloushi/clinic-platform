@@ -105,6 +105,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const slots = await dp
     .getAvailableSlots(practitionerId, day, day, service?.durationMinutes, {
       branchId: booking.branchId ?? undefined,
+      serviceId: booking.serviceId,
     })
     .catch(() => []);
   const openForSlot = slots.some((slot) => slot.available && slot.start === start && slot.end === end);

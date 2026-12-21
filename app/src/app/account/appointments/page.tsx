@@ -10,6 +10,10 @@ import { getDataProvider } from '@/lib/data';
 import { cn } from '@/lib/utils';
 import { getT } from '@/lib/i18n/server';
 import { doctorFullName } from '@/lib/specialist-meta';
+import { bookingChangeOptions, branchContact, CHANGEABLE_STATUSES } from '@/lib/booking/change-options';
+import { changeNotice } from '@/lib/booking/change-notice';
+import { previewCancellationRefund } from '@/lib/payments/checkout';
+import { formatPrice } from '@/lib/utils';
 import type { AppointmentStatus, Practitioner } from '@/lib/data/types';
 
 export const dynamic = 'force-dynamic';
@@ -76,6 +80,30 @@ export default async function MyAppointmentsPage({
   );
   const serviceMap = new Map(services.map((s) => [s.id, s]));
 
+  // What each upcoming visit still allows, worked out here so the card can say
+  // so up front instead of refusing the patient after they've committed.
+  const changeRules = new Map(
+    await Promise.all(
+      bookings
+        .filter((b) => b.startAt > now && CHANGEABLE_STATUSES.has(b.status))
+        .map(async (booking) => {
+          const options = await bookingChangeOptions(booking, now);
+          const closed = !options.cancel.allowed || !options.reschedule.allowed;
+          const [contact, refundMinor] = await Promise.all([
+            closed ? branchContact(booking.branchId, locale) : undefined,
+            options.cancel.allowed ? previewCancellationRefund(booking) : null,
+          ]);
+          const refundNote =
+            refundMinor === null
+              ? t('rules.nothingPaid')
+              : refundMinor > 0
+                ? t('rules.refund', { amount: formatPrice(refundMinor, 'KWD', locale) })
+                : t('rules.refundNone');
+          return [booking.id, { options, contact, refundNote, notes: changeNotice(options, locale) }] as const;
+        }),
+    ),
+  );
+
   return (
     <div>
       <div className="flex items-center justify-between gap-3">
@@ -114,7 +142,7 @@ export default async function MyAppointmentsPage({
           bookings.map((booking) => {
             const doctor = doctorMap.get(booking.practitionerOpenemrId);
             const status = toAppointmentStatus(booking.status);
-            const upcoming = booking.startAt >= now && status !== 'cancelled';
+            const rules = changeRules.get(booking.id);
 
             return (
               <AppointmentCard
@@ -126,10 +154,14 @@ export default async function MyAppointmentsPage({
                 doctorPhotoUrl={doctor?.photoUrl}
                 serviceName={(locale === 'ar' ? serviceMap.get(booking.serviceId)?.nameAr : null) ?? serviceMap.get(booking.serviceId)?.name}
                 footer={
-                  upcoming ? (
+                  rules ? (
                     <AppointmentActions
                       bookingId={booking.id}
-                      rescheduleHref={`/account/appointments/${booking.id}/reschedule`}
+                      rescheduleHref={rules.options.reschedule.allowed ? `/account/appointments/${booking.id}/reschedule` : undefined}
+                      canCancel={rules.options.cancel.allowed}
+                      notes={rules.notes}
+                      refundNote={rules.refundNote}
+                      contact={rules.contact}
                     />
                   ) : status === 'completed' ? (
                     // A finished visit is the natural place to continue a case,

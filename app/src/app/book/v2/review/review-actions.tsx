@@ -14,6 +14,7 @@ export function ReviewActions({
   retry,
   allowPayLater,
   policyLines,
+  commitWarnings,
 }: {
   holdId: string;
   feeMinor: number;
@@ -23,6 +24,8 @@ export function ReviewActions({
   allowPayLater: boolean;
   /** Patient-facing booking policy summary. */
   policyLines: string[];
+  /** Set when the visit is already too close to change or cancel online. */
+  commitWarnings: string[];
 }) {
   const t = useT();
   const locale = useLocale();
@@ -92,6 +95,14 @@ export function ReviewActions({
           />
         )}
       </div>
+
+      {commitWarnings.length > 0 && (
+        <div role="note" className="mt-4 space-y-1 rounded-control border border-tint-gold-border bg-tint-gold p-3.5 text-[13px] font-medium leading-relaxed text-foreground">
+          {commitWarnings.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+        </div>
+      )}
 
       {policyLines.length > 0 && (
         <div className="mt-4 rounded-control border bg-surface p-3.5">
