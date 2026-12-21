@@ -82,7 +82,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     ordersWarning = `orders_not_saved: ${e?.message ?? e}`;
   }
 
-  // Best-effort: mark the appointment completed in OpenEMR. The note is what
+  // Best-effort: mark the appointment completed. The note is what
   // matters clinically, and a stale status is correctable from the calendar.
   try {
     await getDataProvider().updateAppointmentStatus(appointmentId, 'completed');

@@ -25,7 +25,7 @@ const DRY_RUN = process.argv.includes('--dry-run');
 
 /**
  * Doctor last name -> department slug they offer. Keyed by name (not id) so it
- * works with any data provider: mock ids, OpenEMR uuids and database ids differ.
+ * works with any data provider: mock ids and database ids differ.
  */
 const PRACTITIONER_DEPARTMENT_SLUG: Record<string, string> = {
   'Al-Sabah': 'bariatric-surgery',

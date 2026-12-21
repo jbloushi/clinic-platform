@@ -1,7 +1,7 @@
 /**
  * The one specialty normalizer.
  *
- * OpenEMR's `users.specialty` is free text typed by whoever set the doctor up,
+ * A doctor's specialty is free text typed by whoever set the doctor up,
  * so "ENT", "ent", "E.N.T", "Ear-Nose-Throat" and "Ear Nose  Throat" all arrive
  * as distinct strings for the same thing. Every place that compares a specialty
  * — backfills, seeds, ops writes, practitioner matching, readiness checks and

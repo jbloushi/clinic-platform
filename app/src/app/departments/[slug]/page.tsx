@@ -44,7 +44,7 @@ export default async function DepartmentPage({ params }: { params: Promise<{ slu
           </Button>
           <Button asChild variant="outline" className="min-h-11 rounded-control">
             {/* By department slug, not by specialty name. The doctor list resolves
-                the slug to the set of OpenEMR specialty values mapped to it —
+                the slug to the set of specialty values mapped to it —
                 passing a display name here could never match the free-text
                 specialty on a real practitioner record. */}
             <Link href={`/doctors?department=${department.slug}`}>{t('browse.dept.doctors')}</Link>

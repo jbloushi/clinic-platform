@@ -7,7 +7,7 @@ export default async function NewPatientPage() {
   await requireStaff(['reception', 'admin']);
   return (
     <div className="space-y-6">
-      <PageHeader title="Register patient" description="Creates the patient in OpenEMR." />
+      <PageHeader title="Register patient" description="Creates a new patient record." />
       <Card>
         <CardContent className="pt-6">
           <NewPatientForm />

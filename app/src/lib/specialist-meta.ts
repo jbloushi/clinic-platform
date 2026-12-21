@@ -6,7 +6,7 @@ import { translate } from '@/lib/i18n/translate';
  *
  * Everything here is derived from authoritative provider data. Ratings, spoken
  * languages, procedure counts and visit modes appear in the visual design but
- * have no source in OpenEMR's user record, so they are deliberately absent —
+ * have no source in the specialist record, so they are deliberately absent —
  * synthesising credibility signals for a medical directory isn't acceptable,
  * even as placeholder content. Add them back only alongside a real data source.
  */
@@ -15,7 +15,7 @@ import { translate } from '@/lib/i18n/translate';
 export type NextAvailable = { iso: string; label: string };
 
 /**
- * Normalize OpenEMR's free-form `physician_type` value into a user-facing role
+ * Normalize the free-form `physician_type` value into a user-facing role
  * label. The seed uses "doctor"; production data may have "nurse", "technician",
  * "other_licensed", etc. Returns null when there's no signal (don't render).
  */
@@ -30,7 +30,7 @@ export function formatSpecialistRole(physicianType?: string | null, locale: Loca
 }
 
 /**
- * Specialty names come from OpenEMR in English. The clinic's own specialties
+ * Specialty names are stored in English. The clinic's own specialties
  * have approved Arabic names (matching the department names); anything else is
  * shown as stored.
  */

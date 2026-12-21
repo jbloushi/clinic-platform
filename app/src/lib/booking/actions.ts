@@ -7,7 +7,7 @@ import { notifyBookingCancelled } from '@/lib/notify';
 import { queueCalendarSync } from '@/lib/calendar/sync';
 
 /**
- * Cancel a booking: free the slot, tell OpenEMR, close open payments, refund
+ * Cancel a booking: free the slot, update the appointment, close open payments, refund
  * per policy, write the timeline and audit entries, and tell the patient.
  *
  * Shared by the website's cancel route and the WhatsApp assistant so both do
@@ -23,7 +23,7 @@ export async function performCancellation(booking: BookingHold, actor: string): 
 
   if (booking.openemrAppointmentId) {
     // Best effort: the slot is already released on our side, and a stale
-    // "confirmed" in OpenEMR is safer than leaving our own state ambiguous.
+    // "confirmed" in the chart is safer than leaving our own state ambiguous.
     await getDataProvider().updateAppointmentStatus(booking.openemrAppointmentId, 'cancelled').catch(() => {});
   }
   await prisma.payment.updateMany({ where: { bookingHoldId: booking.id, status: 'pending' }, data: { status: 'failed' } }).catch(() => {});

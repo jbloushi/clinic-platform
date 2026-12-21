@@ -28,7 +28,7 @@ export default async function PatientsPage({ searchParams }: { searchParams: Pro
     <div className="space-y-6">
       <PageHeader
         title="Patients"
-        description="Directory of all patients in OpenEMR."
+        description="Directory of all patients."
         actions={
           <Button asChild>
             <Link href="/ops/patients/new">

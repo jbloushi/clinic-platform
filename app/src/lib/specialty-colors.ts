@@ -82,7 +82,7 @@ const PALETTE: SpecialtyColor[] = [
 
 /**
  * Hand-picked families for the clinic's own departments and the specialty
- * strings OpenEMR is seeded with. Keys are lower-cased and matched on a
+ * strings the clinic is seeded with. Keys are lower-cased and matched on a
  * substring basis so "Consultant · Obesity & Oncology Surgery" still lands on
  * the house teal.
  */

@@ -2,7 +2,7 @@ import { clinicDayKey } from '@/lib/clinic-time';
 import type { DataProvider } from '../provider';
 import { getCrossBranchBufferRanges } from '../travel-buffer';
 import { listAvailabilityRules } from '../availability-repo';
-import { generateSlotsFromBooked } from '../openemr/slots';
+import { generateSlotsFromBooked } from '../slots';
 import { applyBookingWindow, applyHeldSlots } from '@/lib/booking/policy-slots';
 import { applyExternalBusy } from '@/lib/calendar/busy';
 import { prisma } from '@/lib/db';
@@ -69,7 +69,7 @@ const seedPractitioners = (): Practitioner[] => [
 /**
  * Two synthetic clinic locations so branch selection, filtering and the ops
  * linking screen all behave in mock mode. Ids are numeric strings because
- * OpenEMR facility ids are numeric and `pc_facility` stores them that way.
+ * Facility ids are numeric.
  */
 const seedFacilities = (): Facility[] => [
   { id: '9001', name: 'Hawally branch', address: 'Hawally, Kuwait', active: true },
@@ -91,7 +91,7 @@ const seedPatients = (): Patient[] => Array.from({ length: 25 }, (_, index) => (
  * A day of synthetic appointments so the doctor screens — today's schedule and
  * the consultation workspace — have something to show in mock mode. Dated
  * relative to today so they don't age out. Mock-mode only; nothing here reaches
- * an OpenEMR-backed environment.
+ * the real database.
  */
 function seedAppointments(patients: Patient[], practitioners: Practitioner[]): Appointment[] {
   const today = clinicTodayKey();
@@ -295,7 +295,7 @@ export const mockProvider: DataProvider = {
     await hydrate();
     const practitioner = practitioners.find((item) => item.id === practitionerId && item.active);
     if (!practitioner) return [];
-    // Same rule source and generator as the OpenEMR provider, so availability
+    // Same rule source and generator as the database provider, so availability
     // configured in /ops (and by `seed:offerings`) applies in mock mode too.
     const range = clinicDayRange(from, to);
     const [rules, bufferRanges] = await Promise.all([

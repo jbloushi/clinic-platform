@@ -19,7 +19,6 @@
     "backfill:reference": "tsx --import ./scripts/load-env.mjs scripts/backfill-reference-data.ts",
     "backfill:offerings": "tsx --import ./scripts/load-env.mjs scripts/backfill-booking-offerings.ts",
     "migrate:availability": "tsx --import ./scripts/load-env.mjs scripts/migrate-availability-blob.ts",
-    "seed": "tsx --import ./scripts/load-env.mjs scripts/seed-openemr.ts",
     "seed:offerings": "tsx --import ./scripts/load-env.mjs scripts/seed-offerings.ts",
     "seed:clinic": "tsx --import ./scripts/load-env.mjs scripts/seed-clinic.ts",
     "setup:database": "prisma migrate deploy && tsx --import ./scripts/load-env.mjs prisma/seed.ts && tsx --import ./scripts/load-env.mjs scripts/seed-clinic.ts && tsx --import ./scripts/load-env.mjs scripts/backfill-reference-data.ts && tsx --import ./scripts/load-env.mjs scripts/backfill-booking-offerings.ts && tsx --import ./scripts/load-env.mjs scripts/seed-offerings.ts",
@@ -27,8 +26,7 @@
     "restore:drill": "bash scripts/restore.sh",
     "chatwoot:webhook": "node scripts/chatwoot-webhook.mjs",
     "post-deploy": "tsx --import ./scripts/load-env.mjs scripts/post-deploy.ts",
-    "normalize:mobiles": "tsx --import ./scripts/load-env.mjs scripts/normalize-mobiles.ts",
-    "setup": "prisma migrate deploy && tsx --import ./scripts/load-env.mjs prisma/seed.ts && tsx --import ./scripts/load-env.mjs scripts/backfill-reference-data.ts && tsx --import ./scripts/load-env.mjs scripts/seed-openemr.ts"
+    "normalize:mobiles": "tsx --import ./scripts/load-env.mjs scripts/normalize-mobiles.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.1",
@@ -49,7 +47,6 @@
     "ical.js": "^2.2.1",
     "iron-session": "^8.0.4",
     "lucide-react": "^0.462.0",
-    "mysql2": "^3.22.5",
     "next": "^15.1.6",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

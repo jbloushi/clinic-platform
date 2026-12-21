@@ -27,7 +27,7 @@ describe('message catalogue', () => {
   });
 
   it('patient-facing text never names internal systems', () => {
-    // Patients saw "protected in OpenEMR" and an "OpenEMR ID" (a long internal code).
+    // Patients once saw the name of an internal system and an internal ID (a long internal code).
     const leaks = Object.entries(allMessages)
       .filter(([, m]) => /openemr|\bemr\b|\bfhir\b|auto-?assign|patient-selectable/i.test(`${m.en} ${m.ar}`))
       .map(([k]) => k);

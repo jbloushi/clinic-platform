@@ -34,7 +34,7 @@ export default async function DepartmentsPage() {
   ]);
 
   // The specialty vocabulary is whatever the live roster actually uses — there
-  // is no canonical list in OpenEMR. Counting doctors per value lets ops see
+  // is no canonical list. Counting doctors per value lets ops see
   // what a mapping will really do before saving it.
   const counts = new Map<string, { specialty: string; doctors: number }>();
   for (const practitioner of practitioners) {
@@ -52,7 +52,7 @@ export default async function DepartmentsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Departments"
-        description="How specialties are grouped for patients. OpenEMR stores a free-text specialty per doctor; a department collects those values under one name."
+        description="How specialties are grouped for patients. Each doctor has a specialty; a department collects those specialties under one name."
         actions={<DepartmentDialog mode="create" />}
       />
 

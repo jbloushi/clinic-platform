@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '@/lib/db';
 import { requireStaff } from '@/lib/auth/guards';
 import { uniqueSlug } from '@/lib/slug';
+import { ensureBranchFacility } from '@/lib/data/branch-facility';
 
 const bodySchema = z.object({
   nameEn: z.string().min(1),
@@ -12,7 +13,6 @@ const bodySchema = z.object({
   addressLine: z.string().optional(),
   phone: z.string().optional(),
   mapUrl: z.string().optional(),
-  openemrFacilityId: z.number().int().nullable().optional(),
   sortOrder: z.number().int().optional(),
 });
 
@@ -30,11 +30,11 @@ export async function POST(req: NextRequest) {
         ...parsed.data,
         slug,
         sortOrder: parsed.data.sortOrder ?? existing.length,
-        // Always created unpublished. A branch is only real once it points at
-        // an OpenEMR facility, and that's a separate step.
+        // Always created unpublished, until it has doctors and services.
         published: false,
       },
     });
+    await ensureBranchFacility(created.id);
     return NextResponse.json({ ok: true, branch: created });
   } catch (e: any) {
     if (e?.code === 'P2002') {

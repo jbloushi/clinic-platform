@@ -62,7 +62,7 @@ export interface DataProvider {
     end: ISODateTime;
     reason?: string;
     status?: AppointmentStatus;
-    /** Numeric OpenEMR facility id; falls back to OPENEMR_FACILITY_ID. */
+    /** Numeric clinic location id. */
     facilityId?: string | number;
   }): Promise<Appointment>;
   updateAppointmentStatus(id: string, status: AppointmentStatus): Promise<Appointment>;

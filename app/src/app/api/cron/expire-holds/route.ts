@@ -71,7 +71,7 @@ export async function POST(req: NextRequest) {
         if (hold.patientIdentityId) void notifyBookingExpired(hold.id);
       }
 
-      // A hold that got as far as writing to OpenEMR leaves an appointment
+      // A hold that got as far as writing the appointment leaves an appointment
       // behind; cancel it so the EMR calendar matches what we just released.
       if (hold.openemrAppointmentId) {
         await dp.updateAppointmentStatus(hold.openemrAppointmentId, 'cancelled').catch(() => {});

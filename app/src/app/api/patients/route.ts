@@ -28,6 +28,6 @@ export async function POST(req: NextRequest) {
     });
     return NextResponse.json({ ok: true, patient });
   } catch (e: any) {
-    return NextResponse.json({ error: e?.message ?? 'openemr_error' }, { status: e?.status ?? 500 });
+    return NextResponse.json({ error: e?.message ?? 'server_error' }, { status: e?.status ?? 500 });
   }
 }

@@ -38,15 +38,13 @@ export function applyTravelBuffer(elsewhereRanges: EpochRange[], bufferMinutes: 
  * branch overlapping [from, to], padded by the effective travel buffer.
  *
  * Shaped as plain {start,end} epoch-ms ranges — the same shape
- * `fetchBookedRanges` (OpenEMR-derived) already produces — so callers can
+ * the booked-ranges list that slot generation takes — so callers can
  * simply concatenate this into that array before generating slots, with no
  * separate overlap-checking path required.
  *
- * Sourced from the platform's own BookingHold table (not OpenEMR) because it
- * already carries branchId directly; OpenEMR appointments don't expose which
- * facility they're at without an extra mapping step. Known limitation: an
- * appointment entered directly in OpenEMR by staff (not through this
- * platform) has no BookingHold row and won't be buffered against.
+ * Sourced from the platform's own BookingHold table because it already carries
+ * branchId directly. Known limitation: an appointment entered directly by
+ * staff (not through online booking) has no BookingHold row and won't be buffered against.
  */
 export async function getCrossBranchBufferRanges(
   specialistOpenemrUuid: string,

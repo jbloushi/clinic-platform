@@ -53,7 +53,7 @@ export default async function DoctorSchedulePage({ searchParams }: { searchParam
       ) : !practitioner ? (
         <Card>
           <CardContent className="p-0">
-            <EmptyState title="No provider linked to this account" description="Ask admin to link your account to an OpenEMR practitioner." />
+            <EmptyState title="No provider linked to this account" description="Ask admin to link your account to your specialist profile." />
           </CardContent>
         </Card>
       ) : appointments.length === 0 ? (

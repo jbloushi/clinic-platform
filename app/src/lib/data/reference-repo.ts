@@ -4,9 +4,9 @@ import type { Practitioner } from './types';
 
 /**
  * Clinic reference data — departments, branches, and the joins that tie them to
- * OpenEMR.
+ * doctors and specialties.
  *
- * OpenEMR owns the clinical entities: practitioners and their free-text
+ * The provider owns the clinical entities: practitioners and their free-text
  * specialty, and facilities. What it has no field for — bilingual names,
  * marketing summaries, publishing state, display order, and the notion of a
  * "department" at all — lives here and points at those entities by id or by
@@ -34,7 +34,7 @@ export function getDepartmentBySlug(slug: string) {
   return prisma.department.findUnique({ where: { slug }, include: { specialties: true } });
 }
 
-/** The OpenEMR specialty strings that belong to a department, lowercased. */
+/** The specialty strings that belong to a department, lowercased. */
 export async function getDepartmentSpecialtyKeys(departmentId: string): Promise<string[]> {
   const rows = await prisma.departmentSpecialty.findMany({
     where: { departmentId },

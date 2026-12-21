@@ -62,8 +62,8 @@ export function DeleteBranchButton({
         <DialogHeader>
           <DialogTitle>Delete &ldquo;{branchName}&rdquo;?</DialogTitle>
           <DialogDescription>
-            Doctor assignments for this branch are removed. The OpenEMR facility itself is left
-            alone — only the link to it goes.
+            Doctor assignments for this branch are removed. The clinic location record is kept for
+            past appointments.
           </DialogDescription>
         </DialogHeader>
 

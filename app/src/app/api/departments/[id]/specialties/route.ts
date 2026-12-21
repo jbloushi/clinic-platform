@@ -9,10 +9,10 @@ const bodySchema = z.object({
 });
 
 /**
- * Replace the OpenEMR specialty strings that map into this department.
+ * Replace the specialty strings that map into this department.
  *
  * This mapping is what makes "show me the doctors in Gastroenterology" work:
- * OpenEMR has no department, only a free-text specialty per practitioner, so
+ * A doctor has a free-text specialty, not a department, so
  * the department is defined by which of those strings belong to it.
  */
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {

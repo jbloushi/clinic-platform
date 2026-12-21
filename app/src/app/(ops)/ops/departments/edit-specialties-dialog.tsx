@@ -21,7 +21,7 @@ export type SpecialtyOption = { specialty: string; doctors: number };
 const key = (value: string) => value.trim().toLowerCase();
 
 /**
- * Map a department onto the OpenEMR specialty values that belong to it.
+ * Map a department onto the specialty values that belong to it.
  *
  * The list is the vocabulary the live roster actually uses, with a doctor count
  * per value — the count is the point, because a mapping that matches nothing

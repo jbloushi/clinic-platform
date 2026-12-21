@@ -7,7 +7,7 @@ import { queueCalendarSync } from '@/lib/calendar/sync';
 import { policyForHold } from '@/lib/booking/policy';
 
 /**
- * The step that turns a paid (or pay-later) hold into a real OpenEMR
+ * The step that turns a paid (or pay-later) hold into a real
  * appointment. Idempotent by design: it's called once right after payment,
  * and again by `retryFinalization` whenever a previous attempt failed after
  * payment succeeded — a state that must never be resolved by charging twice
@@ -22,7 +22,7 @@ export type FinalizeResult =
   | { ok: false; reason: 'finalization_failed'; message: string };
 
 /**
- * Verifies payment, then calls OpenEMR. Never re-runs the EMR call once a
+ * Verifies payment, then writes the appointment. Never re-runs the EMR call once a
  * `confirmed` hold already carries an `openemrAppointmentId` — that pairing is
  * the idempotency check, not a status flag alone, so a hold that somehow
  * reached `confirmed` without an appointment id (shouldn't happen, but cheap

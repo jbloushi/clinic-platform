@@ -36,7 +36,7 @@ export default async function FindDoctorPage({
     error = e instanceof Error ? e.message : t('doctors.loadFailed');
   }
 
-  // A department is a set of OpenEMR specialty values, not a single one. Links
+  // A department is a set of specialty values, not a single one. Links
   // used to pass a department's display name as `?specialty=` into an
   // exact-match filter, which could never match the free-text specialty on a
   // real practitioner — the list was always empty in production.

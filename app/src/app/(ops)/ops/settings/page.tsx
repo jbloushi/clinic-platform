@@ -21,26 +21,12 @@ export default async function SettingsPage() {
         <CardHeader><CardTitle className="text-base">Environment</CardTitle></CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-2 text-sm">
           <Row label="APP_ENV" value={env.APP_ENV} />
-          <Row label="Data source" value={dataProviderKind === 'mock' ? 'Mock (in-memory)' : dataProviderKind === 'database' ? 'Platform database' : 'Live OpenEMR'} />
+          <Row label="Data source" value={dataProviderKind === 'mock' ? 'Demo data (in-memory)' : 'Platform database'} />
           <Row label="Writes allowed" value={String(env.ALLOW_WRITES)} />
           <Row label="Payments" value={env.PAYMENTS_PROVIDER} />
           <Row label="OTP mode" value={env.OTP_MODE} />
         </CardContent>
       </Card>
-
-      {dataProviderKind === 'openemr' && (
-      <Card>
-        <CardHeader><CardTitle className="text-base">OpenEMR connection</CardTitle></CardHeader>
-        <CardContent className="grid gap-3 text-sm">
-          <Row label="Base URL" value={env.OPENEMR_BASE_URL} />
-          <Row label="REST API" value={env.OPENEMR_API_URL} />
-          <Row label="FHIR API" value={env.OPENEMR_FHIR_URL} />
-          <Row label="Grant type" value={env.OPENEMR_GRANT_TYPE} />
-          <Row label="Facility ID" value={String(env.OPENEMR_FACILITY_ID)} />
-          <Row label="Appointment category ID" value={String(env.OPENEMR_APPOINTMENT_CATEGORY_ID)} />
-        </CardContent>
-      </Card>
-      )}
 
       <Card>
         <CardHeader><CardTitle className="text-base">Patient messaging</CardTitle></CardHeader>

@@ -265,30 +265,12 @@ async function renormalizeSpecialties() {
   }
 }
 
-/** Services still writing the fixed env appointment category. */
-async function reportMissingServiceMappings() {
-  const missing = await prisma.service.count({
-    where: { active: true, openemrMappings: { none: { active: true } } },
-  });
-  if (missing > 0) {
-    report.ambiguous.push(
-      `${missing} active service(s) have no OpenEMR appointment category. Their bookings are filed under the default category rather than the service booked. Map them in /ops/services.`,
-    );
-  }
-}
-
 async function reportPublishedReadiness() {
   const branches = await prisma.branch.findMany({ where: { published: true } });
   for (const branch of branches) {
-    const [offerings, facility] = await Promise.all([
-      prisma.practitionerOffering.count({
-        where: { branchId: branch.id, active: true, publishedOnWeb: true },
-      }),
-      Promise.resolve(branch.openemrFacilityId),
-    ]);
-    if (facility == null) {
-      report.blocking.push(`Published branch "${branch.nameEn}" has no OpenEMR facility linked.`);
-    }
+    const offerings = await prisma.practitionerOffering.count({
+      where: { branchId: branch.id, active: true, publishedOnWeb: true },
+    });
     if (offerings === 0) {
       report.blocking.push(
         `Published branch "${branch.nameEn}" has no offerings, so it shows a bookable clinic with no obtainable appointment.`,
@@ -306,7 +288,6 @@ async function main() {
   await migrateAvailability();
   await deriveOfferings();
   await renormalizeSpecialties();
-  await reportMissingServiceMappings();
   await reportPublishedReadiness();
 
   const [departments, services, branches, offerings, autoAssignable, patientSelectable] =

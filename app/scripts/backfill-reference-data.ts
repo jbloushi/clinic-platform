@@ -3,9 +3,9 @@
  *
  * Before this ran, the app carried three catalogues that shared no keys: the
  * bilingual marketing constants in `src/lib/clinic-catalog.ts`, the free-text
- * specialties on OpenEMR practitioners, and the `Service` rows that bookings
+ * specialties on practitioners, and the `Service` rows that bookings
  * actually reference. Mock mode hid the split because service ids happened to
- * equal slugs there; against a real OpenEMR, department filters returned
+ * equal slugs there; against real data, department filters returned
  * nothing and branch was decorative.
  *
  * This script is the merge. It reads the constants deliberately — it must run
@@ -129,11 +129,11 @@ const branches = [
 ];
 
 /**
- * Department -> the OpenEMR `users.specialty` strings that belong to it.
+ * Department -> the specialty strings that belong to it.
  *
  * Deliberately generous, and covering two vocabularies at once: the strings the
  * mock provider uses (which mirror the department names) and the generic ones
- * the OpenEMR seed writes (Internal Medicine, Cardiology…). A department with no
+ * the clinic seed writes (Internal Medicine, Cardiology…). A department with no
  * matching doctors renders as an empty list, so over-mapping during the cutover
  * is much cheaper than under-mapping. Ops can prune this in /ops/departments.
  */
@@ -209,12 +209,11 @@ async function backfillDepartments() {
 }
 
 /**
- * Branches, linked to an OpenEMR facility by name where one matches.
+ * Branches, linked to an existing clinic location by name where one matches.
  *
- * Matching on name is a convenience for the initial import only — after this,
- * the link is ops-managed in /ops/branches. A branch that finds no facility
- * stays unlinked and unpublished rather than guessing, because a wrong link
- * would file appointments at the wrong clinic.
+ * Matching on name is a convenience for the initial import only. A branch that
+ * finds no location gets one created from the branch itself, so every branch
+ * has somewhere to file its appointments.
  */
 async function backfillBranches(facilities: { id: string; name: string }[]) {
   console.log('· branches…');
@@ -235,7 +234,7 @@ async function backfillBranches(facilities: { id: string; name: string }[]) {
       }
     }
 
-    await prisma.branch.upsert({
+    const saved = await prisma.branch.upsert({
       where: { slug: branch.slug },
       update: {
         nameEn: branch.name.en,
@@ -253,11 +252,18 @@ async function backfillBranches(facilities: { id: string; name: string }[]) {
         areaEn: branch.area.en,
         areaAr: branch.area.ar,
         openemrFacilityId: facilityId,
-        // A branch is only real once it points at a facility.
         published: facilityId != null,
         sortOrder: index,
       },
     });
+
+    // No existing location matched: give the branch its own.
+    if (saved.openemrFacilityId == null) {
+      const { ensureBranchFacility } = await import('../src/lib/data/branch-facility');
+      if ((await ensureBranchFacility(saved.id)) != null && !existing) {
+        await prisma.branch.update({ where: { id: saved.id }, data: { published: true } });
+      }
+    }
 
     console.log(
       `  ${branch.slug.padEnd(10)} ${facilityId != null ? `→ facility #${facilityId}` : '(unlinked — link it in /ops/branches)'}`,
@@ -310,14 +316,12 @@ async function mergeCatalogServices() {
 async function main() {
   console.log('Backfilling reference data…');
 
-  // Read the clinic locations OpenEMR already knows about, so branches can be
-  // linked without a separate manual step. Failing to reach it is not fatal —
-  // branches are created unlinked and ops can link them later.
+  // Clinic locations that already exist, so branches can reuse them by name.
   const { getDataProvider } = await import('../src/lib/data');
   const facilities = await getDataProvider()
     .getFacilities()
     .catch(() => {
-      console.warn('  (could not read OpenEMR facilities — branches will be left unlinked)');
+      console.warn('  (could not read clinic locations — branches will get new ones)');
       return [] as { id: string; name: string }[];
     });
 

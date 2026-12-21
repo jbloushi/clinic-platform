@@ -5,7 +5,7 @@ import type { AvailabilityRule } from './types';
  * The platform-owned side of the data layer: practitioner availability rules,
  * services, wallet, bookings, etc. Stored in our Prisma DB.
  *
- * We store availability keyed by the OpenEMR practitioner id (uuid). If no
+ * We store availability keyed by the practitioner id. If no
  * row exists yet, we fall back to a sensible default so booking is usable
  * even before Admin has configured a schedule.
  */
@@ -79,8 +79,8 @@ export function listServices() {
 
 // ---------- Service <-> specialist eligibility ----------
 //
-// Kept Prisma-only (no OpenEMR reads here, to avoid a circular import with
-// the OpenEMR provider, which already imports this file for availability).
+// Kept Prisma-only (no provider reads here, to avoid a circular import with
+// the data providers, which already import this file for availability).
 // getServiceSpecialistUuids returns the RAW join rows — an empty array means
 // "no rows configured yet", not "no specialists eligible". Callers that need
 // booking-time eligibility (empty = any active specialist) apply that

@@ -50,7 +50,7 @@ export async function POST(req: NextRequest) {
     const dueAt = booking.startAt.getTime() - policy.appointmentReminderHours * 3_600_000;
     if (dueAt > now || dueAt < now - CATCH_UP_HOURS * 3_600_000) continue;
 
-    // Walk-ins booked straight into OpenEMR have no platform identity, so there
+    // Walk-ins booked at the front desk have no platform identity, so there
     // is no number to reach — reception handles those.
     if (!booking.patientIdentityId) continue;
 

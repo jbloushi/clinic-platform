@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '@/lib/db';
 import { requireStaff } from '@/lib/auth/guards';
 import { uniqueSlug } from '@/lib/slug';
+import { ensureBranchFacility } from '@/lib/data/branch-facility';
 
 const patchSchema = z.object({
   nameEn: z.string().min(1).optional(),
@@ -12,7 +13,6 @@ const patchSchema = z.object({
   addressLine: z.string().nullable().optional(),
   phone: z.string().nullable().optional(),
   mapUrl: z.string().nullable().optional(),
-  openemrFacilityId: z.number().int().nullable().optional(),
   published: z.boolean().optional(),
   sortOrder: z.number().int().optional(),
   regenerateSlug: z.boolean().optional(),
@@ -30,13 +30,13 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   const { regenerateSlug, ...data } = parsed.data;
 
-  // A published branch must resolve to a real OpenEMR facility, or bookings
-  // there would silently land at the env default facility — the wrong clinic.
-  const facilityAfter =
-    data.openemrFacilityId !== undefined ? data.openemrFacilityId : existing.openemrFacilityId;
+  // A published branch needs a clinic location for its appointments. Admins
+  // never manage these by hand: one is created here if the branch has none.
   const publishedAfter = data.published ?? existing.published;
-  if (publishedAfter && facilityAfter == null) {
-    return NextResponse.json({ error: 'facility_required_to_publish' }, { status: 400 });
+  if (publishedAfter && existing.openemrFacilityId == null) {
+    if ((await ensureBranchFacility(id)) == null) {
+      return NextResponse.json({ error: 'facility_unavailable' }, { status: 502 });
+    }
   }
 
   let slug: string | undefined;
@@ -64,8 +64,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
  *
  * Blocked while any booking references it: `BookingHold.branchId` is
  * `onDelete: Restrict`, and a past visit's location is a fact about that visit,
- * not something to erase. The OpenEMR facility is never touched — unlinking is
- * this app's business; removing a clinic location is OpenEMR's.
+ * not something to erase.
  */
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   await requireStaff(['admin']);

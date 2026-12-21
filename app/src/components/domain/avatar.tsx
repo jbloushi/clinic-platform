@@ -108,7 +108,7 @@ export function DoctorAvatar({
 }) {
   if (photoUrl) {
     return (
-      // Photo URLs come from OpenEMR provider records on hosts we can't
+      // Photo URLs come from specialist records on hosts we can't
       // enumerate in next.config, so the Image optimizer's remotePatterns
       // allowlist can't cover them.
       // eslint-disable-next-line @next/next/no-img-element

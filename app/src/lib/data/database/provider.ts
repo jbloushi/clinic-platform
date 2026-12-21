@@ -6,7 +6,7 @@ import { applyExternalBusy } from '@/lib/calendar/busy';
 import type { DataProvider } from '../provider';
 import { listAvailabilityRules } from '../availability-repo';
 import { getCrossBranchBufferRanges } from '../travel-buffer';
-import { generateSlotsFromBooked } from '../openemr/slots';
+import { generateSlotsFromBooked } from '../slots';
 import type {
   Appointment,
   AppointmentStatus,
@@ -20,7 +20,7 @@ import type {
 /**
  * Data provider backed by the platform's own MariaDB (tables prefixed `Emr`).
  *
- * Same contract as the OpenEMR and mock providers, so nothing above it changes:
+ * Same contract as the mock provider, so nothing above it changes:
  * patients, doctors, appointments and the clinical record live in this database
  * and availability, pricing and branches keep coming from the platform tables
  * they always have.

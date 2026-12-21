@@ -33,7 +33,7 @@ export default async function BillingPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Billing & payments" description="Payments recorded in the platform. OpenEMR billing sync is planned for Phase 3." />
+      <PageHeader title="Billing & payments" description="Every payment recorded in the platform." />
 
       <Card>
         <CardContent className="pt-6">

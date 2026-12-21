@@ -4,7 +4,7 @@ import type { AssignmentPriorityTier, PractitionerSelectionMode } from '@prisma/
  * Resolution of what a booking actually costs and how long it takes, and
  * whether a given combination is bookable at all.
  *
- * Pure functions over already-loaded rows: no database, no OpenEMR, no clock.
+ * Pure functions over already-loaded rows: no database, no clock.
  * That is deliberate — these are the rules a patient's price and a doctor's
  * eligibility depend on, and they need to be testable without a fixture stack.
  */

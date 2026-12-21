@@ -5,12 +5,11 @@ const envSchema = z.object({
   USE_MOCK_DATA: z.enum(['true', 'false']).default('false'),
   /**
    * Where patients, doctors, appointments and clinical records live:
-   *   database — the platform's own MariaDB (no OpenEMR needed)
-   *   openemr  — an OpenEMR install, over its REST/FHIR APIs
+   *   database — the platform's own MariaDB
    *   mock     — in-memory demo data (resets on restart)
-   * Unset: falls back to USE_MOCK_DATA (true → mock, otherwise openemr).
+   * Unset: falls back to USE_MOCK_DATA (true → mock, otherwise database).
    */
-  DATA_PROVIDER: z.enum(['database', 'openemr', 'mock']).optional(),
+  DATA_PROVIDER: z.enum(['database', 'mock']).optional(),
   /** Where uploaded chart documents are kept (database mode). Use an absolute path outside the web root and back it up. */
   DOCUMENT_STORAGE_DIR: z.string().default('./storage/documents'),
   ALLOW_WRITES: z.enum(['true', 'false']).default('true'),
@@ -124,36 +123,13 @@ const envSchema = z.object({
   /** Legacy names, still honoured as fallbacks. */
   CHATWOOT_OTP_TEMPLATE_NAME: z.string().default(''),
   CHATWOOT_OTP_TEMPLATE_LANG: z.string().default(''),
-
-  OPENEMR_BASE_URL: z.string().url().default('http://localhost/openemr'),
-  OPENEMR_API_URL: z.string().url().default('http://localhost/openemr/apis/default/api'),
-  OPENEMR_FHIR_URL: z.string().url().default('http://localhost/openemr/apis/default/fhir'),
-  OPENEMR_OAUTH_TOKEN_URL: z.string().url().default('http://localhost/openemr/oauth2/default/token'),
-
-  // Appointments carry OpenEMR's numeric facility and category ids. They differ
-  // per install, so they're configuration rather than the constants they were.
-  OPENEMR_FACILITY_ID: z.coerce.number().int().default(3),
-  OPENEMR_APPOINTMENT_CATEGORY_ID: z.coerce.number().int().default(5),
-
-  OPENEMR_GRANT_TYPE: z.enum(['password', 'client_credentials']).default('password'),
-  OPENEMR_CLIENT_ID: z.string().default(''),
-  OPENEMR_CLIENT_SECRET: z.string().default(''),
-  OPENEMR_API_USERNAME: z.string().default(''),
-  OPENEMR_API_PASSWORD: z.string().default(''),
-  OPENEMR_SCOPES: z
-    .string()
-    .default(
-      'openid api:oemr user/patient.cruds user/appointment.cruds user/practitioner.rs user/facility.rs user/encounter.rs api:fhir user/Patient.rs user/Practitioner.rs user/Appointment.rs user/Encounter.rs user/Condition.rs user/AllergyIntolerance.rs user/MedicationRequest.rs user/Observation.rs user/DocumentReference.rs'
-    ),
 });
 
 export const env = envSchema.parse(process.env);
-export const dataProviderKind: 'database' | 'openemr' | 'mock' =
-  env.DATA_PROVIDER ?? (env.USE_MOCK_DATA === 'true' ? 'mock' : 'openemr');
+export const dataProviderKind: 'database' | 'mock' =
+  env.DATA_PROVIDER ?? (env.USE_MOCK_DATA === 'true' ? 'mock' : 'database');
 /** True only for the in-memory demo provider. */
 export const useMock = dataProviderKind === 'mock';
-/** True when an OpenEMR install is the system of record (needs its URL/credentials). */
-export const usesOpenEmr = dataProviderKind === 'openemr';
 export const allowWrites = env.ALLOW_WRITES === 'true';
 export const branchFilteringEnabled = env.BRANCH_FILTERING_ENABLED === 'true';
 export const autoAssignmentEnabled = env.AUTO_ASSIGNMENT_ENABLED === 'true';

@@ -124,8 +124,8 @@ export async function listBranchesForPractitioner(uuid: string): Promise<string[
 /**
  * Whether a doctor may be booked at a branch.
  *
- * Absence is a "no". There is deliberately no fallback to OpenEMR's
- * `users.facility_id`: that field records where a doctor is based for OpenEMR's
+ * Absence is a "no". There is deliberately no fallback to a doctor's
+ * `users.facility_id`: that field records where a doctor is based for the
  * own screens, and treating it as public booking eligibility would publish a
  * roster nobody in the clinic chose.
  */
@@ -363,28 +363,6 @@ export async function getEffectiveOfferingConfiguration(
     branchLink,
     { durationMinutes: offering.durationMinutes, priceMinor: offering.priceMinor },
   );
-}
-
-// ---------------------------------------------------------------------------
-// OpenEMR mappings
-// ---------------------------------------------------------------------------
-
-/** Stable OpenEMR reference for a service — principally the appointment category. */
-export async function getServiceOpenemrMapping(
-  serviceId: string,
-  entityType = 'appointment_category',
-): Promise<string | null> {
-  const row = await prisma.serviceOpenemrMapping.findUnique({
-    where: { serviceId_entityType: { serviceId, entityType } },
-    select: { externalId: true, active: true },
-  });
-  return row?.active ? row.externalId : null;
-}
-
-export function getDepartmentOpenemrMappings(departmentId: string) {
-  return prisma.departmentOpenemrMapping.findMany({
-    where: { departmentId, active: true },
-  });
 }
 
 // ---------------------------------------------------------------------------

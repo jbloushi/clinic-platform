@@ -120,7 +120,7 @@ export function DepartmentDialog(
         <DialogHeader>
           <DialogTitle>{editing ? `Edit ${existing!.nameEn}` : 'New department'}</DialogTitle>
           <DialogDescription>
-            Shown to patients on the site. Map it to OpenEMR specialties separately — that is what
+            Shown to patients on the site. Map it to doctor specialties separately — that is what
             decides which doctors appear under it.
           </DialogDescription>
         </DialogHeader>

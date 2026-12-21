@@ -44,7 +44,7 @@ export function SpecialistBrowser({
    * Specialty values to pre-filter by — a department maps to several, so this
    * is a set rather than one string. Matched case-insensitively, because these
    * come from a curated mapping while the practitioner's own value is free text
-   * typed into OpenEMR.
+   * typed in by hand.
    */
   initialSpecialties?: string[];
 }) {
@@ -69,7 +69,7 @@ export function SpecialistBrowser({
     return specialists.filter((specialist) => {
       // Set membership, matched on a normalised key. A strict `!==` against one
       // string could never match a department, whose specialties are several
-      // values entered by hand in OpenEMR.
+      // values entered by hand.
       if (specialty) {
         if (key(specialist.specialty) !== key(specialty)) return false;
       } else if (scoped.size > 0 && !scoped.has(key(specialist.specialty))) {

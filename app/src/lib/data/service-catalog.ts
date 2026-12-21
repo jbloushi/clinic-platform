@@ -10,7 +10,7 @@ import { prisma } from '@/lib/db';
  *
  * Deliberately NOT switched by `USE_MOCK_DATA`. That flag means "clinical
  * entities are synthetic" — patients, practitioners, appointments, the things
- * OpenEMR owns. Services, departments and branches are platform data and come
+ * a data provider owns. Services, departments and branches are platform data and come
  * from Prisma in every mode, so there is one catalogue to maintain and no
  * second copy to drift.
  */

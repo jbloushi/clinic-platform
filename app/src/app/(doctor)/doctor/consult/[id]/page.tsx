@@ -44,7 +44,7 @@ export default async function ConsultPage({
 
   // The platform-side booking behind this appointment, so a follow-up requested
   // during the consult can be linked to the visit that prompted it. Absent for
-  // walk-ins booked straight into OpenEMR, which simply means no link to make.
+  // walk-ins booked at the front desk with no online account, which simply means no link to make.
   const originBooking = await prisma.bookingHold
     .findFirst({ where: { openemrAppointmentId: appointment.id }, select: { id: true } })
     .catch(() => null);

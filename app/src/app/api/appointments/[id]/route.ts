@@ -27,6 +27,6 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     const updated = await getDataProvider().updateAppointmentStatus(id, parsed.data.status as AppointmentStatus);
     return NextResponse.json({ ok: true, appointment: updated });
   } catch (e: any) {
-    return NextResponse.json({ error: e?.message ?? 'openemr_error' }, { status: e?.status ?? 500 });
+    return NextResponse.json({ error: e?.message ?? 'server_error' }, { status: e?.status ?? 500 });
   }
 }

@@ -29,14 +29,14 @@ export default async function ProvidersPage() {
   try {
     practitioners = await getDataProvider().getPractitioners({ activeOnly: false });
   } catch (e: any) {
-    error = e?.message ?? 'Failed to load specialists from OpenEMR';
+    error = e?.message ?? 'Failed to load specialists';
   }
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Specialists"
-        description="Specialists in OpenEMR — doctors, nurses, technicians. Create new ones here; everything is written to the EMR."
+        description="Doctors and other clinical staff who can be booked. Create new ones here."
         actions={
           isAdmin ? (
             <Button asChild>
@@ -51,7 +51,7 @@ export default async function ProvidersPage() {
       {error ? (
         <Card>
           <CardContent className="p-0">
-            <ErrorState title="Could not reach OpenEMR" description={error} />
+            <ErrorState title="Could not load specialists" description={error} />
           </CardContent>
         </Card>
       ) : practitioners.length === 0 ? (

@@ -119,7 +119,7 @@ export function BranchDialog(props: { mode: 'create' } | { mode: 'edit'; branch:
           <DialogDescription>
             {editing
               ? 'How this location appears to patients.'
-              : 'Created hidden. Link it to an OpenEMR facility, then publish.'}
+              : 'Created hidden. Assign doctors and services, then publish.'}
           </DialogDescription>
         </DialogHeader>
 

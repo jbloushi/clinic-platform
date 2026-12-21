@@ -21,7 +21,7 @@ export default async function NewProviderPage() {
     <div className="space-y-6">
       <PageHeader
         title="Add specialist"
-        description="Creates a practitioner record in OpenEMR. Availability is configured after creation."
+        description="Adds a specialist. Availability is configured after creation."
       />
       <Card>
         <CardContent className="pt-6">

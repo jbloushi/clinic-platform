@@ -1,5 +1,5 @@
 // Domain model — the single source of truth used by the UI.
-// Both providers (Mock and OpenEMR) map their world into these types.
+// Both providers (Mock and Database) map their world into these types.
 
 export type ISODate = string;      // "2026-07-05"
 export type ISODateTime = string;  // "2026-07-05T09:30:00Z"
@@ -26,7 +26,7 @@ export const APPOINTMENT_STATUS_LABEL: Record<AppointmentStatus, string> = {
 };
 
 export interface Patient {
-  id: string;                       // OpenEMR uuid (or platform id in mock)
+  id: string;                       // provider id
   openemrPid?: string;              // legacy numeric pid, if known
   firstName: string;
   lastName: string;
@@ -39,13 +39,12 @@ export interface Patient {
 }
 
 /**
- * A clinic location as OpenEMR knows it. Appointments carry its numeric id in
- * `pc_facility`, which is what makes it the anchor for a Branch — the platform
- * `Branch` row holds the bilingual name and publishing state OpenEMR has no
- * field for, and points here.
+ * A clinic location. Appointments carry its numeric id, which makes it the
+ * anchor for a Branch — the platform `Branch` row holds the bilingual name and
+ * publishing state, and points here.
  */
 export interface Facility {
-  /** Numeric OpenEMR `facility.id`. */
+  /** Numeric location id. */
   id: string;
   name: string;
   address?: string;
@@ -54,15 +53,15 @@ export interface Facility {
 }
 
 export interface Practitioner {
-  id: string;                       // OpenEMR uuid
-  /** Numeric OpenEMR `facility.id` this practitioner is assigned to, if any. */
+  id: string;                       // provider id
+  /** Numeric location id this practitioner is assigned to, if any. */
   facilityId?: string;
   openemrNumericId?: string;        // numeric user id (needed for pc_aid in appointment writes)
   firstName: string;
   lastName: string;
   title: string;                    // "Dr."
   specialty: string;
-  role?: string;                    // raw physician_type from OpenEMR (doctor / nurse / …); format for display via formatSpecialistRole
+  role?: string;                    // raw role (doctor / nurse / …); format for display via formatSpecialistRole
   bio?: string;
   photoUrl?: string;
   consultationFeeMinor: number;
@@ -88,8 +87,8 @@ export interface Slot {
 }
 
 export interface Appointment {
-  id: string;                       // OpenEMR event id
-  patientId: string;                // OpenEMR patient uuid
+  id: string;                       // appointment id
+  patientId: string;                // patient id
   patientName?: string;
   practitionerId: string;
   practitionerName?: string;

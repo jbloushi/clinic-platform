@@ -31,23 +31,13 @@ function result(issues: ReadinessIssue[]): ReadinessResult {
 
 /**
  * A branch is ready when a patient choosing it can reach a real appointment:
- * it resolves to an OpenEMR facility, offers something, and has someone to
- * provide it.
+ * it offers something and has someone to provide it.
  */
 export async function evaluateBranchReadiness(branchId: string): Promise<ReadinessResult> {
   const branch = await prisma.branch.findUnique({ where: { id: branchId } });
   if (!branch) return result([{ code: 'not_found', message: 'Branch no longer exists.' }]);
 
   const issues: ReadinessIssue[] = [];
-
-  if (branch.openemrFacilityId == null) {
-    issues.push({
-      code: 'no_facility',
-      message:
-        'No OpenEMR facility is linked, so appointments booked here could not be recorded at the right location.',
-      fixHref: `/ops/branches/${branchId}`,
-    });
-  }
 
   const [services, practitioners, offerings] = await Promise.all([
     prisma.serviceBranch.count({ where: { branchId, active: true, publishedOnWeb: true } }),
@@ -135,13 +125,9 @@ export async function evaluateServiceReadiness(serviceId: string): Promise<Readi
     });
   }
 
-  const [offerings, mapping] = await Promise.all([
-    prisma.practitionerOffering.count({ where: { serviceId, active: true, publishedOnWeb: true } }),
-    prisma.serviceOpenemrMapping.findUnique({
-      where: { serviceId_entityType: { serviceId, entityType: 'appointment_category' } },
-      select: { active: true },
-    }),
-  ]);
+  const offerings = await prisma.practitionerOffering.count({
+    where: { serviceId, active: true, publishedOnWeb: true },
+  });
 
   if (offerings === 0) {
     issues.push({
@@ -150,15 +136,6 @@ export async function evaluateServiceReadiness(serviceId: string): Promise<Readi
       fixHref: `/ops/offerings?service=${serviceId}`,
     });
   }
-  if (!mapping?.active) {
-    issues.push({
-      code: 'no_openemr_category',
-      message:
-        'No OpenEMR appointment category is mapped, so bookings would be filed under the default category rather than this service.',
-      fixHref: `/ops/services/${serviceId}`,
-    });
-  }
-
   return result(issues);
 }
 
@@ -194,7 +171,7 @@ export async function evaluateDepartmentReadiness(departmentId: string): Promise
     issues.push({
       code: 'no_specialties',
       message:
-        'No OpenEMR specialty is mapped, so the department cannot list doctors for patient discovery.',
+        'No specialty is mapped, so the department cannot list doctors for patient discovery.',
       fixHref: `/ops/departments/${departmentId}`,
     });
   }
@@ -258,8 +235,6 @@ export async function getReferenceDataHealth() {
     patientSelectable,
     servicesWithoutBranch,
     servicesWithoutDepartment,
-    servicesWithoutCategory,
-    branchesWithoutFacility,
     unmappedSpecialties,
     failedFinalizations,
   ] = await Promise.all([
@@ -274,8 +249,6 @@ export async function getReferenceDataHealth() {
     prisma.practitionerOffering.count({ where: { active: true, allowPatientChoice: true } }),
     prisma.service.count({ where: { active: true, branchLinks: { none: { active: true } } } }),
     prisma.service.count({ where: { active: true, departmentLinks: { none: { active: true } } } }),
-    prisma.service.count({ where: { active: true, openemrMappings: { none: { active: true } } } }),
-    prisma.branch.count({ where: { openemrFacilityId: null } }),
     prisma.departmentSpecialty.count(),
     prisma.bookingHold.count({ where: { status: 'finalization_failed' } }),
   ]);
@@ -292,8 +265,6 @@ export async function getReferenceDataHealth() {
     patientSelectable,
     servicesWithoutBranch,
     servicesWithoutDepartment,
-    servicesWithoutCategory,
-    branchesWithoutFacility,
     mappedSpecialties: unmappedSpecialties,
     failedFinalizations,
   };

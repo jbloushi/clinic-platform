@@ -32,6 +32,6 @@ export async function POST(req: NextRequest) {
     const created = await dp.createAppointment(parsed.data);
     return NextResponse.json({ ok: true, appointment: created });
   } catch (e: any) {
-    return NextResponse.json({ error: e?.message ?? 'openemr_error' }, { status: e?.status ?? 500 });
+    return NextResponse.json({ error: e?.message ?? 'server_error' }, { status: e?.status ?? 500 });
   }
 }

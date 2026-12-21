@@ -35,6 +35,6 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (!updated) return NextResponse.json({ error: 'not_found' }, { status: 404 });
     return NextResponse.json({ ok: true, practitioner: updated });
   } catch (e: any) {
-    return NextResponse.json({ error: e?.message ?? 'openemr_error' }, { status: e?.status ?? 500 });
+    return NextResponse.json({ error: e?.message ?? 'server_error' }, { status: e?.status ?? 500 });
   }
 }
