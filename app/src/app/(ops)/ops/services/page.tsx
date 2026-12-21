@@ -1,4 +1,5 @@
 import { revalidatePath } from 'next/cache';
+import { ConfirmToggle } from '@/components/domain/confirm-toggle';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -151,11 +152,14 @@ export default async function ServicesPage() {
                             {s.showInServiceSearch ? 'Hide from search' : 'Show in search'}
                           </Button>
                         </form>
-                        <form action={async () => { 'use server'; await toggleActive(s.id, !s.active); }}>
-                          <Button type="submit" size="sm" variant="ghost">
-                            {s.active ? 'Deactivate' : 'Activate'}
-                          </Button>
-                        </form>
+                        <ConfirmToggle
+                          action={async () => { 'use server'; await toggleActive(s.id, !s.active); }}
+                          label={s.active ? 'Deactivate' : 'Activate'}
+                          confirm={s.active}
+                          title={`Deactivate ${s.name}?`}
+                          description="Patients will no longer be able to book this service. Existing appointments are not cancelled. You can activate it again at any time."
+                          confirmLabel="Deactivate"
+                        />
                         <DeleteServiceButton serviceId={s.id} serviceName={s.name} />
                       </div>
                     </TableCell>
