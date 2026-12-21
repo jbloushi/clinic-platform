@@ -14,6 +14,8 @@ import { listPatientOrders } from '@/lib/clinical/orders';
 import { ORDER_TYPE_LABEL, type OrderType } from '@/lib/clinical/orders-core';
 import { ChartDenied } from '@/components/domain/chart-denied';
 import { AddendumForm } from './addendum-form';
+import { ChartAddForm, ChartItemActions, ConfirmNoAllergies } from './chart-editor';
+import { allergyStatus } from '@/lib/clinical/chart-entry-core';
 import { DocumentUpload } from './document-upload';
 import { dataProviderKind } from '@/lib/env';
 
@@ -33,6 +35,8 @@ export default async function DoctorPatientChartPage({ params }: { params: Promi
   if (!patient) notFound();
   const supportsAddenda = Boolean(dp.addEncounterAddendum);
   const supportsDocuments = dataProviderKind === 'database';
+  const canEdit = dataProviderKind === 'database';
+  const status = allergyStatus(history);
 
   return (
     <div className="space-y-6">
@@ -53,23 +57,103 @@ export default async function DoctorPatientChartPage({ params }: { params: Promi
         </TabsList>
 
         <TabsContent value="chart" className="space-y-4">
-          <ChartCard title="Problems / diagnoses">
-            {history.problems.length === 0 ? (
-              <EmptyState title="No active problems" />
+          {status === 'unknown' && (
+            <p role="status" className="rounded-md border border-tint-gold-border bg-tint-gold px-3 py-2.5 text-sm text-accent-foreground">
+              <b>Allergies have not been recorded for this patient.</b> An empty list does not mean there are none. Ask, then add
+              any allergies or confirm that there are none.
+            </p>
+          )}
+
+          <ChartCard title="Allergies" action={canEdit ? <ChartAddForm patientId={id} kind="allergy" /> : undefined}>
+            {history.allergies.length === 0 ? (
+              status === 'confirmed_none' ? (
+                <p className="py-2 text-sm">No known allergies <span className="text-muted-foreground">(confirmed by a clinician)</span></p>
+              ) : (
+                <div className="flex flex-wrap items-center justify-between gap-3 py-2">
+                  <p className="text-sm font-medium text-[#8A2E24]">Not recorded</p>
+                  {canEdit && <ConfirmNoAllergies patientId={id} />}
+                </div>
+              )
             ) : (
               <ul className="divide-y">
-                {history.problems.map((p, i) => (
-                  <li key={i} className="flex items-center justify-between py-2 text-sm">
+                {history.allergies.map((a, i) => (
+                  <li key={a.id ?? i} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
                     <span>
-                      {p.label}
-                      {p.code && <span className="ml-2 text-xs text-muted-foreground">({p.code})</span>}
+                      <span className="font-medium">{a.substance}</span>
+                      {a.reaction && <span className="ml-2 text-muted-foreground">— {a.reaction}</span>}
+                      {a.severity && <span className="ml-2 text-xs text-muted-foreground">({a.severity})</span>}
                     </span>
-                    <span className="text-xs text-muted-foreground">{p.onsetDate ? formatDate(p.onsetDate) : ''}</span>
+                    {canEdit && a.id && <ChartItemActions patientId={id} kind="allergy" itemId={a.id} actions={['remove']} />}
                   </li>
                 ))}
               </ul>
             )}
           </ChartCard>
+
+          <ChartCard title="Problems / diagnoses" action={canEdit ? <ChartAddForm patientId={id} kind="problem" /> : undefined}>
+            {history.problems.length === 0 ? (
+              <EmptyState title="None recorded" />
+            ) : (
+              <ul className="divide-y">
+                {history.problems.map((p, i) => (
+                  <li key={p.id ?? i} className={`flex flex-wrap items-center justify-between gap-2 py-2 text-sm ${p.active ? '' : 'text-muted-foreground'}`}>
+                    <span>
+                      {p.label}
+                      {p.code && <span className="ml-2 text-xs text-muted-foreground">({p.code})</span>}
+                      {!p.active && <span className="ml-2 text-xs">resolved</span>}
+                      {p.onsetDate && <span className="ml-2 text-xs text-muted-foreground">since {formatDate(p.onsetDate)}</span>}
+                    </span>
+                    {canEdit && p.id && <ChartItemActions patientId={id} kind="problem" itemId={p.id} actions={[p.active ? 'resolve' : 'reactivate']} />}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </ChartCard>
+
+          <ChartCard title="Medications" action={canEdit ? <ChartAddForm patientId={id} kind="medication" /> : undefined}>
+            {history.medications.length === 0 ? (
+              <EmptyState title="None recorded" />
+            ) : (
+              <ul className="divide-y">
+                {history.medications.map((m, i) => (
+                  <li key={m.id ?? i} className={`flex flex-wrap items-center justify-between gap-2 py-2 text-sm ${m.active ? '' : 'text-muted-foreground'}`}>
+                    <span>
+                      <span className="font-medium">{m.name}</span>
+                      {m.dosage && <span className="ml-2 text-muted-foreground">— {m.dosage}</span>}
+                      {!m.active && <span className="ml-2 text-xs">stopped</span>}
+                    </span>
+                    {canEdit && m.id && <ChartItemActions patientId={id} kind="medication" itemId={m.id} actions={[m.active ? 'stop' : 'reactivate']} />}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </ChartCard>
+
+          <ChartCard title="Vitals" action={canEdit ? <ChartAddForm patientId={id} kind="vitals" /> : undefined}>
+            {history.vitals.length === 0 ? (
+              <EmptyState title="None recorded" />
+            ) : (
+              <ul className="divide-y">
+                {history.vitals.slice(0, 5).map((v, i) => (
+                  <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2 text-sm">
+                    <span className="text-xs text-muted-foreground">{formatDate(v.date)}</span>
+                    <span className="tabular-nums">
+                      {[
+                        v.systolic !== undefined && v.diastolic !== undefined ? `BP ${v.systolic}/${v.diastolic}` : null,
+                        v.pulse !== undefined ? `Pulse ${v.pulse}` : null,
+                        v.temperatureC !== undefined ? `${v.temperatureC} °C` : null,
+                        v.weightKg !== undefined ? `${v.weightKg} kg` : null,
+                        v.heightCm !== undefined ? `${v.heightCm} cm` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </ChartCard>
+
           <ChartCard title="Orders">
             {orders.length === 0 ? (
               <EmptyState title="No orders" />
@@ -86,35 +170,6 @@ export default async function DoctorPatientChartPage({ params }: { params: Promi
                     <span className="shrink-0 text-xs text-muted-foreground">
                       {o.status === 'ordered' ? formatDate(o.createdAt.toISOString()) : o.status === 'done' ? 'Done' : 'Cancelled'}
                     </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </ChartCard>
-          <ChartCard title="Allergies">
-            {history.allergies.length === 0 ? (
-              <EmptyState title="No known allergies" />
-            ) : (
-              <ul className="divide-y">
-                {history.allergies.map((a, i) => (
-                  <li key={i} className="py-2 text-sm">
-                    <span className="font-medium">{a.substance}</span>
-                    {a.reaction && <span className="ml-2 text-muted-foreground">— {a.reaction}</span>}
-                    {a.severity && <span className="ml-2 text-xs text-muted-foreground">({a.severity})</span>}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </ChartCard>
-          <ChartCard title="Medications">
-            {history.medications.length === 0 ? (
-              <EmptyState title="No current medications" />
-            ) : (
-              <ul className="divide-y">
-                {history.medications.map((m, i) => (
-                  <li key={i} className="py-2 text-sm">
-                    <span className="font-medium">{m.name}</span>
-                    {m.dosage && <span className="ml-2 text-muted-foreground">— {m.dosage}</span>}
                   </li>
                 ))}
               </ul>
@@ -182,13 +237,16 @@ export default async function DoctorPatientChartPage({ params }: { params: Promi
   );
 }
 
-function ChartCard({ title, children }: { title: string; children: React.ReactNode }) {
+function ChartCard({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
     <Card>
       <CardHeader className="py-4">
         <CardTitle className="text-base">{title}</CardTitle>
       </CardHeader>
-      <CardContent>{children}</CardContent>
+      <CardContent>
+        {children}
+        {action && <div className="mt-3">{action}</div>}
+      </CardContent>
     </Card>
   );
 }

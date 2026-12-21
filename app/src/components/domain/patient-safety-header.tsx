@@ -35,7 +35,7 @@ export function PatientSafetyHeader({
   className,
 }: {
   patient: Patient | null;
-  history?: Pick<MedicalHistory, 'allergies' | 'medications'>;
+  history?: Pick<MedicalHistory, 'allergies' | 'medications' | 'allergiesConfirmedNone'>;
   appointmentStart?: string;
   /** e.g. "Obesity consult" — the reason/service for this encounter. */
   visitType?: string;
@@ -62,6 +62,7 @@ export function PatientSafetyHeader({
 
   const allergies = history?.allergies ?? [];
   const activeMeds = (history?.medications ?? []).filter((m) => m.active);
+  const allergiesUnknown = allergies.length === 0 && Boolean(history) && !history?.allergiesConfirmedNone;
 
   return (
     <header className={cn('border-b bg-surface', className)}>
@@ -92,8 +93,14 @@ export function PatientSafetyHeader({
         {action && <div className="shrink-0">{action}</div>}
       </div>
 
-      {(allergies.length > 0 || activeMeds.length > 0) && (
+      {(allergies.length > 0 || activeMeds.length > 0 || allergiesUnknown) && (
         <div className="flex flex-wrap items-center gap-2 border-t border-muted px-5 pb-3 pt-2.5 md:px-6">
+          {allergiesUnknown && (
+            <p className="inline-flex items-center gap-1.5 rounded-full border border-tint-gold-border bg-tint-gold px-2.5 py-1 text-[11.5px] font-semibold text-accent-foreground">
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              Allergies not recorded
+            </p>
+          )}
           {allergies.length > 0 && (
             <p className="inline-flex items-center gap-1.5 rounded-full border border-[#EBCFCB] bg-[#F7E5E3] px-2.5 py-1 text-[11.5px] font-semibold text-[#8A2E24]">
               <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden />

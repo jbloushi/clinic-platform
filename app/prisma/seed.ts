@@ -71,7 +71,7 @@ async function main() {
   const demoPassword = 'demo1234';
   await Promise.all([
     upsertStaff({ email: 'reception@clinic.local', firstName: 'Rana', lastName: 'Reception', role: 'reception', password: demoPassword }),
-    upsertStaff({ email: 'doctor@clinic.local', firstName: 'Yusuf', lastName: 'Rahman', role: 'doctor', password: demoPassword }),
+    upsertStaff({ email: 'doctor@clinic.local', firstName: 'Omar', lastName: 'Haddad', role: 'doctor', password: demoPassword }),
     upsertStaff({ email: 'admin@clinic.local', firstName: 'Amina', lastName: 'Admin', role: 'admin', password: demoPassword }),
     upsertStaff({ email: 'finance@clinic.local', firstName: 'Faisal', lastName: 'Finance', role: 'finance', password: demoPassword }),
   ]);

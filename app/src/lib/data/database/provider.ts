@@ -363,17 +363,19 @@ export const databaseProvider: DataProvider = {
   },
 
   async getPatientMedicalHistory(patientId): Promise<MedicalHistory> {
-    const [problems, allergies, medications, vitals, documents] = await Promise.all([
+    const [problems, allergies, medications, vitals, documents, patientRow] = await Promise.all([
       prisma.emrProblem.findMany({ where: { patientId }, orderBy: { createdAt: 'desc' } }),
-      prisma.emrAllergy.findMany({ where: { patientId }, orderBy: { createdAt: 'desc' } }),
+      prisma.emrAllergy.findMany({ where: { patientId, active: true }, orderBy: { createdAt: 'desc' } }),
       prisma.emrMedication.findMany({ where: { patientId }, orderBy: { createdAt: 'desc' } }),
       prisma.emrVital.findMany({ where: { patientId }, orderBy: { takenAt: 'desc' }, take: 50 }),
       prisma.emrDocument.findMany({ where: { patientId }, orderBy: { createdAt: 'desc' } }),
+      prisma.emrPatient.findUnique({ where: { id: patientId }, select: { allergiesConfirmedAt: true } }),
     ]);
     return {
-      problems: problems.map((p) => ({ code: p.code ?? undefined, label: p.label, onsetDate: isoDate(p.onsetDate), active: p.active })),
-      allergies: allergies.map((a) => ({ substance: a.substance, reaction: a.reaction ?? undefined, severity: a.severity ?? undefined })),
-      medications: medications.map((m) => ({ name: m.name, dosage: m.dosage ?? undefined, startDate: isoDate(m.startDate), active: m.active })),
+      problems: problems.map((p) => ({ id: p.id, code: p.code ?? undefined, label: p.label, onsetDate: isoDate(p.onsetDate), active: p.active })),
+      allergiesConfirmedNone: Boolean(patientRow?.allergiesConfirmedAt) && allergies.length === 0,
+      allergies: allergies.map((a) => ({ id: a.id, substance: a.substance, reaction: a.reaction ?? undefined, severity: a.severity ?? undefined })),
+      medications: medications.map((m) => ({ id: m.id, name: m.name, dosage: m.dosage ?? undefined, startDate: isoDate(m.startDate), active: m.active })),
       vitals: vitals.map((v) => ({
         date: v.takenAt.toISOString(),
         systolic: v.systolic ?? undefined,

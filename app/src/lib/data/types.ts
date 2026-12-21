@@ -121,9 +121,11 @@ export interface EncounterAddendum {
 }
 
 export interface MedicalHistory {
-  problems: { code?: string; label: string; onsetDate?: ISODate; active: boolean }[];
-  allergies: { substance: string; reaction?: string; severity?: string }[];
-  medications: { name: string; dosage?: string; startDate?: ISODate; active: boolean }[];
+  problems: { id?: string; code?: string; label: string; onsetDate?: ISODate; active: boolean }[];
+  allergies: { id?: string; substance: string; reaction?: string; severity?: string }[];
+  /** A clinician confirmed there are no known allergies. Without it, an empty list means "not recorded". */
+  allergiesConfirmedNone?: boolean;
+  medications: { id?: string; name: string; dosage?: string; startDate?: ISODate; active: boolean }[];
   vitals: {
     date: ISODateTime;
     systolic?: number;

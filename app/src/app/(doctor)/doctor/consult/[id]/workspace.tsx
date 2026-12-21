@@ -232,7 +232,7 @@ export function ConsultWorkspace({
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <aside className="shrink-0 border-b bg-surface-soft p-5 lg:w-[280px] lg:overflow-y-auto lg:border-b-0 lg:border-e">
-          <ChartSummaryRail history={history} />
+          <ChartSummaryRail history={history} chartHref={`/doctor/patients/${appointment.patientId}`} />
         </aside>
 
         <div className="min-w-0 flex-1 overflow-y-auto p-5 md:p-6">

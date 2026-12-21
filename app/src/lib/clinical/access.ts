@@ -6,6 +6,7 @@ export type ChartAction =
   | 'view_demographics'
   | 'sign_visit'
   | 'add_addendum'
+  | 'edit_chart'
   | 'upload_document'
   | 'view_document'
   | 'merge_patients'

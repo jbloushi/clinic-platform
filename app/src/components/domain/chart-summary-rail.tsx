@@ -11,9 +11,12 @@ import type { MedicalHistory } from '@/lib/data/types';
  */
 export function ChartSummaryRail({
   history,
+  chartHref,
   className,
 }: {
   history: MedicalHistory;
+  /** Where the full chart is, so allergies, problems and vitals can be added from a visit. */
+  chartHref?: string;
   className?: string;
 }) {
   const activeProblems = history.problems.filter((p) => p.active);
@@ -26,13 +29,22 @@ export function ChartSummaryRail({
 
   return (
     <div className={cn('space-y-3', className)}>
-      <h2 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-        Chart summary
-      </h2>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+          Chart summary
+        </h2>
+        {chartHref && (
+          <a href={chartHref} className="inline-flex min-h-[44px] items-center text-xs font-semibold text-primary hover:underline">
+            Open full chart
+          </a>
+        )}
+      </div>
 
       <RailCard title="Allergies" tone="alert">
         {history.allergies.length === 0 ? (
-          <Placeholder>No known allergies recorded</Placeholder>
+          <Placeholder>
+            {history.allergiesConfirmedNone ? 'No known allergies (confirmed)' : 'Allergies not recorded — ask the patient'}
+          </Placeholder>
         ) : (
           <ul className="space-y-0.5">
             {history.allergies.map((allergy, i) => (
