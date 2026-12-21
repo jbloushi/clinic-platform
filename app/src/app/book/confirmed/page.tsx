@@ -4,6 +4,8 @@ import { intlLocale } from '@/lib/i18n';
 import { doctorFullName, specialtyLabel } from '@/lib/specialist-meta';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { bookingChangeOptions, branchContact, CHANGEABLE_STATUSES } from '@/lib/booking/change-options';
+import { changeNotice } from '@/lib/booking/change-notice';
 import { CalendarPlus, Check, IdCard, LifeBuoy } from 'lucide-react';
 import { DoctorAvatar } from '@/components/domain/avatar';
 import { PatientMobileNav } from '@/components/domain/patient-mobile-nav';
@@ -28,6 +30,11 @@ export default async function ConfirmedPage({
     getDataProvider().getPractitionerById(booking.practitionerOpenemrId).catch(() => null),
     prisma.service.findUnique({ where: { id: booking.serviceId } }),
   ]);
+
+  const changeable = CHANGEABLE_STATUSES.has(booking.status) && booking.startAt > new Date();
+  const options = changeable ? await bookingChangeOptions(booking) : null;
+  const closed = options ? !options.cancel.allowed || !options.reschedule.allowed : false;
+  const contact = closed ? await branchContact(booking.branchId, locale) : null;
 
   const awaitingPayment = booking.status === 'pending_payment' || booking.status === 'held';
   const reference = `AJ-${booking.id.slice(-4).toUpperCase()}`;
@@ -105,16 +112,36 @@ export default async function ConfirmedPage({
             </span>
           </p>
 
+          {options && (
+            <div className="mt-3.5 space-y-1 text-center text-[12.5px] leading-relaxed text-foreground/80">
+              {changeNotice(options, locale).map((line) => (
+                <p key={line}>{line}</p>
+              ))}
+            </div>
+          )}
+
           <p className="mt-3.5 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-[12.5px] text-muted-foreground">
             <LifeBuoy className="h-4 w-4 shrink-0" aria-hidden />
             {t('confirmed.change')}{' '}
-            <Link
-              href={`/account/appointments/${booking.id}/reschedule`}
-              className="font-semibold text-primary hover:underline"
-            >
-              {t('confirmed.reschedule')}
-            </Link>
-            <span aria-hidden>·</span>
+            {options?.reschedule.allowed && (
+              <>
+                <Link
+                  href={`/account/appointments/${booking.id}/reschedule`}
+                  className="font-semibold text-primary hover:underline"
+                >
+                  {t('confirmed.reschedule')}
+                </Link>
+                <span aria-hidden>·</span>
+              </>
+            )}
+            {contact && (
+              <>
+                <Link href={contact.href} className="font-semibold text-primary hover:underline">
+                  {contact.label}
+                </Link>
+                <span aria-hidden>·</span>
+              </>
+            )}
             <Link href="/account/appointments" className="font-semibold text-primary hover:underline">
               {t('confirmed.manage')}
             </Link>

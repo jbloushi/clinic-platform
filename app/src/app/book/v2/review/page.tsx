@@ -7,7 +7,8 @@ import { CheckoutSummary } from '@/components/domain/checkout-summary';
 import { getSession } from '@/lib/auth/session';
 import { prisma } from '@/lib/db';
 import { ReviewActions } from './review-actions';
-import { describePolicy, policyForHold } from '@/lib/booking/policy';
+import { changeOptions, describePolicy, policyForHold } from '@/lib/booking/policy';
+import { commitWarning } from '@/lib/booking/change-notice';
 
 export const dynamic = 'force-dynamic';
 
@@ -67,6 +68,7 @@ export default async function BookV2ReviewPage({
         retry={hold.status === 'finalization_failed'}
         allowPayLater={policy.allowPayAtClinic || !policy.paymentRequired}
         policyLines={describePolicy(policy, locale)}
+        commitWarnings={commitWarning(changeOptions(policy, hold.startAt, 0), locale)}
       />
     </BookShell>
   );

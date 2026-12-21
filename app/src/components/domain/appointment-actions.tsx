@@ -15,13 +15,31 @@ import { cn } from '@/lib/utils';
  * off. Reschedule navigates to the specialist's calendar with the booking in
  * tow — the slot picker is the same one used for a first booking, so there's
  * one place where times get chosen.
+ *
+ * The rules come in already worded: `notes` says what can still be changed and
+ * until when, and an action the policy has closed isn't offered at all, so
+ * nobody commits to a change only to be refused. The API still enforces them —
+ * a page left open past the cutoff is refused there and refreshed.
  */
 export function AppointmentActions({
   bookingId,
   rescheduleHref,
+  canCancel = true,
+  notes = [],
+  refundNote,
+  contact,
 }: {
   bookingId: string;
+  /** Omit when the policy no longer allows moving this visit. */
   rescheduleHref?: string;
+  /** False once the policy no longer allows cancelling online. */
+  canCancel?: boolean;
+  /** The change rules for this visit, in the reader's language. */
+  notes?: string[];
+  /** What the patient gets back, shown before they confirm a cancellation. */
+  refundNote?: string;
+  /** How to reach the branch about a change that is closed online. */
+  contact?: { label: string; href: string };
 }) {
   const t = useT();
   const locale = useLocale();
@@ -47,6 +65,8 @@ export function AppointmentActions({
           policyErrorMessage(data, locale) ??
             (data.error === 'already_started' ? t('actions.alreadyStarted') : t('actions.cancelFailed')),
         );
+        // The cutoff passed while the page was open: reload the rules it shows.
+        if (data.error === 'policy_violation') router.refresh();
         return;
       }
       // Say so locally straight away. router.refresh() re-renders the server
@@ -71,13 +91,14 @@ export function AppointmentActions({
     );
   }
 
-  if (confirming) {
+  if (confirming && canCancel) {
     return (
       <div className="p-[15px]">
         <p className="text-[13px] font-semibold">{t('actions.cancelQ')}</p>
         <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">
           {t('actions.cancelNote')}
         </p>
+        {refundNote && <p className="mt-1.5 text-[12.5px] font-semibold leading-relaxed">{refundNote}</p>}
         {error && (
           <p role="alert" className="mt-2.5 text-[12px] font-medium text-[#8A2E24]">
             {error}
@@ -108,26 +129,46 @@ export function AppointmentActions({
     );
   }
 
+  const hasActions = Boolean(rescheduleHref) || canCancel;
+
   return (
-    <div className="flex">
-      {rescheduleHref && (
-        <Link
-          href={rescheduleHref}
-          className={cn(
-            'flex min-h-[48px] flex-1 items-center justify-center px-3 text-[13px] font-semibold text-primary hover:bg-tint-teal',
-            'border-e border-muted',
+    <div>
+      {(notes.length > 0 || contact) && (
+        <div className="px-[15px] py-3 text-[12.5px] leading-relaxed text-foreground/80">
+          {notes.map((note) => (
+            <p key={note}>{note}</p>
+          ))}
+          {contact && (
+            <Link href={contact.href} className="inline-flex min-h-[44px] items-center font-semibold text-primary hover:underline">
+              {contact.label}
+            </Link>
           )}
-        >
-          {t('actions.reschedule')}
-        </Link>
+        </div>
       )}
-      <button
-        type="button"
-        onClick={() => setConfirming(true)}
-        className="flex min-h-[48px] flex-1 items-center justify-center px-3 text-[13px] font-semibold text-muted-foreground hover:bg-muted hover:text-foreground"
-      >
-        {t('actions.cancel')}
-      </button>
+      {hasActions && (
+        <div className={cn('flex', (notes.length > 0 || contact) && 'border-t border-muted')}>
+          {rescheduleHref && (
+            <Link
+              href={rescheduleHref}
+              className={cn(
+                'flex min-h-[48px] flex-1 items-center justify-center px-3 text-[13px] font-semibold text-primary hover:bg-tint-teal',
+                canCancel && 'border-e border-muted',
+              )}
+            >
+              {t('actions.reschedule')}
+            </Link>
+          )}
+          {canCancel && (
+            <button
+              type="button"
+              onClick={() => setConfirming(true)}
+              className="flex min-h-[48px] flex-1 items-center justify-center px-3 text-[13px] font-semibold text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              {t('actions.cancel')}
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

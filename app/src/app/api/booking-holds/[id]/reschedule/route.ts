@@ -16,9 +16,9 @@ const bodySchema = z.object({
 });
 
 /**
- * Branch/doctor/service-changing reschedule for a `BookingHold` created by
- * the new engine. Distinct from `PATCH /api/bookings/[id]`, which stays
- * same-doctor/branch/service-only and keeps serving the old booking model.
+ * Reschedule that may also change branch, service or doctor.
+ * `PATCH /api/bookings/[id]` moves the time only; both use
+ * `rescheduleBookingHold`.
  */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

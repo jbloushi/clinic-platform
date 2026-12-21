@@ -156,12 +156,27 @@ export async function refundPayment(paymentId: string, amountMinor: number, reas
   return amount;
 }
 
-/** Refund owed when a confirmed booking is cancelled, per the booking policy. */
-export async function refundForCancellation(hold: BookingHold, onTime: boolean): Promise<number> {
-  const paid = await prisma.payment.findFirst({
-    where: { bookingHoldId: hold.id, status: 'succeeded', method: { not: 'cash' } },
+function paidOnline(holdId: string) {
+  return prisma.payment.findFirst({
+    where: { bookingHoldId: holdId, status: 'succeeded', method: { not: 'cash' } },
     orderBy: { createdAt: 'desc' },
   });
+}
+
+/**
+ * What the patient would get back by cancelling now, in time — the amount
+ * `refundForCancellation` will refund. Null when nothing was paid online.
+ */
+export async function previewCancellationRefund(hold: BookingHold): Promise<number | null> {
+  const paid = hold.status === 'confirmed' ? await paidOnline(hold.id) : null;
+  if (!paid) return null;
+  const owed = refundAmountMinor(await policyForHold(hold), paid.amountMinor, true);
+  return Math.min(owed, Math.max(0, paid.amountMinor - paid.refundedMinor));
+}
+
+/** Refund owed when a confirmed booking is cancelled, per the booking policy. */
+export async function refundForCancellation(hold: BookingHold, onTime: boolean): Promise<number> {
+  const paid = await paidOnline(hold.id);
   if (!paid) return 0;
   const policy = await policyForHold(hold);
   return refundPayment(paid.id, refundAmountMinor(policy, paid.amountMinor, onTime), onTime ? 'cancelled_in_time' : 'cancelled_late');

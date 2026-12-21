@@ -1,5 +1,8 @@
 import { notFound, redirect } from 'next/navigation';
 import { BookShell } from '@/components/domain/book-shell';
+import { ChangeClosed } from '@/components/domain/change-closed';
+import { bookingChangeOptions, branchContact, CHANGEABLE_STATUSES } from '@/lib/booking/change-options';
+import { rescheduleClosedReason } from '@/lib/booking/change-notice';
 import { prisma } from '@/lib/db';
 import { requirePatient } from '@/lib/auth/guards';
 import { listBranches } from '@/lib/data/reference-repo';
@@ -9,13 +12,11 @@ import { getT } from '@/lib/i18n/server';
 
 export const dynamic = 'force-dynamic';
 
-const CHANGEABLE = new Set(['held', 'pending_payment', 'confirmed']);
-
 /**
  * The flexible counterpart to the same-doctor `../page.tsx` reschedule —
  * branch, service, and doctor may all change here. Routes through
- * `POST /api/booking-holds/[id]/reschedule` (`reschedule.ts`), not the old
- * same-doctor-only `PATCH /api/bookings/[id]`.
+ * `POST /api/booking-holds/[id]/reschedule`; the same-doctor page uses
+ * `PATCH /api/bookings/[id]`. Both end in `reschedule.ts`.
  */
 export default async function ChangeReschedulePage({ params }: { params: Promise<{ id: string }> }) {
   const { t, locale } = await getT();
@@ -26,8 +27,17 @@ export default async function ChangeReschedulePage({ params }: { params: Promise
     where: { id, patientIdentityId: patient.id },
   });
   if (!booking) notFound();
-  if (!CHANGEABLE.has(booking.status) || booking.startAt.getTime() <= Date.now()) {
+  if (!CHANGEABLE_STATUSES.has(booking.status) || booking.startAt.getTime() <= Date.now()) {
     redirect('/account/appointments');
+  }
+
+  const closedReason = rescheduleClosedReason(await bookingChangeOptions(booking), locale);
+  if (closedReason) {
+    return (
+      <BookShell embedded backHref="/account/appointments" backLabel={t('resched.back')} title={t('resched.closedTitle')}>
+        <ChangeClosed reason={closedReason} contact={await branchContact(booking.branchId, locale)} />
+      </BookShell>
+    );
   }
 
   const branches = await listBranches({ publishedOnly: true });

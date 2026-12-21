@@ -74,6 +74,8 @@ export const account = defineMessages({
   'resched.back': { en: 'Back to my visits', ar: 'العودة إلى مواعيدي' },
   'resched.title': { en: 'Choose a new time', ar: 'اختر موعداً جديداً' },
   'resched.desc': { en: 'Currently {current} with {doctor}. Pick a replacement below — your original time is released only once the new one is confirmed.', ar: 'موعدك الحالي {current} مع {doctor}. اختر موعداً بديلاً أدناه — لا يُلغى موعدك الأصلي إلا بعد تأكيد الجديد.' },
+  'resched.closedTitle': { en: 'This visit can’t be moved online', ar: 'لا يمكن تغيير هذا الموعد عبر الموقع' },
+  'resched.closedDesc': { en: '{current} with {doctor}. Your appointment is unchanged.', ar: '{current} مع {doctor}. موعدك لم يتغير.' },
   'resched.yourSpecialist': { en: 'your specialist', ar: 'أخصائيك' },
   'resched.conflict': { en: 'That time was just taken. Your original appointment is unchanged — please pick another.', ar: 'تم حجز هذا الوقت للتو. موعدك الأصلي لم يتغير — يرجى اختيار وقت آخر.' },
   'resched.failed': { en: 'We could not move this appointment. Your original time is unchanged.', ar: 'تعذّر نقل هذا الموعد. موعدك الأصلي لم يتغير.' },
