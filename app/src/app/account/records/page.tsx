@@ -173,7 +173,7 @@ export default async function MyRecordsPage({
               'min-h-[44px] shrink-0 whitespace-nowrap border-b-2 pb-3 pt-2 text-[13.5px] transition-colors',
               tab === item.key
                 ? 'border-primary font-semibold text-primary'
-                : 'border-transparent font-medium text-placeholder hover:text-foreground',
+                : 'border-transparent font-medium text-muted-foreground hover:text-foreground',
             )}
           >
             {t(item.label)}

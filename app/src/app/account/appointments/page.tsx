@@ -193,7 +193,7 @@ function TabLink({ tab, active, label }: { tab: Tab; active: boolean; label: str
         'min-h-[44px] border-b-2 pb-3 pt-2 text-[14px] transition-colors',
         active
           ? 'border-primary font-semibold text-primary'
-          : 'border-transparent font-medium text-placeholder hover:text-foreground',
+          : 'border-transparent font-medium text-muted-foreground hover:text-foreground',
       )}
     >
       {label}

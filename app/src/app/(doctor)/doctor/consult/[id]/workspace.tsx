@@ -462,7 +462,7 @@ function NoteField({
       <label htmlFor={id} className="mb-1.5 block text-[12px] font-semibold text-foreground/80">
         {label}
         {required && (
-          <span className="ms-1 text-[#B0603F]" aria-label="required">
+          <span className="ms-1 text-[#944B2F]" aria-label="required">
             *
           </span>
         )}

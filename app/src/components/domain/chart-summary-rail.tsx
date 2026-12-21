@@ -111,7 +111,7 @@ function RailCard({
       <h3
         className={cn(
           'mb-1.5 text-[12px] font-semibold',
-          tone === 'alert' ? 'text-[#B0603F]' : 'text-foreground',
+          tone === 'alert' ? 'text-[#944B2F]' : 'text-foreground',
         )}
       >
         {title}

@@ -260,7 +260,7 @@ export function Field({
     <div>
       <label htmlFor={htmlFor} className="mb-1.5 block text-[12px] font-semibold text-foreground/80">
         {label}
-        {optional && <span className="ms-1 font-normal text-placeholder">{t('details.optional')}</span>}
+        {optional && <span className="ms-1 font-normal text-muted-foreground">{t('details.optional')}</span>}
       </label>
       {children}
       {hint && <p className="mt-1.5 text-[11.5px] text-muted-foreground">{hint}</p>}

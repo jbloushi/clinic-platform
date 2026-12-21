@@ -7,7 +7,7 @@ system itself.** Tokens live in `src/app/globals.css`; component conventions bel
 
 - **Primary**: deep clinic teal `#0B5C55`; dark teal `#08423D`; gold accent `#C0983F`.
 - **Surfaces**: warm page `#F4F1EA`, warm canvas `#E7E3DA`, white and soft-white cards.
-- **Text**: deep green-black `#143430`; muted copy `#6B7A76`.
+- **Text**: deep green-black `#143430`; muted copy `#5A6864` (4.5:1 or better on every surface — page, muted, tinted and canvas; `contrast.test.ts` fails if it is lightened). `text-placeholder` is for input placeholders and decorative icons only, never for words a reader needs.
 - The approved teal/gold/warm-sand direction supersedes the original blue planning palette.
 - The specialty color system may distinguish specialties, but it must not override clinic chrome.
 - **Status colors** (appointments): single source in globals.css `--status-*` vars, rendered only

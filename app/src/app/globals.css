@@ -21,10 +21,12 @@
     --secondary-foreground: 172 44% 14%;
 
     --muted: 45 28% 91%;
-    --muted-foreground: 163 7% 45%;
+    /* AA (4.5:1) on every surface, the darkest being --canvas; see contrast.test.ts. */
+    --muted-foreground: 163 7% 38%;
 
     --accent: 42 51% 50%;
-    --accent-foreground: 41 51% 36%;
+    /* Text on the gold tints and page: 4.5:1 or better; see contrast.test.ts. */
+    --accent-foreground: 41 51% 34%;
 
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;

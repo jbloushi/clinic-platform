@@ -196,7 +196,7 @@ export function AppShell({
                 <span className="block truncate font-editorial text-[14px] font-semibold">
                   {CLINIC_NAME_SHORT}
                 </span>
-                <span className="block truncate text-[10.5px] text-surface-soft/65">
+                <span className="block truncate text-[10.5px] text-surface-soft/80">
                   {PORTAL_LABEL[variant]}
                 </span>
               </span>
@@ -213,7 +213,7 @@ export function AppShell({
                 <div
                   className={cn(
                     'mb-1.5 px-3 text-[10px] font-semibold uppercase tracking-widest',
-                    onBrand ? 'text-surface-soft/55' : 'text-muted-foreground/70',
+                    onBrand ? 'text-surface-soft/80' : 'text-muted-foreground',
                   )}
                 >
                   {group.label}
@@ -247,7 +247,7 @@ export function AppShell({
                   <p
                     className={cn(
                       'truncate text-[11px] leading-tight',
-                      onBrand ? 'text-surface-soft/65' : 'text-muted-foreground',
+                      onBrand ? 'text-surface-soft/80' : 'text-muted-foreground',
                     )}
                   >
                     {user.subtitle}
@@ -299,7 +299,7 @@ export function AppShell({
               {groups.map((group, index) => (
                 <div key={index} className={cn(index > 0 && 'mt-4')}>
                   {group.label && (
-                    <div className="mb-1.5 px-3 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/70">
+                    <div className="mb-1.5 px-3 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
                       {group.label}
                     </div>
                   )}
