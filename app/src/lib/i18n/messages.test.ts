@@ -26,6 +26,14 @@ describe('message catalogue', () => {
     }
   });
 
+  it('patient-facing text never names internal systems', () => {
+    // Patients saw "protected in OpenEMR" and an "OpenEMR ID" (a long internal code).
+    const leaks = Object.entries(allMessages)
+      .filter(([, m]) => /openemr|\bemr\b|\bfhir\b|auto-?assign|patient-selectable/i.test(`${m.en} ${m.ar}`))
+      .map(([k]) => k);
+    expect(leaks).toEqual([]);
+  });
+
   it('Arabic text is actually Arabic (not an untranslated copy)', () => {
     const untranslated = Object.entries(allMessages)
       .filter(([, m]) => !/[\u0600-\u06FF]/.test(m.ar) && /[A-Za-z]{4,}/.test(m.en))

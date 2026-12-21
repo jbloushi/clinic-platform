@@ -2,7 +2,7 @@ import { defineMessages } from '../define';
 
 export const book = defineMessages({
   'book.entry.title': { en: "Let's find the right appointment", ar: 'لنجد الموعد المناسب لك' },
-  'book.entry.description': { en: 'Real-time doctor assignment, availability and payment — start with a branch.', ar: 'تعيين الطبيب والمواعيد والدفع بشكل فوري — ابدأ باختيار الفرع.' },
+  'book.entry.description': { en: 'Pick a branch, then a doctor or a service.', ar: 'اختر الفرع، ثم الطبيب أو الخدمة.' },
   'book.entry.step1': { en: '1 · Choose a branch', ar: '١ · اختر الفرع' },
   'book.entry.step2': { en: '2 · How would you like to start?', ar: '٢ · من أين تحب أن تبدأ؟' },
   'book.entry.chooseAbove': { en: 'Choose a branch above to continue.', ar: 'اختر الفرع أعلاه للمتابعة.' },
@@ -25,9 +25,9 @@ export const book = defineMessages({
   'book.noDepartments': { en: 'No departments available', ar: 'لا توجد أقسام متاحة' },
   'book.noDepartmentsDesc': { en: 'No department has a bookable service at this branch yet.', ar: 'لا يوجد قسم لديه خدمة قابلة للحجز في هذا الفرع حتى الآن.' },
   'book.noDoctors': { en: 'No doctors available', ar: 'لا يوجد أطباء متاحون' },
-  'book.noDoctorsDesc': { en: 'No doctor is patient-selectable at this branch yet.', ar: 'لا يوجد طبيب يمكن اختياره بالاسم في هذا الفرع حتى الآن.' },
+  'book.noDoctorsDesc': { en: 'No doctors can be booked by name at this branch yet.', ar: 'لا يوجد أطباء يمكن حجزهم بالاسم في هذا الفرع حتى الآن.' },
   'book.noServices': { en: 'No services available', ar: 'لا توجد خدمات متاحة' },
-  'book.noServicesDesc': { en: 'No doctor currently auto-assigns for this branch.', ar: 'لا يوجد حالياً طبيب متاح للحجز التلقائي في هذا الفرع.' },
+  'book.noServicesDesc': { en: 'There are no services to book online at this branch yet.', ar: 'لا توجد خدمات متاحة للحجز عبر الموقع في هذا الفرع حتى الآن.' },
   'book.servicesCount.one': { en: '{n} service', ar: 'خدمة واحدة' },
   'book.servicesCount.two': { en: '{n} services', ar: 'خدمتان' },
   'book.servicesCount.few': { en: '{n} services', ar: '{n} خدمات' },

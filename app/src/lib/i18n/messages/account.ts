@@ -39,8 +39,6 @@ export const account = defineMessages({
   'profile.contact': { en: 'Contact', ar: 'بيانات التواصل' },
   'profile.name': { en: 'Name', ar: 'الاسم' },
   'profile.mobile': { en: 'Mobile', ar: 'الجوال' },
-  'profile.openemr': { en: 'OpenEMR ID', ar: 'رقم الملف الطبي' },
-  'profile.notLinked': { en: 'Not yet linked', ar: 'غير مرتبط بعد' },
   'profile.wallet': { en: 'Wallet balance', ar: 'رصيد المحفظة' },
   'profile.noWallet': { en: 'No wallet activity yet.', ar: 'لا يوجد نشاط في المحفظة بعد.' },
 
@@ -106,7 +104,7 @@ export const account = defineMessages({
   'change.clinicChooses': { en: 'Let the clinic choose', ar: 'اترك الاختيار للعيادة' },
   'change.chooseDoctor': { en: 'Choose a doctor', ar: 'اختر طبيباً' },
   'change.findingDoctors': { en: 'Finding doctors…', ar: 'جارٍ البحث عن الأطباء…' },
-  'change.noSelectable': { en: 'No doctor is patient-selectable for this service here.', ar: 'لا يوجد طبيب يمكن اختياره بالاسم لهذه الخدمة هنا.' },
+  'change.noSelectable': { en: 'No doctors can be booked by name for this service here.', ar: 'لا يوجد طبيب يمكن اختياره بالاسم لهذه الخدمة هنا.' },
   'change.pickDoctorAbove': { en: 'Pick a doctor above to see their available times.', ar: 'اختر طبيباً أعلاه لعرض مواعيده المتاحة.' },
   'change.noOp': { en: 'That matches your current appointment already.', ar: 'هذا هو نفس موعدك الحالي.' },
   'change.taken': { en: 'That time was just taken. Your original appointment is unchanged — pick another.', ar: 'تم حجز هذا الوقت للتو. موعدك الأصلي لم يتغير — اختر وقتاً آخر.' },
