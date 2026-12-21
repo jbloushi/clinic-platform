@@ -90,8 +90,10 @@ export function formatRelativeDay(iso: string, now = new Date(), locale: Locale 
   if (days === 0) return translate(locale, 'date.today');
   if (days === 1) return translate(locale, 'date.tomorrow');
   if (days === -1) return translate(locale, 'date.yesterday');
-  if (days > 1) return translate(locale, 'date.inDays', { n: days });
-  return translate(locale, 'date.daysAgo', { n: Math.abs(days) });
+  const n = Math.abs(days);
+  const key = n === 2 ? 'Two' : n > 10 ? 'Many' : '';
+  if (days > 1) return translate(locale, key === 'Two' ? 'date.inTwoDays' : key === 'Many' ? 'date.inManyDays' : 'date.inDays', { n: days });
+  return translate(locale, key === 'Two' ? 'date.twoDaysAgo' : key === 'Many' ? 'date.manyDaysAgo' : 'date.daysAgo', { n });
 }
 
 export function formatDate(iso: string, locale: Locale = 'en'): string {

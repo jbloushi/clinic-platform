@@ -93,7 +93,7 @@ export default async function ConfirmedPage({
               <p className="pt-3 text-[13px] font-semibold">{t('visit.for', { name: `${dependent.firstName} ${dependent.lastName}` })}</p>
             )}
             <dl className="flex gap-3 pt-4">
-              <Detail label={t('confirmed.dateTime')} value={`${when} · ${formatTime(booking.startAt.toISOString(), locale)}`} />
+              <Detail label={t('confirmed.dateTime')} value={`${when} · ${formatTime(booking.startAt.toISOString(), locale).replace(/\s/g, '\u00A0')}`} />
               <Detail label={t('confirmed.service')} value={(locale === 'ar' ? service?.nameAr : null) ?? service?.name ?? '—'} />
               <Detail label={t('confirmed.ref')} value={reference} />
             </dl>

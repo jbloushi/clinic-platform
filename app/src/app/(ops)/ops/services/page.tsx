@@ -79,7 +79,7 @@ export default async function ServicesPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Name</TableHead>
+                <TableHead className="min-w-[10rem]">Name</TableHead>
                 <TableHead>Department</TableHead>
                 <TableHead>Duration</TableHead>
                 <TableHead>Fee</TableHead>
@@ -142,7 +142,8 @@ export default async function ServicesPage() {
                     </TableCell>
                     {isAdmin && (
                     <TableCell className="text-right">
-                      <div className="flex items-center justify-end gap-1">
+                      {/* Wraps to two rows so the table fits a laptop screen instead of scrolling sideways. */}
+                      <div className="ms-auto flex max-w-[15rem] flex-wrap items-center justify-end gap-1">
                         <EditSpecialistsDialog
                           serviceId={s.id}
                           serviceName={s.name}

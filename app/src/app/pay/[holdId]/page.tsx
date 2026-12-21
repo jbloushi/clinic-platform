@@ -9,6 +9,8 @@ import { commitWarning } from '@/lib/booking/change-notice';
 import { formatWhen } from '@/lib/notify';
 import { getLocale } from '@/lib/i18n-server';
 import { CheckoutActions } from './checkout-actions';
+import { cookies } from 'next/headers';
+import { LOCALE_COOKIE } from '@/lib/i18n';
 
 export const dynamic = 'force-dynamic';
 export async function generateMetadata() {
@@ -53,7 +55,12 @@ export default async function PayPage({ params }: { params: Promise<{ holdId: st
   const { holdId } = await params;
   const hold = await prisma.bookingHold.findUnique({ where: { id: holdId } });
   const identity = hold?.patientIdentityId ? await prisma.patientIdentity.findUnique({ where: { id: hold.patientIdentityId } }) : null;
-  const lang: 'en' | 'ar' = identity?.preferredLanguage === 'en' || identity?.preferredLanguage === 'ar' ? identity.preferredLanguage : (await getLocale()) === 'ar' ? 'ar' : 'en';
+  // This page opens from a WhatsApp link, so the language the patient saved on
+  // their account sets it by default. A language they pick here with the toggle
+  // (a cookie) wins over that, otherwise the toggle would appear to do nothing.
+  const chosen = (await cookies()).get(LOCALE_COOKIE)?.value;
+  const saved = identity?.preferredLanguage === 'en' || identity?.preferredLanguage === 'ar' ? identity.preferredLanguage : null;
+  const lang: 'en' | 'ar' = chosen === 'en' || chosen === 'ar' ? chosen : saved ?? ((await getLocale()) === 'ar' ? 'ar' : 'en');
   const t = T[lang];
 
   let body: React.ReactNode;

@@ -178,6 +178,11 @@ export function changeOptions(p: PolicyRules, startAt: Date, reschedulesSoFar: n
   };
 }
 
+/** Arabic readers see Arabic-Indic digits and ٪ everywhere else on the site, so the rules do the same. */
+function arabicDigits(text: string): string {
+  return text.replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]).replace(/%/g, '٪');
+}
+
 /** "2 hours", "90 minutes", "1 day" */
 export function humanDuration(minutes: number, lang: 'en' | 'ar' = 'en'): string {
   if (lang === 'ar') {
@@ -213,7 +218,7 @@ export function describePolicy(p: PolicyRules, lang: 'en' | 'ar' = 'en'): string
     }
     if (p.refundOnTimePercent > 0) lines.push(`إذا ألغيت في الوقت، ترجع لك ${p.refundOnTimePercent}% من المبلغ.`);
     lines.push(p.refundLatePercent > 0 ? `الإلغاء المتأخر أو عدم الحضور: يرجع ${p.refundLatePercent}% بس.` : 'الإلغاء المتأخر أو عدم الحضور ما له استرجاع.');
-    return lines;
+    return lines.map(arabicDigits);
   }
   if (p.paymentRequired) {
     lines.push(`Payment is required within ${humanDuration(p.paymentDeadlineMinutes)} to confirm; unpaid bookings are released.`);

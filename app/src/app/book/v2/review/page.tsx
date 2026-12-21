@@ -50,7 +50,7 @@ export default async function BookV2ReviewPage({
     : null;
 
   return (
-    <BookShell backHref={`/book/v2/details?holdId=${hold.id}`} title={t('book.review.title')}>
+    <BookShell step={3} backHref={`/book/v2/details?holdId=${hold.id}`} title={t('book.review.title')}>
       <BookingSummary
         doctorName={showDoctor ? labels.doctor : undefined}
         doctorSpecialty={showDoctor ? labels.specialty : undefined}

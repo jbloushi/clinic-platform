@@ -63,7 +63,7 @@ export async function POST(req: NextRequest) {
 const MOCK_STAFF = [
   { email: 'admin@clinic.local', role: 'admin', firstName: 'Amina', lastName: 'Admin' },
   { email: 'reception@clinic.local', role: 'reception', firstName: 'Rana', lastName: 'Reception' },
-  { email: 'doctor@clinic.local', role: 'doctor', firstName: 'Yusuf', lastName: 'Rahman' },
+  { email: 'doctor@clinic.local', role: 'doctor', firstName: 'Omar', lastName: 'Haddad' },
   { email: 'finance@clinic.local', role: 'finance', firstName: 'Faisal', lastName: 'Finance' },
 ] as const;
 

@@ -77,6 +77,7 @@ export default async function BookV2DepartmentPage({
 
   return (
     <BookShell
+      step={1}
       backHref={`/book/v2?branch=${selectedBranch.slug}`}
       backLabel={t('book.changeBranch')}
       title={t('book.department.title')}

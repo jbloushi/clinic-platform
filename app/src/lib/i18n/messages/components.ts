@@ -4,8 +4,13 @@ export const components = defineMessages({
   'date.today': { en: 'Today', ar: 'اليوم' },
   'date.tomorrow': { en: 'Tomorrow', ar: 'غداً' },
   'date.yesterday': { en: 'Yesterday', ar: 'أمس' },
+  // Arabic counts days three ways: a pair ("يومين"), 3–10 ("أيام"), and 11+ (singular "يومًا").
   'date.inDays': { en: 'In {n} days', ar: 'بعد {n} أيام' },
+  'date.inTwoDays': { en: 'In 2 days', ar: 'بعد يومين' },
+  'date.inManyDays': { en: 'In {n} days', ar: 'بعد {n} يومًا' },
   'date.daysAgo': { en: '{n} days ago', ar: 'قبل {n} أيام' },
+  'date.twoDaysAgo': { en: '2 days ago', ar: 'قبل يومين' },
+  'date.manyDaysAgo': { en: '{n} days ago', ar: 'قبل {n} يومًا' },
   'date.todayAt': { en: 'Today at {time}', ar: 'اليوم الساعة {time}' },
   'date.tomorrowAt': { en: 'Tomorrow at {time}', ar: 'غداً الساعة {time}' },
 

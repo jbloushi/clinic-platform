@@ -1,4 +1,5 @@
 import { PatientShell } from './patient-shell';
+import { BookProgress } from './book-progress';
 
 /**
  * Chrome for the booking journey — the entry choices, the service/slot pickers,
@@ -16,10 +17,13 @@ export function BookShell({
   title,
   description,
   embedded,
+  step,
   children,
 }: {
   /** Inside the account layout, which already provides the page chrome. */
   embedded?: boolean;
+  /** Which stage of the booking this screen is: 1 choose, 2 your details, 3 review and pay. */
+  step?: 1 | 2 | 3;
   backHref: string;
   backLabel?: string;
   title: string;
@@ -35,6 +39,7 @@ export function BookShell({
       title={title}
       description={description}
     >
+      {step && <BookProgress step={step} />}
       {children}
     </PatientShell>
   );
