@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { requireStaff } from '@/lib/auth/guards';
 import { Plus, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -12,6 +13,7 @@ import type { Patient } from '@/lib/data/types';
 export const dynamic = 'force-dynamic';
 
 export default async function PatientsPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  await requireStaff(['reception', 'admin', 'finance']);
   const { q } = await searchParams;
   let patients: Patient[] = [];
   let error: string | null = null;

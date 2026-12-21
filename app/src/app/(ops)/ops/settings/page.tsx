@@ -10,9 +10,8 @@ export const dynamic = 'force-dynamic';
 
 export default async function SettingsPage() {
   const messaging = messagingStatus();
-  // Messages admits admin and reception; finance followed this link to "forbidden".
-  const { role } = await requireStaff();
-  const canOpenMessages = role === 'admin' || role === 'reception';
+  // Environment and integration settings: administrators only.
+  await requireStaff(['admin']);
 
   return (
     <div className="space-y-6">
@@ -49,11 +48,9 @@ export default async function SettingsPage() {
           <Row label="Transport" value={`${messaging.transport}${messaging.ready ? '' : ' (not ready)'}`} />
           <Row label="Detail" value={messaging.detail} />
           <Row label="Scheduled jobs" value={env.CRON_SECRET ? 'Enabled' : 'Disabled (no CRON_SECRET)'} />
-          {canOpenMessages && (
-            <p className="sm:col-span-2 text-muted-foreground">
-              Send a test and see every patient message in <Link className="text-primary underline" href="/ops/messages">Messages</Link>.
-            </p>
-          )}
+          <p className="sm:col-span-2 text-muted-foreground">
+            Send a test and see every patient message in <Link className="text-primary underline" href="/ops/messages">Messages</Link>.
+          </p>
         </CardContent>
       </Card>
 

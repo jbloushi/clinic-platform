@@ -22,6 +22,8 @@ async function toggleActive(id: string, active: boolean) {
 }
 
 export default async function ProvidersPage() {
+  // Everyone on the operations team can see who the specialists are; only administrators can change them.
+  const isAdmin = (await requireStaff()).role === 'admin';
   let practitioners: Practitioner[] = [];
   let error: string | null = null;
   try {
@@ -36,11 +38,13 @@ export default async function ProvidersPage() {
         title="Specialists"
         description="Specialists in OpenEMR — doctors, nurses, technicians. Create new ones here; everything is written to the EMR."
         actions={
-          <Button asChild>
-            <Link href="/ops/providers/new">
-              <Plus className="h-4 w-4" /> Add specialist
-            </Link>
-          </Button>
+          isAdmin ? (
+            <Button asChild>
+              <Link href="/ops/providers/new">
+                <Plus className="h-4 w-4" /> Add specialist
+              </Link>
+            </Button>
+          ) : undefined
         }
       />
 
@@ -58,11 +62,13 @@ export default async function ProvidersPage() {
               title="No specialists yet"
               description="Add your first specialist to make booking possible."
               action={
-                <Button asChild>
-                  <Link href="/ops/providers/new">
-                    <Plus className="h-4 w-4" /> Add specialist
-                  </Link>
-                </Button>
+                isAdmin ? (
+                  <Button asChild>
+                    <Link href="/ops/providers/new">
+                      <Plus className="h-4 w-4" /> Add specialist
+                    </Link>
+                  </Button>
+                ) : undefined
               }
             />
           </CardContent>
@@ -75,7 +81,7 @@ export default async function ProvidersPage() {
                 <TableHead>Name</TableHead>
                 <TableHead>Specialty</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                {isAdmin && <TableHead className="text-right">Actions</TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -92,6 +98,7 @@ export default async function ProvidersPage() {
                       <Badge variant="outline">Inactive</Badge>
                     )}
                   </TableCell>
+                  {isAdmin && (
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-1">
                       <Button asChild size="sm" variant="ghost">
@@ -107,6 +114,7 @@ export default async function ProvidersPage() {
                       />
                     </div>
                   </TableCell>
+                  )}
                 </TableRow>
               ))}
             </TableBody>

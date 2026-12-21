@@ -33,6 +33,8 @@ async function toggleServiceSearch(id: string, showInServiceSearch: boolean) {
 }
 
 export default async function ServicesPage() {
+  // Everyone on the operations team can see the services; only administrators can change them.
+  const isAdmin = (await requireStaff()).role === 'admin';
   const services = await prisma.service.findMany({
     orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
     include: { department: { select: { id: true, nameEn: true } } },
@@ -60,7 +62,7 @@ export default async function ServicesPage() {
       <PageHeader
         title="Services"
         description="Visit types and procedures with their durations and fees. Used by booking and billing."
-        actions={<NewServiceDialog />}
+        actions={isAdmin ? <NewServiceDialog /> : undefined}
       />
       {services.length === 0 ? (
         <Card>
@@ -68,7 +70,7 @@ export default async function ServicesPage() {
             <EmptyState
               title="No services yet"
               description="Add consultation types so patients can choose what to book."
-              action={<NewServiceDialog />}
+              action={isAdmin ? <NewServiceDialog /> : undefined}
             />
           </CardContent>
         </Card>
@@ -84,7 +86,7 @@ export default async function ServicesPage() {
                 <TableHead>Assigned to</TableHead>
                 <TableHead>Visibility</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                {isAdmin && <TableHead className="text-right">Actions</TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -138,6 +140,7 @@ export default async function ServicesPage() {
                         <Badge variant="outline">Inactive</Badge>
                       )}
                     </TableCell>
+                    {isAdmin && (
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-1">
                         <EditSpecialistsDialog
@@ -163,6 +166,7 @@ export default async function ServicesPage() {
                         <DeleteServiceButton serviceId={s.id} serviceName={s.name} />
                       </div>
                     </TableCell>
+                    )}
                   </TableRow>
                 );
               })}

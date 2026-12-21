@@ -86,11 +86,11 @@ const NAV: Record<Variant, NavGroup[]> = {
     {
       label: 'Admin',
       items: [
-        { href: '/ops/users', label: 'Users', icon: User },
+        { href: '/ops/users', label: 'Users', icon: User, roles: ['admin'] },
         { href: '/ops/booking-policies', label: 'Booking policies', icon: ScrollText, roles: ['admin', 'reception'] },
         { href: '/ops/chart-access', label: 'Chart access log', icon: ShieldCheck, roles: ['admin'] },
         { href: '/ops/assignment-settings', label: 'Assignment settings', icon: Shuffle, roles: ['admin'] },
-        { href: '/ops/settings', label: 'Settings', icon: Cog },
+        { href: '/ops/settings', label: 'Settings', icon: Cog, roles: ['admin'] },
       ],
     },
   ],
