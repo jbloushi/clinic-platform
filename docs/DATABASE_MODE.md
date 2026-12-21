@@ -69,6 +69,30 @@ then set `DATA_PROVIDER=database` and restart. There is no importer for data fro
   a restore drill that proves a backup is complete, and a real restore. **Required before real patient data.**
 
 
+## Chart entry and clinic tools (phase 5)
+- **Chart entry.** A doctor treating the patient (or an admin) adds allergies, problems, medications and
+  vitals from the patient chart, and can resolve a problem, stop a medication or remove an entry made in
+  error (kept, marked inactive). An empty allergy list means *not recorded* until a clinician presses
+  **Confirm no known allergies**; adding an allergy clears that confirmation. Every change is written to the
+  chart access log first.
+- **Orders.** Lab, imaging, follow-up and every prescription entered while signing a visit are saved
+  (`ChartOrder`) and listed on the doctor's Prescriptions, Lab requests, Imaging and Follow-ups pages, and on
+  the chart. A prescription can be printed.
+- **Drafts.** An unsigned note is also kept on the server, so a doctor can continue on another device.
+- **Patient details.** Reception and admins edit details after registration, including nationality,
+  emergency contact and an insurance note.
+- **Time off.** A doctor (or an admin) enters days away; slots on those days are not offered. Visits already
+  booked are listed, not cancelled.
+- **Reports** (admin and finance): visits by status, doctor and day, no-show rate, money collected and
+  refunded (cash vs online), CSV export of counts.
+- **Receipts and refunds.** A printable receipt for any payment received (the patient, reception, finance,
+  admin). Admins and finance can refund part or all of a payment, with a reason; the daily cash and online
+  totals are on the Billing page.
+
 ## Not done yet
 - Uploaded files aren't virus-scanned or encrypted at rest beyond what the server's disk provides.
 - Access rules are role + care relationship only; there is no "break the glass" emergency access.
+- Staff sign in with email and password only (no second step).
+- Results are not recorded against lab or imaging orders (an order can be marked done); a result is
+  uploaded as a document.
+- No insurance claims, waiting list or room/equipment booking.

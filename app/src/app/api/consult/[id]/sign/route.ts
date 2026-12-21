@@ -90,6 +90,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     /* leave the status alone rather than failing the sign */
   }
 
+  // The note is signed; the working copy is no longer needed anywhere.
+  await prisma.consultDraft.deleteMany({ where: { appointmentId } }).catch(() => undefined);
+
   await logChartAccess(staff, parsed.data.patientId, 'sign_visit', `appointment ${appointmentId}`).catch(() => undefined);
   return NextResponse.json({ ok: true, warning: emrWarning, ordersWarning });
 }

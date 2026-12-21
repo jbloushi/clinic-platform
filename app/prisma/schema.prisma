@@ -115,6 +115,19 @@ model PatientIdentity {
   createdAt         DateTime  @default(now())
 }
 
+/// An unsigned consultation note kept on the server, so a doctor can carry on from another
+/// device. One per doctor per appointment; deleted when the visit is signed.
+model ConsultDraft {
+  id            String   @id @default(cuid())
+  appointmentId String
+  staffId       String
+  /// JSON: the note sections, prescriptions and orders entered so far.
+  body          String   @db.Text
+  updatedAt     DateTime @updatedAt
+
+  @@unique([appointmentId, staffId])
+}
+
 /// A stretch of whole days a doctor is away (holiday, leave, a conference). Slots
 /// inside it are not offered; visits already booked are not cancelled automatically,
 /// they are listed so staff can move them.

@@ -45,6 +45,20 @@ export default async function ConsultPage({
   // The platform-side booking behind this appointment, so a follow-up requested
   // during the consult can be linked to the visit that prompted it. Absent for
   // walk-ins booked at the front desk with no online account, which simply means no link to make.
+  // An unsigned note this doctor left earlier, possibly from another device.
+  const draftRow =
+    appointment.status === 'completed'
+      ? null
+      : await prisma.consultDraft.findUnique({ where: { appointmentId_staffId: { appointmentId: appointment.id, staffId: staff.id } } }).catch(() => null);
+  let serverDraft: { body: Record<string, unknown>; savedAt: string } | null = null;
+  if (draftRow) {
+    try {
+      serverDraft = { body: JSON.parse(draftRow.body), savedAt: draftRow.updatedAt.toISOString() };
+    } catch {
+      serverDraft = null;
+    }
+  }
+
   const originBooking = await prisma.bookingHold
     .findFirst({ where: { appointmentId: appointment.id }, select: { id: true } })
     .catch(() => null);
@@ -77,6 +91,7 @@ export default async function ConsultPage({
       </div>
 
       <ConsultWorkspace
+        serverDraft={serverDraft}
         appointment={appointment}
         patient={patient}
         history={history}

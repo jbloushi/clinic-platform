@@ -68,17 +68,23 @@ export async function OrdersList({ type, title, description, emptyTitle }: { typ
                     </span>
                   </p>
                 </div>
-                {o.status === 'ordered' ? (
-                  <div className="flex gap-1">
-                    {([['done', 'Mark done', 'outline'], ['cancelled', 'Cancel', 'ghost']] as const).map(([status, label, variant]) => (
-                      <form key={status} action={changeStatus}>
-                        <input type="hidden" name="id" value={o.id} />
-                        <input type="hidden" name="status" value={status} />
-                        <Button type="submit" size="sm" variant={variant} className="min-h-[44px]">
-                          {label}
-                        </Button>
-                      </form>
-                    ))}
+                {o.status === 'ordered' || type === 'prescription' ? (
+                  <div className="flex flex-wrap gap-1">
+                    {type === 'prescription' && o.status !== 'cancelled' && (
+                      <Button asChild size="sm" variant="ghost" className="min-h-[44px]">
+                        <Link href={`/prescription/${o.id}`}>Print</Link>
+                      </Button>
+                    )}
+                    {o.status === 'ordered' &&
+                      ([['done', 'Mark done', 'outline'], ['cancelled', 'Cancel', 'ghost']] as const).map(([status, label, variant]) => (
+                        <form key={status} action={changeStatus}>
+                          <input type="hidden" name="id" value={o.id} />
+                          <input type="hidden" name="status" value={status} />
+                          <Button type="submit" size="sm" variant={variant} className="min-h-[44px]">
+                            {label}
+                          </Button>
+                        </form>
+                      ))}
                   </div>
                 ) : null}
               </li>

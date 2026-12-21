@@ -56,6 +56,7 @@ export function ConsultWorkspace({
   canSeeWallet = false,
   civilIdLast4 = null,
   originBookingId,
+  serverDraft = null,
 }: {
   appointment: Appointment;
   patient: Patient | null;
@@ -65,6 +66,8 @@ export function ConsultWorkspace({
   civilIdLast4?: string | null;
   /** Platform booking behind this visit, so a follow-up can continue the case. */
   originBookingId?: string;
+  /** The note this doctor left unsigned on the server, if any (so it follows them between devices). */
+  serverDraft?: { body: Record<string, unknown>; savedAt: string } | null;
 }) {
   const router = useRouter();
   const [draft, setDraft] = useState<SoapDraft>(EMPTY_DRAFT);
@@ -82,16 +85,29 @@ export function ConsultWorkspace({
   const signInFlight = useRef(false);
   const storageKey = draftKey(appointment.id);
 
-  // Restore any draft left from a previous session before the doctor types.
+  // Restore any draft left from a previous session before the doctor types. The copy
+  // saved in this browser and the copy on the server compete by time; the newer wins.
   useEffect(() => {
     try {
       const stored = window.localStorage.getItem(storageKey);
+      const localAt = Number(window.localStorage.getItem(`${storageKey}:at`) ?? 0);
+      const serverAt = serverDraft ? Date.parse(serverDraft.savedAt) : 0;
+      if (serverDraft && (!stored || serverAt > localAt)) {
+        const body = serverDraft.body as { draft?: Partial<SoapDraft>; prescriptions?: Prescription[]; orders?: Order[] };
+        setDraft((current) => ({ ...current, ...(body.draft ?? {}) }));
+        if (Array.isArray(body.prescriptions)) setPrescriptions(body.prescriptions);
+        if (Array.isArray(body.orders)) setOrders(body.orders);
+        setDraftSavedAt(new Date(serverAt));
+        return;
+      }
       if (!stored) return;
       const parsed = JSON.parse(stored) as Partial<SoapDraft>;
       setDraft((current) => ({ ...current, ...parsed }));
     } catch {
       // A corrupt draft is not worth surfacing — start from a clean note.
     }
+    // Only on first load: later edits must not be overwritten by the copy that came with the page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storageKey]);
 
   // Autosave, debounced so typing doesn't hit storage on every keystroke.
@@ -100,6 +116,7 @@ export function ConsultWorkspace({
     const timer = window.setTimeout(() => {
       try {
         window.localStorage.setItem(storageKey, JSON.stringify(draft));
+        window.localStorage.setItem(`${storageKey}:at`, String(Date.now()));
         setDraftSavedAt(new Date());
       } catch {
         // Storage unavailable (private mode, quota) — the note stays in memory.
@@ -107,6 +124,20 @@ export function ConsultWorkspace({
     }, 600);
     return () => window.clearTimeout(timer);
   }, [draft, dirty, signed, storageKey]);
+
+  // Keep a copy on the server too, a little less often, so the note follows the doctor to
+  // another device. A failure is silent: the copy in this browser is still there.
+  useEffect(() => {
+    if (!dirty || signed) return;
+    const timer = window.setTimeout(() => {
+      void fetch(`/api/consult/${appointment.id}/draft`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ draft, prescriptions, orders }),
+      }).catch(() => undefined);
+    }, 3000);
+    return () => window.clearTimeout(timer);
+  }, [draft, prescriptions, orders, dirty, signed, appointment.id]);
 
   // Unsaved-change protection.
   useEffect(() => {
