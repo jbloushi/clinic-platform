@@ -7,6 +7,7 @@ import type { DataProvider } from '../provider';
 import { listAvailabilityRules } from '../availability-repo';
 import { getCrossBranchBufferRanges } from '../travel-buffer';
 import { generateSlotsFromBooked } from '../slots';
+import { getTimeOffRanges } from '../time-off';
 import type {
   Appointment,
   AppointmentStatus,
@@ -286,16 +287,17 @@ export const databaseProvider: DataProvider = {
     const practitioner = await prisma.emrPractitioner.findFirst({ where: { id: practitionerId, active: true }, select: { id: true } });
     if (!practitioner) return [];
     const range = clinicDayRange(from, to);
-    const [rules, bufferRanges, appointments] = await Promise.all([
+    const [rules, bufferRanges, appointments, timeOff] = await Promise.all([
       listAvailabilityRules(practitionerId, opts?.branchId),
       opts?.branchId ? getCrossBranchBufferRanges(practitionerId, opts.branchId, range.start, range.end) : Promise.resolve([]),
       prisma.emrAppointment.findMany({
         where: { practitionerId, status: { not: 'cancelled' }, startAt: { lt: range.end }, endAt: { gt: range.start } },
         select: { startAt: true, endAt: true },
       }),
+      getTimeOffRanges(practitionerId, from, to),
     ]);
     const booked = appointments.map((a) => ({ start: a.startAt.getTime(), end: a.endAt.getTime() }));
-    const generated = generateSlotsFromBooked(practitionerId, rules, from, to, [...booked, ...bufferRanges], slotMinutes);
+    const generated = generateSlotsFromBooked(practitionerId, rules, from, to, [...booked, ...bufferRanges, ...timeOff], slotMinutes);
     return applyBookingWindow(await applyHeldSlots(await applyExternalBusy(generated, practitionerId)), opts);
   },
 

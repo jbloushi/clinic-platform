@@ -80,6 +80,15 @@ export default async function MyAppointmentsPage({
     doctors.filter((d): d is Practitioner => Boolean(d)).map((d) => [d.id, d]),
   );
   const serviceMap = new Map(services.map((s) => [s.id, s]));
+  // The latest payment that was received for each visit, so a paid visit can link to its receipt.
+  const receiptByVisit = new Map<string, string>();
+  for (const p of await prisma.payment.findMany({
+    where: { bookingHoldId: { in: bookings.map((b) => b.id) }, status: { in: ['succeeded', 'refunded'] } },
+    orderBy: { createdAt: 'asc' },
+    select: { id: true, bookingHoldId: true },
+  })) {
+    if (p.bookingHoldId) receiptByVisit.set(p.bookingHoldId, p.id);
+  }
   const dependents = new Map(
     (
       await prisma.patientDependent.findMany({
@@ -169,9 +178,11 @@ export default async function MyAppointmentsPage({
                   }
                 : undefined;
 
+            const receiptId = receiptByVisit.get(booking.id);
+
             return (
+              <div key={booking.id}>
               <AppointmentCard
-                key={booking.id}
                 start={booking.startAt.toISOString()}
                 status={status}
                 doctorName={doctor ? doctorFullName(doctor, locale) : undefined}
@@ -210,6 +221,12 @@ export default async function MyAppointmentsPage({
                   ) : undefined
                 }
               />
+              {receiptId && (
+                <Link href={`/receipt/${receiptId}`} className="mt-1 flex min-h-[44px] items-center justify-center text-[13px] font-semibold text-primary hover:underline">
+                  {t('visits.receipt')}
+                </Link>
+              )}
+              </div>
             );
           })
         )}

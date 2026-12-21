@@ -13,6 +13,9 @@ import { prisma } from '@/lib/db';
 import { getServicesForSpecialist, listServices } from '@/lib/data/platform-repo';
 import { listAvailabilityRules } from '@/lib/data/availability-repo';
 import { AvailabilityEditor } from './availability-editor';
+import { TimeOffManager } from '@/components/domain/time-off-manager';
+import { listTimeOff } from '@/lib/data/time-off';
+import { clinicTodayKey } from '@/lib/clinic-time';
 import { EditDetailsForm } from './edit-details-form';
 import { ServicesEditor } from './services-editor';
 import { TravelBufferEditor } from './travel-buffer-editor';
@@ -27,6 +30,7 @@ export default async function ProviderPage({ params }: { params: Promise<{ id: s
   const provider = await dp.getPractitionerById(id);
   if (!provider) notFound();
 
+  const timeOff = await listTimeOff(id, clinicTodayKey());
   const [availability, allServices, assignedServiceIds, travelBufferOverride, assignmentSettings, calendars] = await Promise.all([
     listAvailabilityRules(id),
     listServices(),
@@ -85,6 +89,15 @@ export default async function ProviderPage({ params }: { params: Promise<{ id: s
         </CardHeader>
         <CardContent>
           <AvailabilityEditor providerId={id} initial={availability} />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Time off</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <TimeOffManager specialistId={id} initial={timeOff} today={clinicTodayKey()} />
         </CardContent>
       </Card>
 

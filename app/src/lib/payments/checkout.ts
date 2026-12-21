@@ -130,7 +130,7 @@ export async function completePayment(paymentId: string, outcome: 'succeeded' | 
 }
 
 /** Record (and, if the gateway supports it, perform) a refund. Returns the amount refunded. */
-export async function refundPayment(paymentId: string, amountMinor: number, reason: string): Promise<number> {
+export async function refundPayment(paymentId: string, amountMinor: number, reason: string, actor = 'system'): Promise<number> {
   const payment = await prisma.payment.findUnique({ where: { id: paymentId } });
   if (!payment || payment.status === 'pending' || payment.status === 'failed') return 0;
   const refundable = payment.amountMinor - payment.refundedMinor;
@@ -148,7 +148,7 @@ export async function refundPayment(paymentId: string, amountMinor: number, reas
       data: {
         bookingId: payment.bookingHoldId,
         type: 'REFUNDED',
-        changedById: 'system',
+        changedById: actor,
         newData: { paymentId, amountMinor: amount, reason, gatewayOk: result.ok, ...(result.ok ? {} : { gatewayError: (result as { error?: string }).error }) },
       },
     });

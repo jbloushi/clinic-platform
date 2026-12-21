@@ -115,6 +115,23 @@ model PatientIdentity {
   createdAt         DateTime  @default(now())
 }
 
+/// A stretch of whole days a doctor is away (holiday, leave, a conference). Slots
+/// inside it are not offered; visits already booked are not cancelled automatically,
+/// they are listed so staff can move them.
+model TimeOff {
+  id           String   @id @default(cuid())
+  specialistId String
+  /// First and last day away, inclusive (clinic days).
+  startDate    DateTime @db.Date
+  endDate      DateTime @db.Date
+  reason       String?  @db.VarChar(200)
+  /// `staff:<StaffUser.id>` who entered it.
+  createdBy    String
+  createdAt    DateTime @default(now())
+
+  @@index([specialistId, startDate, endDate])
+}
+
 /// What a clinician asked for when signing a visit: a lab test, an imaging
 /// study, a follow-up, or a prescription. Kept in the platform database in every
 /// data mode, so an order is never lost because the chart provider has no place
