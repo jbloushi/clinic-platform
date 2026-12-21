@@ -1,4 +1,12 @@
 import { StubPage } from '@/components/domain/stub-page';
+
 export default function Page() {
-  return <StubPage title="Encounters" description="Past encounter notes across all your patients." detail="Signed encounters are logged today. A cross-patient viewer with search and amend is planned for Phase 3." />;
+  return (
+    <StubPage
+      title="Consultations"
+      description="Past consultation notes across all your patients."
+      detail="Notes you sign are saved to each patient’s chart. One list of them across all your patients, with search and amend, isn’t available yet."
+      backHref="/doctor"
+    />
+  );
 }

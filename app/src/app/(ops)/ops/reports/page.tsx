@@ -1,11 +1,12 @@
 import { StubPage } from '@/components/domain/stub-page';
 
-export default function ReportsPage() {
+export default function Page() {
   return (
     <StubPage
-      title="Reports & analytics"
-      description="Revenue, utilization, no-show rates."
-      detail="Reporting dashboards are planned for Phase 3. Today the dashboard shows the day's numbers; billing lists all payments."
+      title="Reports"
+      description="Revenue, utilisation and no-show rates."
+      detail="Reports aren’t available yet. The overview shows today’s numbers, and Billing lists every payment."
+      backHref="/ops"
     />
   );
 }

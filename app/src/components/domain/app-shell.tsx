@@ -42,6 +42,8 @@ type NavItem = {
   href: string;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
+  /** Not built yet: the page exists, but the menu says so rather than letting people find out by clicking. */
+  soon?: boolean;
   /** Highlight only on this exact path — for a portal's root (`/ops`), which prefixes every other page. */
   exact?: boolean;
   /**
@@ -78,7 +80,7 @@ const NAV: Record<Variant, NavGroup[]> = {
         { href: '/ops/assistant', label: 'WhatsApp assistant', icon: Bot, roles: ['admin', 'reception'] },
         { href: '/ops/messages', label: 'Messages', icon: MessageSquare, roles: ['admin', 'reception'] },
         { href: '/ops/billing', label: 'Billing', icon: Wallet },
-        { href: '/ops/reports', label: 'Reports', icon: FileText },
+        { href: '/ops/reports', label: 'Reports', icon: FileText, soon: true },
       ],
     },
     {
@@ -104,11 +106,11 @@ const NAV: Record<Variant, NavGroup[]> = {
     {
       label: 'Clinical',
       items: [
-        { href: '/doctor/encounters', label: 'Consultations', icon: FileText },
-        { href: '/doctor/prescriptions', label: 'Prescriptions', icon: Pill },
-        { href: '/doctor/labs', label: 'Lab requests', icon: FlaskConical },
-        { href: '/doctor/imaging', label: 'Imaging', icon: Scan },
-        { href: '/doctor/followups', label: 'Follow-ups', icon: ClipboardList },
+        { href: '/doctor/encounters', label: 'Consultations', icon: FileText, soon: true },
+        { href: '/doctor/prescriptions', label: 'Prescriptions', icon: Pill, soon: true },
+        { href: '/doctor/labs', label: 'Lab requests', icon: FlaskConical, soon: true },
+        { href: '/doctor/imaging', label: 'Imaging', icon: Scan, soon: true },
+        { href: '/doctor/followups', label: 'Follow-ups', icon: ClipboardList, soon: true },
       ],
     },
   ],
@@ -372,6 +374,16 @@ function NavLink({
     >
       <Icon className="h-4 w-4 shrink-0" />
       {item.label}
+      {item.soon && (
+        <span
+          className={cn(
+            'ms-auto rounded-full border px-1.5 text-[10px] font-semibold leading-4',
+            onBrand ? 'border-white/30 text-surface-soft/80' : 'border-tint-neutral-border bg-muted text-muted-foreground',
+          )}
+        >
+          Soon
+        </span>
+      )}
     </Link>
   );
 }
