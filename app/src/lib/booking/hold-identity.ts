@@ -8,12 +8,12 @@ export type ReleaseResult = { ok: true } | { ok: false; reason: 'not_found' | 'h
  * is attached to can do this, and only before payment has started: once a
  * checkout exists the booking belongs to whoever began it.
  *
- * Whatever note they typed for the clinic goes with them.
+ * Whatever note they typed for the clinic, and who the visit was for, go with them.
  */
 export async function releaseHoldIdentity(holdId: string, patientId: string): Promise<ReleaseResult> {
   const released = await prisma.bookingHold.updateMany({
     where: { id: holdId, patientIdentityId: patientId, status: 'held' },
-    data: { patientIdentityId: null, reason: null },
+    data: { patientIdentityId: null, dependentId: null, reason: null },
   });
   if (released.count === 1) return { ok: true };
 

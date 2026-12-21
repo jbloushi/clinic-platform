@@ -13,6 +13,36 @@ export function slotKey(practitionerId: string, startIso: string | Date): string
 }
 
 /**
+ * The same, for a family member someone booked for. They get a record of their
+ * own, registered under the account holder's mobile number (the family's
+ * contact), so the visit lands in their chart and not the parent's.
+ */
+export async function ensureEmrDependentId(dependentId: string): Promise<string | null> {
+  const dependent = await prisma.patientDependent.findUnique({ where: { id: dependentId } });
+  if (!dependent) return null;
+  const dp = getDataProvider();
+  if (dependent.openemrPatientUuid) {
+    const known = await dp.getPatientById(dependent.openemrPatientUuid).catch(() => null);
+    if (known) return dependent.openemrPatientUuid;
+  }
+  const owner = await prisma.patientIdentity.findUnique({ where: { id: dependent.ownerId }, select: { mobile: true } });
+  if (!owner) return null;
+  const created = await dp.createPatient({
+    firstName: dependent.firstName,
+    lastName: dependent.lastName,
+    mobile: owner.mobile,
+    sex: 'unknown',
+  });
+  await prisma.patientDependent.update({ where: { id: dependent.id }, data: { openemrPatientUuid: created.id } });
+  return created.id;
+}
+
+/** The EMR patient a booking is for: the family member if there is one, otherwise the account holder. */
+export function ensureEmrPatientIdForBooking(hold: { patientIdentityId: string; dependentId: string | null }): Promise<string | null> {
+  return hold.dependentId ? ensureEmrDependentId(hold.dependentId) : ensureEmrPatientId(hold.patientIdentityId);
+}
+
+/**
  * Resolve a platform identity to a live EMR patient id, registering one if
  * needed.
  *

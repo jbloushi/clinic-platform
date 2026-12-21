@@ -21,6 +21,7 @@ export function BookingSummary({
   start,
   branchName,
   serviceName,
+  forName,
   editHref,
   className,
 }: {
@@ -31,6 +32,8 @@ export function BookingSummary({
   start: string;
   branchName?: string;
   serviceName?: string;
+  /** Who the visit is for, when it isn't the person booking. */
+  forName?: string;
   editHref?: string;
   className?: string;
 }) {
@@ -61,6 +64,7 @@ export function BookingSummary({
         {serviceName && (
           <p className="mt-0.5 truncate text-[12px] text-muted-foreground">{serviceName}</p>
         )}
+        {forName && <p className="mt-0.5 truncate text-[12px] font-semibold">{t('visit.for', { name: forName })}</p>}
       </div>
       {editHref && (
         <Link

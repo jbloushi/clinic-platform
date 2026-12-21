@@ -114,6 +114,11 @@ export const account = defineMessages({
   'change.taken': { en: 'That time was just taken. Your original appointment is unchanged — pick another.', ar: 'تم حجز هذا الوقت للتو. موعدك الأصلي لم يتغير — اختر وقتاً آخر.' },
   'change.failed': { en: 'We could not move this appointment. Your original one is unchanged.', ar: 'تعذّر نقل هذا الموعد. موعدك الأصلي لم يتغير.' },
 
+  'profile.nameChange': { en: 'Change', ar: 'تغيير' },
+  'profile.nameLocked': { en: 'To change your name, please contact the clinic.', ar: 'لتغيير اسمك يرجى التواصل مع العيادة.' },
+  'profile.nameSave': { en: 'Save name', ar: 'حفظ الاسم' },
+  'profile.nameCancel': { en: 'Cancel', ar: 'إلغاء' },
+  'profile.nameFailed': { en: 'We could not save your name. Please try again.', ar: 'تعذّر حفظ اسمك. يرجى المحاولة مرة أخرى.' },
   'civil.label': { en: 'Civil ID', ar: 'الرقم المدني' },
   'civil.optional': { en: 'Civil ID (optional)', ar: 'الرقم المدني (اختياري)' },
   'civil.hint': { en: '12 digits. It speeds up check-in and insurance — you can also add it later in your profile.', ar: '١٢ رقماً. يسرّع تسجيل الحضور والتأمين — ويمكنك إضافته لاحقاً من ملفك الشخصي.' },

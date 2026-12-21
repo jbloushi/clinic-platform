@@ -23,6 +23,7 @@ export function AppointmentCard({
   doctorSpecialty,
   doctorPhotoUrl,
   serviceName,
+  forName,
   branchName,
   amountDueMinor,
   currency = 'KWD',
@@ -39,6 +40,8 @@ export function AppointmentCard({
   doctorSpecialty?: string;
   doctorPhotoUrl?: string | null;
   serviceName?: string;
+  /** Who the visit is for, when it isn't the account holder. */
+  forName?: string;
   branchName?: string;
   /** Outstanding balance; shown on the payment action when > 0. */
   amountDueMinor?: number;
@@ -88,6 +91,7 @@ export function AppointmentCard({
         <div className="min-w-0 flex-1">
           <p className="truncate text-[14px] font-semibold">{doctorName ?? t('doctor.specialist')}</p>
           {details && <p className="mt-0.5 truncate text-[12px] text-muted-foreground">{details}</p>}
+          {forName && <p className="mt-0.5 truncate text-[12px] font-semibold">{t('visit.for', { name: forName })}</p>}
         </div>
       </div>
 

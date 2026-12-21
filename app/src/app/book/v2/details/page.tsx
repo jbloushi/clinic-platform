@@ -42,6 +42,14 @@ export default async function BookV2DetailsPage({
       })
     : null;
 
+  const forPerson =
+    identity && hold.dependentId
+      ? await prisma.patientDependent.findFirst({
+          where: { id: hold.dependentId, ownerId: session.patient!.id },
+          select: { firstName: true, lastName: true },
+        })
+      : null;
+
   return (
     <BookShell backHref="/book/v2" backLabel={t('book.startOver')} title={t('book.details.title')}>
       <BookingSummary
@@ -62,6 +70,7 @@ export default async function BookV2DetailsPage({
           missing={missingNameParts(identity)}
           askCivilId={!identity.civilIdLast4}
           initialReason={hold.patientIdentityId === session.patient!.id ? hold.reason ?? '' : ''}
+          initialFor={forPerson}
           canSwitch={hold.status === 'held'}
         />
       ) : (

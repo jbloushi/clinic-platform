@@ -39,7 +39,12 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   });
 }
 
-const patchSchema = z.object({ reason: z.string().max(2000).optional() });
+const person = z.object({ firstName: z.string().trim().min(1).max(60), lastName: z.string().trim().min(1).max(60) });
+const patchSchema = z.object({
+  reason: z.string().max(2000).optional(),
+  /** Who the visit is for when it isn't the account holder; `null` puts it back on the account holder. */
+  forPerson: person.nullable().optional(),
+});
 
 /**
  * Attach the now-verified patient to an anonymously-created hold, right after
@@ -67,11 +72,26 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     return NextResponse.json({ error: 'hold_expired' }, { status: 409 });
   }
 
+  // A family member belongs to the account that books for them; the same name
+  // booked again is the same person, not a second record.
+  let dependentId: string | null | undefined;
+  if (parsed.data.forPerson === null) dependentId = null;
+  else if (parsed.data.forPerson) {
+    const { firstName, lastName } = parsed.data.forPerson;
+    const dependent = await prisma.patientDependent.upsert({
+      where: { ownerId_firstName_lastName: { ownerId: session.patient.id, firstName, lastName } },
+      update: {},
+      create: { ownerId: session.patient.id, firstName, lastName },
+    });
+    dependentId = dependent.id;
+  }
+
   const updated = await prisma.bookingHold.update({
     where: { id: hold.id },
     data: {
       patientIdentityId: session.patient.id,
       reason: parsed.data.reason ?? hold.reason,
+      ...(dependentId !== undefined && { dependentId }),
     },
   });
 

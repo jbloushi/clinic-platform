@@ -115,6 +115,22 @@ model PatientIdentity {
   createdAt      DateTime @default(now())
 }
 
+/// A family member someone books for from their own account (a parent for a
+/// child). They get their own record in the EMR; only the mobile number used to
+/// reach the family is shared with the account that made the booking.
+model PatientDependent {
+  id                 String   @id @default(cuid())
+  /// PatientIdentity.id of the account that booked for them.
+  ownerId            String
+  firstName          String
+  lastName           String
+  openemrPatientUuid String?  @unique
+  createdAt          DateTime @default(now())
+
+  @@unique([ownerId, firstName, lastName])
+  @@index([ownerId])
+}
+
 /// OTP codes for patient login (mock in demo).
 model OtpCode {
   id         String   @id @default(cuid())
@@ -783,6 +799,8 @@ model BookingHold {
   /// follow-up, or the patient rebooked from a past visit. Lets the chart show
   /// a visit as part of a case rather than an isolated appointment.
   followUpFromBookingId String?
+  /// Set when the visit is for a family member rather than the account holder.
+  dependentId           String?
   /// Set when this booking replaces one the patient moved. Distinct from a
   /// follow-up: same visit, new time, not a second episode of care.
   rescheduledFromBookingId String?
@@ -831,6 +849,7 @@ model BookingHold {
   @@unique([activeSlotKey])
   @@index([practitionerOpenemrId, startAt])
   @@index([followUpFromBookingId])
+  @@index([dependentId])
   @@index([patientIdentityId])
   @@index([branchId])
 }

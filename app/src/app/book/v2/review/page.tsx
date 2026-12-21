@@ -45,6 +45,9 @@ export default async function BookV2ReviewPage({
   const feeMinor = hold.servicePriceSnapshot ?? 0;
   const policy = await policyForHold(hold);
   const labels = await holdLabels(hold, locale);
+  const dependent = hold.dependentId
+    ? await prisma.patientDependent.findFirst({ where: { id: hold.dependentId, ownerId: session.patient!.id } })
+    : null;
 
   return (
     <BookShell backHref={`/book/v2/details?holdId=${hold.id}`} title={t('book.review.title')}>
@@ -55,6 +58,7 @@ export default async function BookV2ReviewPage({
         start={hold.startAt.toISOString()}
         branchName={labels.branch}
         serviceName={labels.service}
+        forName={dependent ? `${dependent.firstName} ${dependent.lastName}` : undefined}
         className="mb-5"
       />
       <CheckoutSummary

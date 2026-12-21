@@ -4,6 +4,7 @@ import { intlLocale } from '@/lib/i18n';
 import { doctorFullName, specialtyLabel } from '@/lib/specialist-meta';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { getSession } from '@/lib/auth/session';
 import { bookingChangeOptions, branchContact, CHANGEABLE_STATUSES } from '@/lib/booking/change-options';
 import { changeNotice } from '@/lib/booking/change-notice';
 import { CalendarPlus, Check, IdCard, LifeBuoy } from 'lucide-react';
@@ -36,6 +37,12 @@ export default async function ConfirmedPage({
   const closed = options ? !options.cancel.allowed || !options.reschedule.allowed : false;
   const contact = closed ? await branchContact(booking.branchId, locale) : null;
 
+  // This page opens from a link without signing in, so a family member's name is only shown to the account that booked for them.
+  const viewer = (await getSession()).patient;
+  const dependent =
+    booking.dependentId && viewer && viewer.id === booking.patientIdentityId
+      ? await prisma.patientDependent.findUnique({ where: { id: booking.dependentId } })
+      : null;
   const awaitingPayment = booking.status === 'pending_payment' || booking.status === 'held';
   const reference = `AJ-${booking.id.slice(-4).toUpperCase()}`;
   const when = booking.startAt.toLocaleDateString(intlLocale(locale), { timeZone: CLINIC_TIME_ZONE,
@@ -82,6 +89,9 @@ export default async function ConfirmedPage({
               </div>
             </div>
 
+            {dependent && (
+              <p className="pt-3 text-[13px] font-semibold">{t('visit.for', { name: `${dependent.firstName} ${dependent.lastName}` })}</p>
+            )}
             <dl className="flex gap-3 pt-4">
               <Detail label={t('confirmed.dateTime')} value={`${when} · ${formatTime(booking.startAt.toISOString(), locale)}`} />
               <Detail label={t('confirmed.service')} value={(locale === 'ar' ? service?.nameAr : null) ?? service?.name ?? '—'} />

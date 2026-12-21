@@ -167,14 +167,22 @@ function hydrate(): Promise<void> {
           })
         ).map((i) => [i.id, i]),
       );
+      const holdDependents = new Map(
+        (
+          await prisma.patientDependent.findMany({
+            where: { id: { in: holds.map((h) => h.dependentId).filter((v): v is string => Boolean(v)) } },
+          })
+        ).map((d) => [d.id, d]),
+      );
       for (const hold of holds) {
         if (appointments.some((a) => a.id === hold.openemrAppointmentId)) continue;
+        const dependent = hold.dependentId ? holdDependents.get(hold.dependentId) : undefined;
         const practitioner = practitioners.find((p) => p.id === hold.practitionerOpenemrId);
         const identity = hold.patientIdentityId ? holdIdentities.get(hold.patientIdentityId) : undefined;
         appointments.push({
           id: hold.openemrAppointmentId!,
-          patientId: identity?.openemrPatientUuid ?? `identity-${hold.patientIdentityId}`,
-          patientName: identity ? [identity.firstName, identity.lastName].filter(Boolean).join(' ') : undefined,
+          patientId: dependent ? (dependent.openemrPatientUuid ?? `dependent-${dependent.id}`) : (identity?.openemrPatientUuid ?? `identity-${hold.patientIdentityId}`),
+          patientName: dependent ? `${dependent.firstName} ${dependent.lastName}` : identity ? [identity.firstName, identity.lastName].filter(Boolean).join(' ') : undefined,
           practitionerId: hold.practitionerOpenemrId,
           practitionerName: practitioner ? `${practitioner.title} ${practitioner.firstName} ${practitioner.lastName}` : undefined,
           start: hold.startAt.toISOString(),

@@ -80,6 +80,13 @@ export default async function MyAppointmentsPage({
     doctors.filter((d): d is Practitioner => Boolean(d)).map((d) => [d.id, d]),
   );
   const serviceMap = new Map(services.map((s) => [s.id, s]));
+  const dependents = new Map(
+    (
+      await prisma.patientDependent.findMany({
+        where: { ownerId: patient.id, id: { in: bookings.map((b) => b.dependentId).filter((v): v is string => Boolean(v)) } },
+      })
+    ).map((d) => [d.id, `${d.firstName} ${d.lastName}`]),
+  );
 
   // What each upcoming visit still allows, worked out here so the card can say
   // so up front instead of refusing the patient after they've committed.
@@ -170,6 +177,7 @@ export default async function MyAppointmentsPage({
                 doctorName={doctor ? doctorFullName(doctor, locale) : undefined}
                 doctorSpecialty={doctor?.specialty}
                 doctorPhotoUrl={doctor?.photoUrl}
+                forName={booking.dependentId ? dependents.get(booking.dependentId) : undefined}
                 serviceName={(locale === 'ar' ? serviceMap.get(booking.serviceId)?.nameAr : null) ?? serviceMap.get(booking.serviceId)?.name}
                 footer={
                   rules ? (

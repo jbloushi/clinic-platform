@@ -2,11 +2,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/db';
 import { getSession } from '@/lib/auth/session';
-import { missingNameParts, namesToStore } from '@/lib/patient/names';
+import { canChangeName, missingNameParts, namesToStore } from '@/lib/patient/names';
 
 const bodySchema = z.object({
   firstName: z.string().trim().max(60).optional(),
   lastName: z.string().trim().max(60).optional(),
+  /** Replace the name they have (a correction), rather than only filling a gap. */
+  change: z.boolean().optional(),
 });
 
 /**
@@ -22,9 +24,20 @@ export async function PUT(req: NextRequest) {
 
   const identity = await prisma.patientIdentity.findUnique({
     where: { id: session.patient.id },
-    select: { firstName: true, lastName: true },
+    select: { firstName: true, lastName: true, openemrPatientUuid: true },
   });
   if (!identity) return NextResponse.json({ error: 'auth_required' }, { status: 401 });
+
+  if (parsed.data.change) {
+    const firstName = parsed.data.firstName?.trim();
+    const lastName = parsed.data.lastName?.trim();
+    if (!firstName || !lastName) return NextResponse.json({ error: 'name_required' }, { status: 400 });
+    if (!canChangeName(identity)) return NextResponse.json({ error: 'name_locked' }, { status: 409 });
+    await prisma.patientIdentity.update({ where: { id: session.patient.id }, data: { firstName, lastName } });
+    session.patient = { ...session.patient, firstName, lastName };
+    await session.save();
+    return NextResponse.json({ ok: true });
+  }
 
   const names = namesToStore(identity, parsed.data);
   const stillMissing = missingNameParts({

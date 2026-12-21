@@ -1,7 +1,7 @@
 import type { BookingHold } from '@prisma/client';
 import { prisma } from '@/lib/db';
 import { getDataProvider } from '@/lib/data';
-import { ensureEmrPatientId } from './patient-link';
+import { ensureEmrPatientIdForBooking } from './patient-link';
 import { notifyBookingConfirmed } from '@/lib/notify';
 import { queueCalendarSync } from '@/lib/calendar/sync';
 import { policyForHold } from '@/lib/booking/policy';
@@ -63,7 +63,7 @@ export async function finalizeBooking(holdId: string): Promise<FinalizeResult> {
   if (!hold.patientIdentityId) {
     return await failFinalization(hold, 'missing_patient_identity');
   }
-  const openemrPatientUuid = await ensureEmrPatientId(hold.patientIdentityId).catch(() => null);
+  const openemrPatientUuid = await ensureEmrPatientIdForBooking({ patientIdentityId: hold.patientIdentityId, dependentId: hold.dependentId }).catch(() => null);
   if (!openemrPatientUuid) {
     return await failFinalization(hold, 'patient_registration_failed');
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { missingNameParts, namesToStore } from './names';
+import { canChangeName, missingNameParts, namesToStore } from './names';
 
 describe('namesToStore', () => {
   it('stores both names for a new account', () => {
@@ -23,6 +23,14 @@ describe('namesToStore', () => {
       firstName: undefined,
       lastName: undefined,
     });
+  });
+});
+
+describe('canChangeName', () => {
+  it('lets a patient fix a typo until the name is in their medical record', () => {
+    expect(canChangeName({ openemrPatientUuid: null })).toBe(true);
+    expect(canChangeName({})).toBe(true);
+    expect(canChangeName({ openemrPatientUuid: 'abc' })).toBe(false);
   });
 });
 

@@ -136,6 +136,10 @@ export async function rescheduleBookingHold(input: RescheduleInput): Promise<Res
 
   if (!result.ok) return result;
   let newHold = result.hold;
+  // The visit is still for the same person after it moves.
+  if (current.dependentId) {
+    newHold = await prisma.bookingHold.update({ where: { id: newHold.id }, data: { dependentId: current.dependentId } });
+  }
   if (timeOnly) {
     newHold = await prisma.bookingHold.update({
       where: { id: newHold.id },

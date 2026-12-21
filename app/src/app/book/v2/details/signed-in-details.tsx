@@ -23,6 +23,7 @@ export function SignedInDetails({
   missing,
   askCivilId,
   initialReason,
+  initialFor,
   canSwitch,
 }: {
   holdId: string;
@@ -33,6 +34,8 @@ export function SignedInDetails({
   missing: { first: boolean; last: boolean };
   askCivilId: boolean;
   initialReason: string;
+  /** Who the visit is already set to be for, when it isn't the account holder. */
+  initialFor: { firstName: string; lastName: string } | null;
   /** "Not you?" is only offered while the time is still just held, before payment. */
   canSwitch: boolean;
 }) {
@@ -42,6 +45,12 @@ export function SignedInDetails({
   const [lastName, setLastName] = useState('');
   const [civilId, setCivilId] = useState('');
   const [reason, setReason] = useState(initialReason);
+  const [forOther, setForOther] = useState(Boolean(initialFor));
+  const [otherFirst, setOtherFirst] = useState(initialFor?.firstName ?? '');
+  const [otherLast, setOtherLast] = useState(initialFor?.lastName ?? '');
+  // Booking for someone else registers them, not the account holder, so the
+  // account holder's own name isn't needed for this visit.
+  const askOwnName = !forOther && (missing.first || missing.last);
   // The browser's back button reuses a saved copy of this page, so the note the
   // server sends can be older than what was typed. Keep the latest in this tab
   // so coming back from payment shows it, and drop it on "Not you?" so it can't
@@ -72,7 +81,7 @@ export function SignedInDetails({
     }
     setLoading(true);
     try {
-      if (missing.first || missing.last) {
+      if (askOwnName) {
         const res = await fetch('/api/account/name', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
@@ -92,7 +101,10 @@ export function SignedInDetails({
       const res = await fetch(`/api/booking-holds/${holdId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reason: reason || undefined }),
+        body: JSON.stringify({
+          reason: reason || undefined,
+          forPerson: forOther ? { firstName: otherFirst, lastName: otherLast } : null,
+        }),
       });
       if (res.status === 401 || res.status === 404) return router.refresh();
       if (!res.ok) {
@@ -147,7 +159,40 @@ export function SignedInDetails({
           )}
         </div>
 
-        {(missing.first || missing.last) && (
+        <fieldset className="space-y-2.5">
+          <legend className="mb-1.5 text-[12px] font-semibold text-foreground/80">{t('details.forWho')}</legend>
+          <div className="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label={t('details.forWho')}>
+            {([false, true] as const).map((other) => (
+              <button
+                key={String(other)}
+                type="button"
+                role="radio"
+                aria-checked={forOther === other}
+                onClick={() => setForOther(other)}
+                className={`press-scale min-h-[48px] rounded-[13px] border bg-surface px-3 text-[14px] font-semibold ${
+                  forOther === other ? 'border-[1.5px] border-primary text-primary' : 'text-foreground hover:bg-muted'
+                }`}
+              >
+                {other ? t('details.forOther') : t('details.forMe')}
+              </button>
+            ))}
+          </div>
+          {forOther && (
+            <>
+              <p className="text-[12.5px] leading-relaxed text-muted-foreground">{t('details.forOtherHint')}</p>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label={t('details.theirFirstName')} htmlFor="other-first">
+                  <input id="other-first" required value={otherFirst} onChange={(e) => setOtherFirst(e.target.value)} className={inputClass} />
+                </Field>
+                <Field label={t('details.theirLastName')} htmlFor="other-last">
+                  <input id="other-last" required value={otherLast} onChange={(e) => setOtherLast(e.target.value)} className={inputClass} />
+                </Field>
+              </div>
+            </>
+          )}
+        </fieldset>
+
+        {askOwnName && (
           <>
             <p className="text-[13px] leading-relaxed text-muted-foreground">{t('details.needName')}</p>
             <div className="grid gap-4 sm:grid-cols-2">
