@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ConfirmToggle } from '@/components/domain/confirm-toggle';
 import { revalidatePath } from 'next/cache';
 import { notFound } from 'next/navigation';
 import { ChevronLeft } from 'lucide-react';
@@ -58,11 +59,15 @@ export default async function ProviderPage({ params }: { params: Promise<{ id: s
         actions={
           <div className="flex items-center gap-2">
             {provider.active ? <Badge variant="secondary">Active</Badge> : <Badge variant="outline">Inactive</Badge>}
-            <form action={toggleActive}>
-              <Button type="submit" size="sm" variant="outline">
-                {provider.active ? 'Deactivate' : 'Activate'}
-              </Button>
-            </form>
+            <ConfirmToggle
+              action={toggleActive}
+              variant="outline"
+              label={provider.active ? 'Deactivate' : 'Activate'}
+              confirm={provider.active}
+              title={`Deactivate ${provider.title} ${provider.firstName} ${provider.lastName}?`}
+              description="This specialist will no longer be offered for new bookings. Existing appointments are not cancelled. You can activate them again at any time."
+              confirmLabel="Deactivate"
+            />
           </div>
         }
       />

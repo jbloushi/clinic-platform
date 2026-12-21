@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ConfirmToggle } from '@/components/domain/confirm-toggle';
 import { revalidatePath } from 'next/cache';
 import { notFound } from 'next/navigation';
 import { ChevronLeft } from 'lucide-react';
@@ -48,11 +49,15 @@ export default async function StaffUserPage({ params }: { params: Promise<{ id: 
         actions={
           <div className="flex items-center gap-2">
             {user.active ? <Badge>Active</Badge> : <Badge variant="outline">Disabled</Badge>}
-            <form action={toggleActive}>
-              <Button type="submit" size="sm" variant="outline">
-                {user.active ? 'Disable' : 'Enable'}
-              </Button>
-            </form>
+            <ConfirmToggle
+              action={toggleActive}
+              variant="outline"
+              label={user.active ? 'Disable' : 'Enable'}
+              confirm={user.active}
+              title={`Disable ${user.firstName} ${user.lastName}?`}
+              description="They will no longer be able to sign in. Their records and history are kept. You can enable the account again at any time."
+              confirmLabel="Disable account"
+            />
           </div>
         }
       />

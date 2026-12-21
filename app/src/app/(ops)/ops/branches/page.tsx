@@ -1,4 +1,5 @@
 import { revalidatePath } from 'next/cache';
+import { ConfirmToggle } from '@/components/domain/confirm-toggle';
 import { AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -172,26 +173,23 @@ export default async function BranchesPage() {
                           selectedUuids={assigned}
                         />
                         <BranchDialog mode="edit" branch={branch} />
-                        <form
+                        <ConfirmToggle
                           action={async () => {
                             'use server';
                             await togglePublished(branch.id, !branch.published);
                           }}
-                        >
-                          <Button
-                            type="submit"
-                            size="sm"
-                            variant="ghost"
-                            disabled={!branch.published && facilityId == null}
-                            title={
-                              !branch.published && facilityId == null
-                                ? 'Link an OpenEMR facility before publishing'
-                                : undefined
-                            }
-                          >
-                            {branch.published ? 'Hide' : 'Publish'}
-                          </Button>
-                        </form>
+                          label={branch.published ? 'Hide' : 'Publish'}
+                          confirm={branch.published}
+                          title={`Hide ${branch.nameEn}?`}
+                          description="Patients will no longer be able to book at this branch, and it disappears from the website. Existing appointments are not cancelled. You can publish it again at any time."
+                          confirmLabel="Hide branch"
+                          disabled={!branch.published && facilityId == null}
+                          buttonTitle={
+                            !branch.published && facilityId == null
+                              ? 'Link an OpenEMR facility before publishing'
+                              : undefined
+                          }
+                        />
                         <DeleteBranchButton branchId={branch.id} branchName={branch.nameEn} />
                       </div>
                     </TableCell>

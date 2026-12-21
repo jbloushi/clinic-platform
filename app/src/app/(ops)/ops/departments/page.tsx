@@ -1,4 +1,5 @@
 import { revalidatePath } from 'next/cache';
+import { ConfirmToggle } from '@/components/domain/confirm-toggle';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -129,16 +130,17 @@ export default async function DepartmentsPage() {
                           selected={department.specialties.map((s) => s.specialty)}
                         />
                         <DepartmentDialog mode="edit" department={department} />
-                        <form
+                        <ConfirmToggle
                           action={async () => {
                             'use server';
                             await togglePublished(department.id, !department.published);
                           }}
-                        >
-                          <Button type="submit" size="sm" variant="ghost">
-                            {department.published ? 'Hide' : 'Publish'}
-                          </Button>
-                        </form>
+                          label={department.published ? 'Hide' : 'Publish'}
+                          confirm={department.published}
+                          title={`Hide ${department.nameEn}?`}
+                          description="Patients will no longer see this department or be able to book through it. Existing appointments are not cancelled. You can publish it again at any time."
+                          confirmLabel="Hide department"
+                        />
                         <DeleteDepartmentButton
                           departmentId={department.id}
                           departmentName={department.nameEn}

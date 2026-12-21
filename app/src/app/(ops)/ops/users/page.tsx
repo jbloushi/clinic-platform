@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ConfirmToggle } from '@/components/domain/confirm-toggle';
 import { revalidatePath } from 'next/cache';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -55,11 +56,14 @@ export default async function UsersPage() {
                       <Button asChild size="sm" variant="ghost">
                         <Link href={`/ops/users/${u.id}`}>Edit</Link>
                       </Button>
-                      <form action={async () => { 'use server'; await toggleActive(u.id, !u.active); }}>
-                        <Button type="submit" size="sm" variant="ghost">
-                          {u.active ? 'Disable' : 'Enable'}
-                        </Button>
-                      </form>
+                      <ConfirmToggle
+                        action={async () => { 'use server'; await toggleActive(u.id, !u.active); }}
+                        label={u.active ? 'Disable' : 'Enable'}
+                        confirm={u.active}
+                        title={`Disable ${u.firstName} ${u.lastName}?`}
+                        description="They will no longer be able to sign in. Their records and history are kept. You can enable the account again at any time."
+                        confirmLabel="Disable account"
+                      />
                     </div>
                   </TableCell>
                 </TableRow>

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ConfirmToggle } from '@/components/domain/confirm-toggle';
 import { revalidatePath } from 'next/cache';
 import { Plus, Stethoscope } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -96,11 +97,14 @@ export default async function ProvidersPage() {
                       <Button asChild size="sm" variant="ghost">
                         <Link href={`/ops/providers/${p.id}`}>Edit</Link>
                       </Button>
-                      <form action={async () => { 'use server'; await toggleActive(p.id, !p.active); }}>
-                        <Button type="submit" size="sm" variant="ghost">
-                          {p.active ? 'Deactivate' : 'Activate'}
-                        </Button>
-                      </form>
+                      <ConfirmToggle
+                        action={async () => { 'use server'; await toggleActive(p.id, !p.active); }}
+                        label={p.active ? 'Deactivate' : 'Activate'}
+                        confirm={p.active}
+                        title={`Deactivate ${p.title} ${p.firstName} ${p.lastName}?`}
+                        description="This specialist will no longer be offered for new bookings. Existing appointments are not cancelled. You can activate them again at any time."
+                        confirmLabel="Deactivate"
+                      />
                     </div>
                   </TableCell>
                 </TableRow>
