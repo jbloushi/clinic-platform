@@ -47,7 +47,7 @@ export default async function MyRecordsPage({
 
   const patient = await requirePatient();
 
-  if (!patient.openemrPatientUuid) {
+  if (!patient.chartPatientId) {
     return (
       <div>
         <RecordsHeading title={t('records.title')} />
@@ -68,8 +68,8 @@ export default async function MyRecordsPage({
 
   const dp = getDataProvider();
   const [history, encounters] = await Promise.all([
-    dp.getPatientMedicalHistory(patient.openemrPatientUuid).catch(() => EMPTY_HISTORY),
-    dp.getEncounters({ patientId: patient.openemrPatientUuid }).catch(() => []),
+    dp.getPatientMedicalHistory(patient.chartPatientId).catch(() => EMPTY_HISTORY),
+    dp.getEncounters({ patientId: patient.chartPatientId }).catch(() => []),
   ]);
 
   const practitionerIds = Array.from(new Set(encounters.map((e) => e.practitionerId).filter(Boolean)));

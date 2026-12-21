@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
     role: string;
     firstName: string;
     lastName: string;
-    openemrUserId: string | null;
+    practitionerId: string | null;
     active: boolean;
     passwordHash?: string;
   } | null = mockUser;
@@ -46,7 +46,7 @@ export async function POST(req: NextRequest) {
     role: user.role as 'reception' | 'doctor' | 'admin' | 'finance',
     firstName: user.firstName,
     lastName: user.lastName,
-    openemrUserId: user.openemrUserId ?? undefined,
+    practitionerId: user.practitionerId ?? undefined,
   };
   await session.save();
 
@@ -74,7 +74,7 @@ function getMockStaffUser(email: string, password: string) {
   return {
     id: `mock-${staff.role}`,
     ...staff,
-    openemrUserId: staff.role === 'doctor' ? 'mock-practitioner-2' : null,
+    practitionerId: staff.role === 'doctor' ? 'mock-practitioner-2' : null,
     active: true,
   };
 }

@@ -14,7 +14,7 @@ export const dynamic = 'force-dynamic';
 export default async function ProfilePage() {
   const { t, locale } = await getT();
   const patient = await requirePatient();
-  const civil = await prisma.patientIdentity.findUnique({ where: { id: patient.id }, select: { civilIdLast4: true, openemrPatientUuid: true, firstName: true, lastName: true } });
+  const civil = await prisma.patientIdentity.findUnique({ where: { id: patient.id }, select: { civilIdLast4: true, chartPatientId: true, firstName: true, lastName: true } });
   const [balance, tx] = await Promise.all([getWalletBalance(patient.id), listWalletTransactions(patient.id)]);
 
   return (

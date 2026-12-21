@@ -20,7 +20,7 @@ type Option = { id: string; name: string };
 
 type OfferingRow = {
   id: string;
-  specialistOpenemrUuid: string;
+  specialistId: string;
   active: boolean;
   publishedOnWeb: boolean;
   allowAutoAssignment: boolean;
@@ -64,14 +64,14 @@ export function OfferingDialog(
   const existing = editing ? props.offering : undefined;
 
   const [open, setOpen] = useState(false);
-  const [identity, setIdentity] = useState({ specialistOpenemrUuid: '', serviceId: '', departmentId: '', branchId: '' });
+  const [identity, setIdentity] = useState({ specialistId: '', serviceId: '', departmentId: '', branchId: '' });
   const [form, setForm] = useState(() => mutableFromExisting(existing));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [missing, setMissing] = useState<string[] | null>(null);
 
   function reset() {
-    setIdentity({ specialistOpenemrUuid: '', serviceId: '', departmentId: '', branchId: '' });
+    setIdentity({ specialistId: '', serviceId: '', departmentId: '', branchId: '' });
     setForm(mutableFromExisting(existing));
     setError(null);
     setMissing(null);
@@ -128,7 +128,7 @@ export function OfferingDialog(
     }
   }
 
-  const valid = editing || (identity.specialistOpenemrUuid && identity.serviceId && identity.departmentId && identity.branchId);
+  const valid = editing || (identity.specialistId && identity.serviceId && identity.departmentId && identity.branchId);
 
   return (
     <Dialog
@@ -168,8 +168,8 @@ export function OfferingDialog(
                 <select
                   id="o-doctor"
                   className="h-9 w-full rounded-md border bg-background px-2 text-sm"
-                  value={identity.specialistOpenemrUuid}
-                  onChange={(e) => setIdentity((p) => ({ ...p, specialistOpenemrUuid: e.target.value }))}
+                  value={identity.specialistId}
+                  onChange={(e) => setIdentity((p) => ({ ...p, specialistId: e.target.value }))}
                 >
                   <option value="">Select…</option>
                   {props.specialists.map((s) => (

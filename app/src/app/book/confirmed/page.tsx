@@ -28,7 +28,7 @@ export default async function ConfirmedPage({
   if (!booking) redirect('/doctors');
 
   const [doctor, service] = await Promise.all([
-    getDataProvider().getPractitionerById(booking.practitionerOpenemrId).catch(() => null),
+    getDataProvider().getPractitionerById(booking.practitionerId).catch(() => null),
     prisma.service.findUnique({ where: { id: booking.serviceId } }),
   ]);
 

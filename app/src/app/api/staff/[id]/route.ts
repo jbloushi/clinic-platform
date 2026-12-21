@@ -6,7 +6,7 @@ import { requireStaff } from '@/lib/auth/guards';
 const bodySchema = z.object({
   role: z.enum(['reception', 'doctor', 'admin', 'finance']).optional(),
   active: z.boolean().optional(),
-  openemrUserId: z.string().min(1).nullable().optional(),
+  practitionerId: z.string().min(1).nullable().optional(),
 });
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {

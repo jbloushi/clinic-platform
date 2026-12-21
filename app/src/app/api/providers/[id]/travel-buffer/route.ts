@@ -13,13 +13,13 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   if (!parsed.success) return NextResponse.json({ error: 'invalid_input' }, { status: 400 });
 
   if (parsed.data.bufferMinutes === null) {
-    await prisma.practitionerTravelBuffer.deleteMany({ where: { specialistOpenemrUuid: id } });
+    await prisma.practitionerTravelBuffer.deleteMany({ where: { specialistId: id } });
     return NextResponse.json({ ok: true });
   }
 
   await prisma.practitionerTravelBuffer.upsert({
-    where: { specialistOpenemrUuid: id },
-    create: { specialistOpenemrUuid: id, bufferMinutes: parsed.data.bufferMinutes },
+    where: { specialistId: id },
+    create: { specialistId: id, bufferMinutes: parsed.data.bufferMinutes },
     update: { bufferMinutes: parsed.data.bufferMinutes },
   });
   return NextResponse.json({ ok: true });

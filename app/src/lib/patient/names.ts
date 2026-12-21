@@ -16,8 +16,8 @@ const clean = (value?: string | null) => value?.trim() || undefined;
  * record disagreeing (there is no way to update the record from this site), so
  * the clinic does it.
  */
-export function canChangeName(identity: { openemrPatientUuid?: string | null }): boolean {
-  return !identity.openemrPatientUuid;
+export function canChangeName(identity: { chartPatientId?: string | null }): boolean {
+  return !identity.chartPatientId;
 }
 
 /** Which parts of the name the account still lacks. */

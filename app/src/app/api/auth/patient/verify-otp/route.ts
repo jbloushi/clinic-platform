@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
     mobile: identity.mobile,
     firstName: identity.firstName ?? undefined,
     lastName: identity.lastName ?? undefined,
-    openemrPatientUuid: identity.openemrPatientUuid ?? undefined,
+    chartPatientId: identity.chartPatientId ?? undefined,
   };
   await session.save();
 

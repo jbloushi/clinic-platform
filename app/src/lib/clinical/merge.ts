@@ -19,7 +19,7 @@ export async function previewMerge(targetId: string, sourceId: string): Promise<
   if (target.mergedIntoId || source.mergedIntoId) return { ok: false, error: 'already_merged' };
 
   // Two online accounts would have to be merged too — a person's logins aren't ours to combine silently.
-  const accounts = await prisma.patientIdentity.count({ where: { openemrPatientUuid: { in: [targetId, sourceId] } } });
+  const accounts = await prisma.patientIdentity.count({ where: { chartPatientId: { in: [targetId, sourceId] } } });
   if (accounts > 1) return { ok: false, error: 'both_have_online_accounts' };
 
   const [appointments, visits, problems, allergies, medications, vitals, documents] = await Promise.all([
@@ -60,7 +60,7 @@ export async function mergePatients(targetId: string, sourceId: string): Promise
     await tx.emrDocument.updateMany({ where: { patientId: sourceId }, data: { patientId: targetId } });
 
     // The online login (if only the duplicate had one) now points at the kept record.
-    await tx.patientIdentity.updateMany({ where: { openemrPatientUuid: sourceId }, data: { openemrPatientUuid: targetId } });
+    await tx.patientIdentity.updateMany({ where: { chartPatientId: sourceId }, data: { chartPatientId: targetId } });
 
     // Fill gaps on the kept record from the duplicate; never overwrite what it already has.
     const [target, source] = await Promise.all([

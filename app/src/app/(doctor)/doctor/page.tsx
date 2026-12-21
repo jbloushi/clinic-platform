@@ -19,7 +19,7 @@ export default async function DoctorDashboardPage() {
   const today = clinicTodayKey();
   const dp = getDataProvider();
 
-  let practitionerId = staff.openemrUserId;
+  let practitionerId = staff.practitionerId;
   if (!practitionerId) {
     const list = await dp.getPractitioners({ activeOnly: true }).catch(() => []);
     practitionerId = list[0]?.id;

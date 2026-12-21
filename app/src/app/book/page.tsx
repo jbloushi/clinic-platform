@@ -94,7 +94,7 @@ export default async function BookPage({
   // names the department the booking engine needs.
   const offerings = await listPractitionerOfferings({
     branchId: selectedBranch.id,
-    specialistOpenemrUuid: practitionerId,
+    specialistId: practitionerId,
     allowPatientChoice: true,
     activeOnly: true,
     publishedOnly: true,

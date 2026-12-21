@@ -29,7 +29,6 @@ Tests: `npx vitest run` (unit) and `npm run test:integration` (needs the local d
 ```
 app/      the Next.js application (src/, prisma/, scripts/, tests/)
 docs/     how to run, deploy, back up and operate it
-poc/      early typed contract and mock data sample
 ```
 
 Start with:

@@ -223,12 +223,12 @@ async function backfillBranches(facilities: { id: string; name: string }[]) {
     const existing = await prisma.branch.findUnique({ where: { slug: branch.slug } });
 
     // Never re-point an existing link: ops may have corrected it deliberately.
-    let facilityId = existing?.openemrFacilityId ?? null;
+    let facilityId = existing?.facilityId ?? null;
     if (facilityId == null) {
       const matched = byName.get(branch.name.en.trim().toLowerCase());
       if (matched != null) {
         const claimed = await prisma.branch.findUnique({
-          where: { openemrFacilityId: Number(matched) },
+          where: { facilityId: Number(matched) },
         });
         if (!claimed) facilityId = Number(matched);
       }
@@ -241,8 +241,8 @@ async function backfillBranches(facilities: { id: string; name: string }[]) {
         nameAr: branch.name.ar,
         areaEn: branch.area.en,
         areaAr: branch.area.ar,
-        ...(existing?.openemrFacilityId == null && facilityId != null
-          ? { openemrFacilityId: facilityId, published: true }
+        ...(existing?.facilityId == null && facilityId != null
+          ? { facilityId: facilityId, published: true }
           : {}),
       },
       create: {
@@ -251,14 +251,14 @@ async function backfillBranches(facilities: { id: string; name: string }[]) {
         nameAr: branch.name.ar,
         areaEn: branch.area.en,
         areaAr: branch.area.ar,
-        openemrFacilityId: facilityId,
+        facilityId: facilityId,
         published: facilityId != null,
         sortOrder: index,
       },
     });
 
     // No existing location matched: give the branch its own.
-    if (saved.openemrFacilityId == null) {
+    if (saved.facilityId == null) {
       const { ensureBranchFacility } = await import('../src/lib/data/branch-facility');
       if ((await ensureBranchFacility(saved.id)) != null && !existing) {
         await prisma.branch.update({ where: { id: saved.id }, data: { published: true } });

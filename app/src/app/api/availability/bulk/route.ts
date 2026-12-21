@@ -39,7 +39,7 @@ export async function GET(req: NextRequest) {
   const perDoctor = await Promise.all(
     offerings.map((offering) =>
       // serviceId so a service-level booking window applies, matching the hold engine.
-      dp.getAvailableSlots(offering.specialistOpenemrUuid, from, to, durationMinutes, { branchId, serviceId }),
+      dp.getAvailableSlots(offering.specialistId, from, to, durationMinutes, { branchId, serviceId }),
     ),
   );
 

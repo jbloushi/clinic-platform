@@ -28,7 +28,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   }
 
   if (hold.status === 'confirmed') {
-    return NextResponse.json({ ok: true, status: 'confirmed', openemrAppointmentId: hold.openemrAppointmentId });
+    return NextResponse.json({ ok: true, status: 'confirmed', appointmentId: hold.appointmentId });
   }
   if (hold.status !== 'held' && hold.status !== 'pending_payment' && hold.status !== 'finalization_failed') {
     return NextResponse.json({ error: 'hold_not_active', status: hold.status }, { status: 409 });
@@ -88,6 +88,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   return NextResponse.json({
     ok: true,
     status: result.hold.status,
-    openemrAppointmentId: result.hold.openemrAppointmentId,
+    appointmentId: result.hold.appointmentId,
   });
 }

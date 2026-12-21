@@ -7,6 +7,6 @@ export async function GET(req: NextRequest) {
   const staff = await requireStaff(['doctor', 'admin']);
   const specialist = resolveSpecialist(staff, new URL(req.url).searchParams.get('doctor'));
   if (!specialist) return NextResponse.json({ connections: [] });
-  const rows = await prisma.calendarConnection.findMany({ where: { specialistOpenemrUuid: specialist }, orderBy: { createdAt: 'asc' } });
+  const rows = await prisma.calendarConnection.findMany({ where: { specialistId: specialist }, orderBy: { createdAt: 'asc' } });
   return NextResponse.json({ connections: rows.map(publicView) });
 }

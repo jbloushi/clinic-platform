@@ -115,7 +115,7 @@ export async function isServiceAvailableAtBranch(
 
 export async function listBranchesForPractitioner(uuid: string): Promise<string[]> {
   const rows = await prisma.practitionerBranch.findMany({
-    where: { specialistOpenemrUuid: uuid, active: true },
+    where: { specialistId: uuid, active: true },
     select: { branchId: true },
   });
   return rows.map((row) => row.branchId);
@@ -134,7 +134,7 @@ export async function isPractitionerAssignedToBranch(
   branchId: string,
 ): Promise<boolean> {
   const row = await prisma.practitionerBranch.findUnique({
-    where: { specialistOpenemrUuid_branchId: { specialistOpenemrUuid: uuid, branchId } },
+    where: { specialistId_branchId: { specialistId: uuid, branchId } },
     select: { active: true },
   });
   return Boolean(row?.active);
@@ -148,7 +148,7 @@ export type OfferingFilter = {
   branchId?: string;
   departmentId?: string;
   serviceId?: string;
-  specialistOpenemrUuid?: string;
+  specialistId?: string;
   allowAutoAssignment?: boolean;
   allowPatientChoice?: boolean;
   activeOnly?: boolean;
@@ -161,7 +161,7 @@ export function listPractitionerOfferings(filter: OfferingFilter = {}) {
       branchId: filter.branchId,
       departmentId: filter.departmentId,
       serviceId: filter.serviceId,
-      specialistOpenemrUuid: filter.specialistOpenemrUuid,
+      specialistId: filter.specialistId,
       allowAutoAssignment: filter.allowAutoAssignment,
       allowPatientChoice: filter.allowPatientChoice,
       ...(filter.activeOnly ? { active: true } : {}),
@@ -173,7 +173,7 @@ export function listPractitionerOfferings(filter: OfferingFilter = {}) {
 }
 
 export type OfferingWrite = {
-  specialistOpenemrUuid: string;
+  specialistId: string;
   serviceId: string;
   departmentId: string;
   branchId: string;
@@ -263,8 +263,8 @@ async function missingParentRelationships(input: OfferingWrite): Promise<string[
     }),
     prisma.practitionerBranch.findUnique({
       where: {
-        specialistOpenemrUuid_branchId: {
-          specialistOpenemrUuid: input.specialistOpenemrUuid,
+        specialistId_branchId: {
+          specialistId: input.specialistId,
           branchId: input.branchId,
         },
       },
@@ -281,7 +281,7 @@ async function missingParentRelationships(input: OfferingWrite): Promise<string[
 
 function normalizeOfferingWrite(input: OfferingWrite) {
   return {
-    specialistOpenemrUuid: input.specialistOpenemrUuid,
+    specialistId: input.specialistId,
     serviceId: input.serviceId,
     departmentId: input.departmentId,
     branchId: input.branchId,
@@ -318,7 +318,7 @@ export async function copyPractitionerOfferingsBetweenBranches(
 
   for (const offering of source) {
     const target: OfferingWrite = {
-      specialistOpenemrUuid: offering.specialistOpenemrUuid,
+      specialistId: offering.specialistId,
       serviceId: offering.serviceId,
       departmentId: offering.departmentId,
       branchId: toBranchId,

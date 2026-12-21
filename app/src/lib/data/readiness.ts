@@ -184,11 +184,11 @@ export async function evaluatePractitionerReadiness(uuid: string): Promise<Readi
   const issues: ReadinessIssue[] = [];
 
   const [branches, offerings, availability] = await Promise.all([
-    prisma.practitionerBranch.count({ where: { specialistOpenemrUuid: uuid, active: true } }),
+    prisma.practitionerBranch.count({ where: { specialistId: uuid, active: true } }),
     prisma.practitionerOffering.count({
-      where: { specialistOpenemrUuid: uuid, active: true, publishedOnWeb: true },
+      where: { specialistId: uuid, active: true, publishedOnWeb: true },
     }),
-    prisma.availabilityRule.count({ where: { specialistOpenemrUuid: uuid, active: true } }),
+    prisma.availabilityRule.count({ where: { specialistId: uuid, active: true } }),
   ]);
 
   if (branches === 0) {

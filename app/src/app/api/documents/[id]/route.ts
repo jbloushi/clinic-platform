@@ -19,8 +19,8 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     allowed = await canOpenChart(session.staff, doc.patientId);
     await logChartAccess(session.staff, doc.patientId, allowed ? 'view_document' : 'access_denied', `document ${id}`);
   } else if (session.patient) {
-    const identity = await prisma.patientIdentity.findUnique({ where: { id: session.patient.id }, select: { openemrPatientUuid: true } });
-    allowed = identity?.openemrPatientUuid === doc.patientId;
+    const identity = await prisma.patientIdentity.findUnique({ where: { id: session.patient.id }, select: { chartPatientId: true } });
+    allowed = identity?.chartPatientId === doc.patientId;
   }
   if (!allowed) return NextResponse.json({ error: 'forbidden' }, { status: 403 });
 

@@ -35,7 +35,7 @@ type PatientRow = Prisma.EmrPatientGetPayload<object>;
 function toPatient(row: PatientRow): Patient {
   return {
     id: row.id,
-    openemrPid: String(row.mrn),
+    mrn: String(row.mrn),
     firstName: row.firstName,
     lastName: row.lastName,
     mobile: row.mobile,

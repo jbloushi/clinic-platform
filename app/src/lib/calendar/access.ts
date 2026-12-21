@@ -8,7 +8,7 @@ type Staff = NonNullable<SessionData['staff']>;
  * (the practitioner their account is linked to); an admin, any doctor's.
  */
 export function resolveSpecialist(staff: Staff, requested?: string | null): string | null {
-  if (staff.role === 'doctor') return staff.openemrUserId ?? null;
+  if (staff.role === 'doctor') return staff.practitionerId ?? null;
   if (staff.role === 'admin') return requested || null;
   return null;
 }
@@ -16,7 +16,7 @@ export function resolveSpecialist(staff: Staff, requested?: string | null): stri
 export async function ownConnection(staff: Staff, connectionId: string) {
   const connection = await prisma.calendarConnection.findUnique({ where: { id: connectionId } });
   if (!connection) return null;
-  if (staff.role === 'admin' || (staff.role === 'doctor' && staff.openemrUserId === connection.specialistOpenemrUuid)) return connection;
+  if (staff.role === 'admin' || (staff.role === 'doctor' && staff.practitionerId === connection.specialistId)) return connection;
   return null;
 }
 

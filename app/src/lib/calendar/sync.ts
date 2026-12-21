@@ -37,7 +37,7 @@ export function eventFor(hold: BookingHold): CalendarEventInput {
 
 async function recordFailure(connection: CalendarConnection, error: unknown): Promise<void> {
   const message = error instanceof Error ? error.message : String(error);
-  console.error(`[calendar] ${connection.provider} sync failed for ${connection.specialistOpenemrUuid}:`, message);
+  console.error(`[calendar] ${connection.provider} sync failed for ${connection.specialistId}:`, message);
   await prisma.calendarConnection
     .update({
       where: { id: connection.id },
@@ -58,7 +58,7 @@ export async function syncBooking(holdId: string): Promise<void> {
   const hold = await prisma.bookingHold.findUnique({ where: { id: holdId } });
   if (!hold) return;
   const connections = await prisma.calendarConnection.findMany({
-    where: { OR: [{ specialistOpenemrUuid: hold.practitionerOpenemrId, status: 'active', syncOutbound: true }, { events: { some: { bookingId: holdId, deletedAt: null } } }] },
+    where: { OR: [{ specialistId: hold.practitionerId, status: 'active', syncOutbound: true }, { events: { some: { bookingId: holdId, deletedAt: null } } }] },
   });
   for (const connection of connections) await syncBookingTo(connection, hold);
 }
@@ -67,7 +67,7 @@ async function syncBookingTo(connection: CalendarConnection, hold: BookingHold):
   try {
     const existing = await prisma.calendarEvent.findUnique({ where: { connectionId_bookingId: { connectionId: connection.id, bookingId: hold.id } } });
     const live = existing && !existing.deletedAt ? existing : null;
-    const wanted = hold.status === 'confirmed' && connection.status === 'active' && connection.syncOutbound && connection.specialistOpenemrUuid === hold.practitionerOpenemrId;
+    const wanted = hold.status === 'confirmed' && connection.status === 'active' && connection.syncOutbound && connection.specialistId === hold.practitionerId;
     const driver = driverFor(connection);
 
     if (wanted) {
@@ -132,7 +132,7 @@ export async function reconcileAll(): Promise<{ connections: number; outbound: n
     if (connection.syncOutbound) {
       const [missing, stale] = await Promise.all([
         prisma.bookingHold.findMany({
-          where: { practitionerOpenemrId: connection.specialistOpenemrUuid, status: 'confirmed', endAt: { gt: new Date() }, calendarEvents: { none: { connectionId: connection.id, deletedAt: null } } },
+          where: { practitionerId: connection.specialistId, status: 'confirmed', endAt: { gt: new Date() }, calendarEvents: { none: { connectionId: connection.id, deletedAt: null } } },
           take: 100,
         }),
         prisma.calendarEvent.findMany({ where: { connectionId: connection.id, deletedAt: null, booking: { status: { not: 'confirmed' } } }, include: { booking: true }, take: 100 }),
@@ -174,8 +174,8 @@ export async function saveConnection(input: {
     connectedBy: input.connectedBy,
   };
   const connection = await prisma.calendarConnection.upsert({
-    where: { specialistOpenemrUuid_provider_accountLabel: { specialistOpenemrUuid: input.specialistUuid, provider: input.provider, accountLabel: input.accountLabel } },
-    create: { specialistOpenemrUuid: input.specialistUuid, provider: input.provider, accountLabel: input.accountLabel, ...data },
+    where: { specialistId_provider_accountLabel: { specialistId: input.specialistUuid, provider: input.provider, accountLabel: input.accountLabel } },
+    create: { specialistId: input.specialistUuid, provider: input.provider, accountLabel: input.accountLabel, ...data },
     update: data,
   });
   // Bring the new calendar up to date right away: today's appointments out, busy times in.
@@ -189,7 +189,7 @@ export async function reconcileOne(connectionId: string): Promise<void> {
   const connection = await prisma.calendarConnection.findUnique({ where: { id: connectionId } });
   if (!connection || connection.status !== 'active') return;
   if (connection.syncOutbound) {
-    const holds = await prisma.bookingHold.findMany({ where: { practitionerOpenemrId: connection.specialistOpenemrUuid, status: 'confirmed', endAt: { gt: new Date() } }, take: 300 });
+    const holds = await prisma.bookingHold.findMany({ where: { practitionerId: connection.specialistId, status: 'confirmed', endAt: { gt: new Date() } }, take: 300 });
     for (const hold of holds) await syncBookingTo(connection, hold);
   }
   if (connection.syncInbound) await refreshBusy(connection.id);

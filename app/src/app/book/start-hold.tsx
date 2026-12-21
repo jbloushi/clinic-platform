@@ -52,7 +52,7 @@ export function StartHold({
             serviceId,
             departmentId,
             branchId,
-            specialistOpenemrUuid: practitionerId,
+            specialistId: practitionerId,
             start,
             end,
             bookingEntryPath: 'DOCTOR_PATH',

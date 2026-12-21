@@ -21,7 +21,7 @@ import type { BookingEntryPath } from '@/lib/booking/selection';
  * this) and the service-path's "choose another time with this doctor"
  * drill-in from the recommended-doctor list — both name a specific doctor
  * before reserving, so both go through `createPractitionerSelectedBookingHold`
- * (`specialistOpenemrUuid` set), never the blind auto-assign path.
+ * (`specialistId` set), never the blind auto-assign path.
  */
 export function PractitionerSlotPicker({
   practitionerUuid,
@@ -143,7 +143,7 @@ export function PractitionerSlotPicker({
           serviceId,
           departmentId,
           branchId,
-          specialistOpenemrUuid: practitionerUuid,
+          specialistId: practitionerUuid,
           start: slot.start,
           end: slot.end,
           bookingEntryPath,

@@ -66,7 +66,7 @@ export async function findSlotOptions(args: SearchArgs): Promise<{ options: Slot
     branchId: args.branchId,
     departmentId: args.departmentId,
     serviceId: args.serviceId,
-    specialistOpenemrUuid: args.doctorUuid,
+    specialistId: args.doctorUuid,
     activeOnly: true,
     publishedOnly: true,
   });
@@ -80,15 +80,15 @@ export async function findSlotOptions(args: SearchArgs): Promise<{ options: Slot
   const options: SlotOption[] = [];
   await Promise.all(
     offerings.map(async (offering) => {
-      const [doctor, config] = await Promise.all([dp.getPractitionerById(offering.specialistOpenemrUuid).catch(() => null), getEffectiveOfferingConfiguration(offering.id)]);
+      const [doctor, config] = await Promise.all([dp.getPractitionerById(offering.specialistId).catch(() => null), getEffectiveOfferingConfiguration(offering.id)]);
       if (!doctor || !doctor.active || !config) return;
-      const slots = await dp.getAvailableSlots(offering.specialistOpenemrUuid, args.from, args.to, config.durationMinutes, { branchId: args.branchId, serviceId });
+      const slots = await dp.getAvailableSlots(offering.specialistId, args.from, args.to, config.durationMinutes, { branchId: args.branchId, serviceId });
       for (const slot of slots) {
         if (!slot.available || new Date(slot.start).getTime() <= Date.now()) continue;
         options.push({
           start: slot.start,
           end: slot.end,
-          doctorUuid: offering.specialistOpenemrUuid,
+          doctorUuid: offering.specialistId,
           doctor,
           nameVisible: offering.allowPatientChoice,
           offeringId: offering.id,

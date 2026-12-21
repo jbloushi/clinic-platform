@@ -29,15 +29,21 @@ echo "    now at $(git rev-parse --short HEAD): $(git log -1 --pretty=%s)"
 echo "==> Installing dependencies"
 npm ci
 
-echo "==> Syncing the database schema (additive; refuses destructive changes)"
+# Build first: the running app keeps serving while this slow step finishes. Everything
+# that changes the database then happens in the short stretch right before the restart,
+# so the old code never runs against a schema it no longer matches for long.
+echo "==> Generating the database client and building"
 npx prisma generate
+npm run build
+
+echo "==> Removing leftovers of the old OpenEMR integration (idempotent)"
+npx prisma db execute --file prisma/cleanup-legacy.sql --schema prisma/schema.prisma
+
+echo "==> Syncing the database schema (additive; refuses destructive changes)"
 npx prisma db push
 
 echo "==> Filling default data rows"
 npm run post-deploy
-
-echo "==> Building"
-npm run build
 
 echo "==> Restarting $PM2_NAME"
 pm2 restart "$PM2_NAME" --update-env || pm2 start "npm run start -- -p 3010 -H 127.0.0.1" --name "$PM2_NAME"

@@ -109,16 +109,16 @@ export async function autoAssignPractitioner(
 
   const since = new Date(Date.now() - settings.workloadWindowDays * 24 * 60 * 60 * 1000);
   const loadByUuid = await getBookingCountsSince(
-    offerings.map((o) => o.specialistOpenemrUuid),
+    offerings.map((o) => o.specialistId),
     since,
   );
 
   const candidates: AssignmentCandidate[] = offerings.map((offering) => ({
-    specialistOpenemrUuid: offering.specialistOpenemrUuid,
+    specialistId: offering.specialistId,
     practitionerOfferingId: offering.id,
     assignmentPriority: offering.assignmentPriority,
     assignmentPriorityTier: offering.assignmentPriorityTier,
-    activeLoad: loadByUuid.get(offering.specialistOpenemrUuid) ?? 0,
+    activeLoad: loadByUuid.get(offering.specialistId) ?? 0,
     lastAutoAssignedAt: offering.lastAutoAssignedAt,
   }));
 
@@ -153,7 +153,7 @@ export async function createAutoAssignedBookingHold(input: CreateHoldInput): Pro
     const hold = await tryCreateHold({
       input,
       settings,
-      specialistOpenemrUuid: candidate.specialistOpenemrUuid,
+      specialistId: candidate.specialistId,
       practitionerOfferingId: candidate.practitionerOfferingId,
       assignmentMode: 'AUTO',
       assignmentReason: candidate.reason,
@@ -173,14 +173,14 @@ export async function createAutoAssignedBookingHold(input: CreateHoldInput): Pro
  * can't reserve a combination that looks bookable but isn't.
  */
 export async function createPractitionerSelectedBookingHold(
-  input: CreateHoldInput & { specialistOpenemrUuid: string; departmentId: string },
+  input: CreateHoldInput & { specialistId: string; departmentId: string },
 ): Promise<CreateHoldResult> {
   const windowFailure = await policyWindowFailure(input, input.departmentId);
   if (windowFailure) return windowFailure;
   const offering = await prisma.practitionerOffering.findUnique({
     where: {
-      specialistOpenemrUuid_serviceId_departmentId_branchId: {
-        specialistOpenemrUuid: input.specialistOpenemrUuid,
+      specialistId_serviceId_departmentId_branchId: {
+        specialistId: input.specialistId,
         serviceId: input.serviceId,
         departmentId: input.departmentId,
         branchId: input.branchId,
@@ -199,14 +199,14 @@ export async function createPractitionerSelectedBookingHold(
   const [practitionerBranch, practitioner] = await Promise.all([
     prisma.practitionerBranch.findUnique({
       where: {
-        specialistOpenemrUuid_branchId: {
-          specialistOpenemrUuid: input.specialistOpenemrUuid,
+        specialistId_branchId: {
+          specialistId: input.specialistId,
           branchId: input.branchId,
         },
       },
       select: { active: true },
     }),
-    getDataProvider().getPractitionerById(input.specialistOpenemrUuid).catch(() => null),
+    getDataProvider().getPractitionerById(input.specialistId).catch(() => null),
   ]);
 
   const serviceBranch = await prisma.serviceBranch.findUnique({
@@ -234,7 +234,7 @@ export async function createPractitionerSelectedBookingHold(
   const hold = await tryCreateHold({
     input,
     settings,
-    specialistOpenemrUuid: input.specialistOpenemrUuid,
+    specialistId: input.specialistId,
     practitionerOfferingId: offering.id,
     assignmentMode: input.keptAssignmentMode ?? 'PATIENT_SELECTED',
     assignmentReason: null,
@@ -247,13 +247,13 @@ export async function createPractitionerSelectedBookingHold(
 async function tryCreateHold(args: {
   input: CreateHoldInput;
   settings: Awaited<ReturnType<typeof getAssignmentSettings>>;
-  specialistOpenemrUuid: string;
+  specialistId: string;
   practitionerOfferingId: string;
   assignmentMode: BookingAssignmentMode;
   assignmentReason: string | null;
   eligibleDoctorCount: number;
 }): Promise<BookingHold | null> {
-  const { input, settings, specialistOpenemrUuid, practitionerOfferingId, assignmentMode, assignmentReason, eligibleDoctorCount } =
+  const { input, settings, specialistId, practitionerOfferingId, assignmentMode, assignmentReason, eligibleDoctorCount } =
     args;
 
   // Snapshots are always derived from the offering that actually won, never
@@ -280,7 +280,7 @@ async function tryCreateHold(args: {
   // gap between this check and the transaction below, not the gap since the
   // patient loaded the page.
   const conflictsBuffer = await getCrossBranchBufferRanges(
-    specialistOpenemrUuid,
+    specialistId,
     offering.branchId,
     input.startAt,
     input.endAt,
@@ -288,10 +288,10 @@ async function tryCreateHold(args: {
   if (conflictsBuffer.some((r) => r.start < +input.endAt && r.end > +input.startAt)) return null;
 
   // The doctor's own calendar (Google / iCloud) counts too.
-  if (await hasExternalBusy(specialistOpenemrUuid, input.startAt, input.endAt)) return null;
+  if (await hasExternalBusy(specialistId, input.startAt, input.endAt)) return null;
 
   const practitioner = await getDataProvider()
-    .getPractitionerById(specialistOpenemrUuid)
+    .getPractitionerById(specialistId)
     .catch(() => null);
 
   try {
@@ -299,18 +299,18 @@ async function tryCreateHold(args: {
       const hold = await tx.bookingHold.create({
         data: {
           patientIdentityId: input.patientIdentityId,
-          practitionerOpenemrId: specialistOpenemrUuid,
+          practitionerId: specialistId,
           serviceId: input.serviceId,
           startAt: input.startAt,
           endAt: input.endAt,
           status: 'held',
-          activeSlotKey: slotKey(specialistOpenemrUuid, input.startAt),
+          activeSlotKey: slotKey(specialistId, input.startAt),
           reason: input.reason,
           holdExpiresAt: new Date(Date.now() + settings.holdDurationMinutes * 60_000),
           followUpFromBookingId: input.followUpFromBookingId,
           rescheduledFromBookingId: input.rescheduledFromBookingId,
           branchId: offering.branchId,
-          openemrFacilityId: offering.branch.openemrFacilityId,
+          facilityId: offering.branch.facilityId,
           assignmentMode,
           bookingEntryPath: input.bookingEntryPath,
           assignedAutomatically: assignmentMode === 'AUTO',
@@ -331,7 +331,7 @@ async function tryCreateHold(args: {
       await tx.practitionerSlotLock.createMany({
         data: buckets.map((bucket) => ({
           holdId: hold.id,
-          specialistOpenemrUuid,
+          specialistId,
           slotBucketUtc: bucket,
         })),
       });
@@ -347,7 +347,7 @@ async function tryCreateHold(args: {
         data: {
           bookingId: hold.id,
           type: assignmentMode === 'AUTO' ? 'AUTO_ASSIGNED' : 'HOLD_CREATED',
-          newData: { assignmentMode, specialistOpenemrUuid, startAt: input.startAt, endAt: input.endAt },
+          newData: { assignmentMode, specialistId, startAt: input.startAt, endAt: input.endAt },
         },
       });
 

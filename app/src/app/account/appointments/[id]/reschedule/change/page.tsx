@@ -55,7 +55,7 @@ export default async function ChangeReschedulePage({ params }: { params: Promise
         bookingId={booking.id}
         currentBranchId={booking.branchId}
         currentServiceId={booking.serviceId}
-        currentPractitionerId={booking.practitionerOpenemrId}
+        currentPractitionerId={booking.practitionerId}
         currentServiceName={labels.service ?? null}
         currentPractitionerName={labels.doctor ?? null}
         currentBranchName={labels.branch ?? null}

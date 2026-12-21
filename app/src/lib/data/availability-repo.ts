@@ -31,7 +31,7 @@ export async function listAvailabilityRules(
   const now = new Date();
   const rows = await prisma.availabilityRule.findMany({
     where: {
-      specialistOpenemrUuid: specialistUuid,
+      specialistId: specialistUuid,
       active: true,
       AND: [
         { OR: [{ validFrom: null }, { validFrom: { lte: now } }] },
@@ -42,7 +42,7 @@ export async function listAvailabilityRules(
   });
 
   const allRulesExist = await prisma.availabilityRule.count({
-    where: { specialistOpenemrUuid: specialistUuid },
+    where: { specialistId: specialistUuid },
   });
   if (allRulesExist === 0) return DEFAULT_AVAILABILITY;
 
@@ -75,10 +75,10 @@ export async function upsertAvailabilityRules(
   rules: AvailabilityRuleWrite[],
 ): Promise<void> {
   await prisma.$transaction([
-    prisma.availabilityRule.deleteMany({ where: { specialistOpenemrUuid: specialistUuid } }),
+    prisma.availabilityRule.deleteMany({ where: { specialistId: specialistUuid } }),
     prisma.availabilityRule.createMany({
       data: rules.map((rule) => ({
-        specialistOpenemrUuid: specialistUuid,
+        specialistId: specialistUuid,
         branchId: rule.branchId ?? null,
         weekday: rule.dayOfWeek,
         startTime: rule.startTime,

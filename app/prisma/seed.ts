@@ -79,7 +79,7 @@ async function main() {
   await upsertService('New consultation', 20, 15000, { nameAr: 'استشارة جديدة' });
   await upsertService('Follow-up visit', 15, 8000, { nameAr: 'زيارة متابعة' });
   await upsertService('Extended consultation', 40, 25000, { nameAr: 'استشارة مطوّلة' });
-  // Doctor-only: restricted to Dermatology (see seed-openemr eligibility) and
+  // Doctor-only: restricted to Dermatology (see the clinic seed) and
   // hidden from the /book/service search — demonstrates the doctor-only flag.
   await upsertService('Procedure (in-clinic)', 60, 40000, { showInServiceSearch: false, nameAr: 'إجراء داخل العيادة' });
 

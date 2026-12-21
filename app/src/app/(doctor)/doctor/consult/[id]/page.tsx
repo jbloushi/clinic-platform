@@ -46,19 +46,19 @@ export default async function ConsultPage({
   // during the consult can be linked to the visit that prompted it. Absent for
   // walk-ins booked at the front desk with no online account, which simply means no link to make.
   const originBooking = await prisma.bookingHold
-    .findFirst({ where: { openemrAppointmentId: appointment.id }, select: { id: true } })
+    .findFirst({ where: { appointmentId: appointment.id }, select: { id: true } })
     .catch(() => null);
 
   // Wallet balance is billing data, not clinical. Only look it up for roles
   // authorised to see it, so it can't leak through props to the client.
   const identityForCivil = await prisma.patientIdentity
-    .findUnique({ where: { openemrPatientUuid: patientId }, select: { civilIdLast4: true } })
+    .findUnique({ where: { chartPatientId: patientId }, select: { civilIdLast4: true } })
     .catch(() => null);
   const canSeeWallet = staff.role === 'admin';
   let walletBalanceMinor: number | undefined;
   if (canSeeWallet) {
     const identity = await prisma.patientIdentity.findUnique({
-      where: { openemrPatientUuid: patientId },
+      where: { chartPatientId: patientId },
       select: { id: true },
     });
     walletBalanceMinor = identity ? await getWalletBalance(identity.id).catch(() => undefined) : undefined;

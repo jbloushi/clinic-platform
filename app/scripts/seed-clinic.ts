@@ -68,7 +68,7 @@ async function main() {
   }
 
   // The demo doctor login (doctor@clinic.local) is Omar Haddad.
-  await prisma.staffUser.updateMany({ where: { email: 'doctor@clinic.local' }, data: { openemrUserId: doctorIds.get('Haddad') } });
+  await prisma.staffUser.updateMany({ where: { email: 'doctor@clinic.local' }, data: { practitionerId: doctorIds.get('Haddad') } });
 
   // A morning of appointments today, so the doctor screens have something to show.
   const today = clinicTodayKey();

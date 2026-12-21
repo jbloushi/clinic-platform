@@ -38,7 +38,7 @@ export default async function ReschedulePage({ params }: { params: Promise<{ id:
 
   const dp = getDataProvider();
   const [doctor, service] = await Promise.all([
-    dp.getPractitionerById(booking.practitionerOpenemrId).catch(() => null),
+    dp.getPractitionerById(booking.practitionerId).catch(() => null),
     getBookableService(booking.serviceId),
   ]);
 
@@ -68,7 +68,7 @@ export default async function ReschedulePage({ params }: { params: Promise<{ id:
   const from = clinicTodayKey();
   const windowEnd = addDays(from, 13);
   const slots = await dp
-    .getAvailableSlots(booking.practitionerOpenemrId, from, windowEnd, service?.durationMinutes, {
+    .getAvailableSlots(booking.practitionerId, from, windowEnd, service?.durationMinutes, {
       // Same branch as the original visit — a reschedule moves the time, not
       // the location, so offering times from another site would be wrong.
       branchId: booking.branchId ?? undefined,

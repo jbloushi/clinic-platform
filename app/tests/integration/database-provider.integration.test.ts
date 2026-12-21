@@ -51,12 +51,12 @@ describe('database provider — patients', () => {
     expect(found).toMatchObject({ firstName: tag, lastName: 'Patient', mobile: '+96550099999', dateOfBirth: '1990-04-05', sex: 'female' });
     const second = await dp.createPatient({ firstName: tag, lastName: 'Second', mobile: '', sex: 'unknown' });
     created.patients.push(second.id);
-    expect(Number(second.openemrPid)).toBeGreaterThan(Number(found!.openemrPid));
+    expect(Number(second.mrn)).toBeGreaterThan(Number(found!.mrn));
   });
 
   it('finds patients by name, full name, mobile and record number', async () => {
     const found = await dp.getPatientById(patientId);
-    for (const q of [tag, `${tag} Patient`, '+96550099999', found!.openemrPid!]) {
+    for (const q of [tag, `${tag} Patient`, '+96550099999', found!.mrn!]) {
       const result = await dp.getPatients({ query: q });
       expect(result.items.some((p) => p.id === patientId), `query ${q}`).toBe(true);
     }

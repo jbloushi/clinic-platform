@@ -31,7 +31,7 @@ beforeAll(async () => {
   const branch = await prisma.branch.create({
     data: {
       slug: `test-integration-branch-${Date.now()}`,
-      openemrFacilityId: 900000 + Math.floor(Math.random() * 90000),
+      facilityId: 900000 + Math.floor(Math.random() * 90000),
       nameEn: 'Integration Test Branch',
       nameAr: 'Integration Test Branch',
       areaEn: 'Test',
@@ -71,11 +71,11 @@ beforeAll(async () => {
     data: { serviceId, departmentId, isPrimary: true, active: true },
   });
   await prisma.practitionerBranch.create({
-    data: { specialistOpenemrUuid: SPECIALIST_UUID, branchId, active: true },
+    data: { specialistId: SPECIALIST_UUID, branchId, active: true },
   });
   await prisma.practitionerOffering.create({
     data: {
-      specialistOpenemrUuid: SPECIALIST_UUID,
+      specialistId: SPECIALIST_UUID,
       serviceId,
       departmentId,
       branchId,
@@ -95,7 +95,7 @@ afterAll(async () => {
   await prisma.practitionerSlotLock.deleteMany({ where: { hold: { branchId } } });
   await prisma.bookingHold.deleteMany({ where: { branchId } });
   await prisma.practitionerOffering.deleteMany({ where: { branchId } });
-  await prisma.practitionerBranch.deleteMany({ where: { specialistOpenemrUuid: SPECIALIST_UUID } });
+  await prisma.practitionerBranch.deleteMany({ where: { specialistId: SPECIALIST_UUID } });
   await prisma.serviceDepartment.deleteMany({ where: { serviceId } });
   await prisma.serviceBranch.deleteMany({ where: { serviceId } });
   await prisma.service.delete({ where: { id: serviceId } });
@@ -133,7 +133,7 @@ describe('createAutoAssignedBookingHold concurrency', () => {
 
     const winningHold = wins[0]!.ok ? wins[0].hold : null;
     expect(winningHold).not.toBeNull();
-    expect(winningHold!.practitionerOpenemrId).toBe(SPECIALIST_UUID);
+    expect(winningHold!.practitionerId).toBe(SPECIALIST_UUID);
     expect(winningHold!.assignmentMode).toBe('AUTO');
 
     const locks = await prisma.practitionerSlotLock.findMany({ where: { holdId: winningHold!.id } });

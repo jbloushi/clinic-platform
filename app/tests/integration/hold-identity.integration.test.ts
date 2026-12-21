@@ -13,7 +13,7 @@ async function makeHold(status: string, patientIdentityId: string | null = owner
   const hold = await prisma.bookingHold.create({
     data: {
       patientIdentityId,
-      practitionerOpenemrId: 'mock-practitioner-1',
+      practitionerId: 'mock-practitioner-1',
       serviceId: 'test-hold-identity-service',
       startAt: new Date(`2032-05-0${n + 1}T09:00:00.000Z`),
       endAt: new Date(`2032-05-0${n + 1}T09:20:00.000Z`),

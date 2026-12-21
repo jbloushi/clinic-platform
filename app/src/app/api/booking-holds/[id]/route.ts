@@ -27,7 +27,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     id: hold.id,
     status: hold.status,
     holdExpiresAt: hold.holdExpiresAt,
-    practitionerId: hold.practitionerOpenemrId,
+    practitionerId: hold.practitionerId,
     practitionerName: hold.practitionerNameSnapshot,
     serviceName: hold.serviceNameSnapshot,
     branchName: hold.branchNameSnapshot,
@@ -35,7 +35,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     endAt: hold.endAt,
     priceMinor: hold.servicePriceSnapshot,
     durationMinutes: hold.serviceDurationSnapshot,
-    openemrAppointmentId: hold.openemrAppointmentId,
+    appointmentId: hold.appointmentId,
   });
 }
 

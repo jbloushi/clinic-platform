@@ -189,9 +189,9 @@ export function ChangeFlow({
         serviceId,
       };
       if (doctorMode === 'auto') {
-        body.specialistOpenemrUuid = null;
+        body.specialistId = null;
       } else if (targetDoctor) {
-        body.specialistOpenemrUuid = targetDoctor.uuid;
+        body.specialistId = targetDoctor.uuid;
         body.departmentId = targetDoctor.departmentId;
       }
 

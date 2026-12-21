@@ -47,14 +47,14 @@ export async function GET(req: NextRequest) {
   const doctors = await Promise.all(
     offerings.map(async (offering) => {
       const [practitioner, config] = await Promise.all([
-        dp.getPractitionerById(offering.specialistOpenemrUuid).catch(() => null),
+        dp.getPractitionerById(offering.specialistId).catch(() => null),
         getEffectiveOfferingConfiguration(offering.id),
       ]);
       if (!practitioner || !practitioner.active || !config) return null;
 
       const { nextSlot, previewSlots } = await getAvailabilitySummary(
         dp,
-        offering.specialistOpenemrUuid,
+        offering.specialistId,
         branchId,
         config.durationMinutes,
         range,
@@ -64,7 +64,7 @@ export async function GET(req: NextRequest) {
       if (range && !nextSlot) return null; // nothing in the chosen range — drop, don't show as unavailable
 
       return {
-        uuid: offering.specialistOpenemrUuid,
+        uuid: offering.specialistId,
         departmentId: offering.departmentId,
         name: doctorFullName(practitioner, locale),
         specialty: specialtyLabel(practitioner.specialty, locale),

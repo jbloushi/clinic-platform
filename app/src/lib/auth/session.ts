@@ -9,14 +9,14 @@ export type SessionData = {
     role: 'reception' | 'doctor' | 'admin' | 'finance';
     firstName: string;
     lastName: string;
-    openemrUserId?: string;
+    practitionerId?: string;
   };
   patient?: {
     id: string;
     mobile: string;
     firstName?: string;
     lastName?: string;
-    openemrPatientUuid?: string;
+    chartPatientId?: string;
   };
 };
 
@@ -40,5 +40,19 @@ const options: SessionOptions = {
 
 export async function getSession() {
   const store = await cookies();
-  return getIronSession<SessionData>(store, options);
+  const session = await getIronSession<SessionData>(store, options);
+  upgradeLegacySession(session);
+  return session;
+}
+
+/**
+ * Sign-ins made before the OpenEMR names were retired carry the old keys in their
+ * cookie. Read them under the new names so nobody is signed out or loses their
+ * doctor link mid-day; the cookie itself is rewritten the next time it is saved.
+ */
+export function upgradeLegacySession(session: SessionData): void {
+  const staff = session.staff as (SessionData['staff'] & { openemrUserId?: string }) | undefined;
+  if (staff && staff.practitionerId === undefined && staff.openemrUserId) staff.practitionerId = staff.openemrUserId;
+  const patient = session.patient as (SessionData['patient'] & { openemrPatientUuid?: string }) | undefined;
+  if (patient && patient.chartPatientId === undefined && patient.openemrPatientUuid) patient.chartPatientId = patient.openemrPatientUuid;
 }

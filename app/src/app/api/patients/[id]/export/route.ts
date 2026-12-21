@@ -14,5 +14,5 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const data = await buildRecordExport(id);
   if (!data) return NextResponse.json({ error: 'not_found' }, { status: 404 });
   await logChartAccess(staff, id, 'export_record');
-  return exportResponse(data, `patient-record-${data.patient.openemrPid ?? id}`);
+  return exportResponse(data, `patient-record-${data.patient.mrn ?? id}`);
 }

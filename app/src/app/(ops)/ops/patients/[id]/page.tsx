@@ -30,7 +30,7 @@ export default async function PatientProfilePage({ params }: { params: Promise<{
 
   const [appointments, identity] = await Promise.all([
     dp.getAppointments({ patientId: id }).catch(() => []),
-    prisma.patientIdentity.findUnique({ where: { openemrPatientUuid: id } }),
+    prisma.patientIdentity.findUnique({ where: { chartPatientId: id } }),
   ]);
   const walletTx = identity ? await listWalletTransactions(identity.id) : [];
   const walletBalance = identity ? await getWalletBalance(identity.id) : 0;
@@ -64,7 +64,7 @@ export default async function PatientProfilePage({ params }: { params: Promise<{
                 <Field label="Mobile" value={patient.mobile} />
                 <Field label="Email" value={patient.email} />
                 <Field label="Address" value={patient.address} />
-                <Field label="OpenEMR ID" value={patient.openemrPid ?? patient.id} />
+                <Field label="Record number" value={patient.mrn ?? patient.id} />
               </dl>
             </CardContent>
           </Card>
@@ -73,7 +73,7 @@ export default async function PatientProfilePage({ params }: { params: Promise<{
           </div>
           {staff.role === 'admin' && dataProviderKind === 'database' && (
             <div className="mt-4">
-              <MergeCard patientId={id} mrn={patient.openemrPid} />
+              <MergeCard patientId={id} mrn={patient.mrn} />
             </div>
           )}
         </TabsContent>

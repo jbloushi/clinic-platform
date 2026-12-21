@@ -25,7 +25,7 @@ beforeAll(async () => {
   const hold = await prisma.bookingHold.create({
     data: {
       patientIdentityId,
-      practitionerOpenemrId: 'mock-practitioner-1',
+      practitionerId: 'mock-practitioner-1',
       serviceId: (await ensureTestService()).id,
       startAt: new Date('2030-02-01T09:00:00.000Z'),
       endAt: new Date('2030-02-01T09:20:00.000Z'),
@@ -84,7 +84,7 @@ describe('finalizeBooking / retryFinalization', () => {
 
     const afterFailure = await prisma.bookingHold.findUniqueOrThrow({ where: { id: holdId } });
     expect(afterFailure.status).toBe('finalization_failed');
-    expect(afterFailure.openemrAppointmentId).toBeNull();
+    expect(afterFailure.appointmentId).toBeNull();
 
     const paymentsAfterFailure = await prisma.payment.count({ where: { bookingHoldId: holdId } });
     expect(paymentsAfterFailure).toBe(1); // no duplicate charge from the failed attempt
@@ -95,7 +95,7 @@ describe('finalizeBooking / retryFinalization', () => {
     expect(retried.ok).toBe(true);
     if (!retried.ok) throw new Error('unreachable');
     expect(retried.hold.status).toBe('confirmed');
-    expect(retried.hold.openemrAppointmentId).toBeTruthy();
+    expect(retried.hold.appointmentId).toBeTruthy();
 
     const paymentsAfterRetry = await prisma.payment.count({ where: { bookingHoldId: holdId } });
     expect(paymentsAfterRetry).toBe(1); // still exactly one — retry didn't charge again
@@ -108,7 +108,7 @@ describe('finalizeBooking / retryFinalization', () => {
     };
     const again = await retryFinalization(holdId);
     expect(again.ok).toBe(true);
-    if (again.ok) expect(again.hold.openemrAppointmentId).toBe(retried.hold.openemrAppointmentId);
+    if (again.ok) expect(again.hold.appointmentId).toBe(retried.hold.appointmentId);
     expect(secondCallCount).toBe(0);
   });
 });

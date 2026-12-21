@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
       holdExpiresAt: { lt: now },
       activeSlotKey: { not: null },
     },
-    select: { id: true, status: true, patientIdentityId: true, openemrAppointmentId: true },
+    select: { id: true, status: true, patientIdentityId: true, appointmentId: true },
     take: 500,
   });
 
@@ -73,8 +73,8 @@ export async function POST(req: NextRequest) {
 
       // A hold that got as far as writing the appointment leaves an appointment
       // behind; cancel it so the EMR calendar matches what we just released.
-      if (hold.openemrAppointmentId) {
-        await dp.updateAppointmentStatus(hold.openemrAppointmentId, 'cancelled').catch(() => {});
+      if (hold.appointmentId) {
+        await dp.updateAppointmentStatus(hold.appointmentId, 'cancelled').catch(() => {});
       }
       await prisma.auditLog
         .create({
@@ -82,7 +82,7 @@ export async function POST(req: NextRequest) {
             actor: 'system',
             action: 'booking.expired',
             target: hold.id,
-            metadata: JSON.stringify({ openemrAppointmentId: hold.openemrAppointmentId }),
+            metadata: JSON.stringify({ appointmentId: hold.appointmentId }),
           },
         })
         .catch(() => undefined);

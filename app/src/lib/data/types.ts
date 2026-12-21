@@ -27,7 +27,7 @@ export const APPOINTMENT_STATUS_LABEL: Record<AppointmentStatus, string> = {
 
 export interface Patient {
   id: string;                       // provider id
-  openemrPid?: string;              // legacy numeric pid, if known
+  mrn?: string;              // legacy numeric pid, if known
   firstName: string;
   lastName: string;
   mobile: string;
@@ -56,7 +56,7 @@ export interface Practitioner {
   id: string;                       // provider id
   /** Numeric location id this practitioner is assigned to, if any. */
   facilityId?: string;
-  openemrNumericId?: string;        // numeric user id (needed for pc_aid in appointment writes)
+  numericId?: string;        // numeric user id (needed for pc_aid in appointment writes)
   firstName: string;
   lastName: string;
   title: string;                    // "Dr."

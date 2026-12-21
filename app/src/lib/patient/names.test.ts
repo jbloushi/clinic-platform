@@ -28,9 +28,9 @@ describe('namesToStore', () => {
 
 describe('canChangeName', () => {
   it('lets a patient fix a typo until the name is in their medical record', () => {
-    expect(canChangeName({ openemrPatientUuid: null })).toBe(true);
+    expect(canChangeName({ chartPatientId: null })).toBe(true);
     expect(canChangeName({})).toBe(true);
-    expect(canChangeName({ openemrPatientUuid: 'abc' })).toBe(false);
+    expect(canChangeName({ chartPatientId: 'abc' })).toBe(false);
   });
 });
 

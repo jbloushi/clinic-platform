@@ -48,7 +48,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   try {
     const written = await getDataProvider().createEncounter({
       patientId: parsed.data.patientId,
-      practitionerId: staff.openemrUserId,
+      practitionerId: staff.practitionerId,
       appointmentId,
       chiefComplaint: parsed.data.chiefComplaint,
       note: parsed.data.note,

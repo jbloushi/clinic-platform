@@ -76,7 +76,7 @@ describe('patient merge', () => {
     const start = new Date(Date.UTC(2031, 0, 5, 9)).toISOString();
     const appt = await dp.createAppointment({ patientId: dupe, practitionerId, start, end: new Date(Date.parse(start) + 30 * 60_000).toISOString(), reason: 'old' });
     await dp.createEncounter({ patientId: dupe, appointmentId: appt.id, chiefComplaint: 'Pain', note: 'n', prescription: { drug: 'Paracetamol' } });
-    await prisma.patientIdentity.create({ data: { mobile: '+96550077777', openemrPatientUuid: dupe } });
+    await prisma.patientIdentity.create({ data: { mobile: '+96550077777', chartPatientId: dupe } });
 
     const preview = await previewMerge(keep, dupe);
     expect(preview).toMatchObject({ ok: true, counts: { appointments: 1, visits: 1, medications: 1 } });
@@ -90,7 +90,7 @@ describe('patient merge', () => {
 
     const kept = await dp.getPatientById(keep);
     expect(kept).toMatchObject({ mobile: '+96550077777', dateOfBirth: '1980-02-02', sex: 'male' });
-    expect((await prisma.patientIdentity.findUniqueOrThrow({ where: { mobile: '+96550077777' } })).openemrPatientUuid).toBe(keep);
+    expect((await prisma.patientIdentity.findUniqueOrThrow({ where: { mobile: '+96550077777' } })).chartPatientId).toBe(keep);
     expect((await dp.getPatients({ query: tag })).items.map((p) => p.id)).toEqual([keep]);
   });
 
@@ -100,7 +100,7 @@ describe('patient merge', () => {
     const a = (await dp.createPatient({ firstName: tag, lastName: 'A', mobile: '', sex: 'unknown' })).id;
     const b = (await dp.createPatient({ firstName: tag, lastName: 'B', mobile: '', sex: 'unknown' })).id;
     patients.push(a, b);
-    await prisma.patientIdentity.createMany({ data: [{ mobile: '+96550077701', openemrPatientUuid: a }, { mobile: '+96550077702', openemrPatientUuid: b }] });
+    await prisma.patientIdentity.createMany({ data: [{ mobile: '+96550077701', chartPatientId: a }, { mobile: '+96550077702', chartPatientId: b }] });
     expect(await previewMerge(a, b)).toEqual({ ok: false, error: 'both_have_online_accounts' });
   });
 });

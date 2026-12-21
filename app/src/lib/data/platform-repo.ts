@@ -90,9 +90,9 @@ export function listServices() {
 export async function getServiceSpecialistUuids(serviceId: string): Promise<string[]> {
   const rows = await prisma.serviceSpecialist.findMany({
     where: { serviceId },
-    select: { specialistOpenemrUuid: true },
+    select: { specialistId: true },
   });
-  return rows.map((r) => r.specialistOpenemrUuid);
+  return rows.map((r) => r.specialistId);
 }
 
 /** Atomically replace the full set of specialists eligible for a service. */
@@ -103,7 +103,7 @@ export async function setServiceSpecialists(serviceId: string, specialistUuids: 
     ...(unique.length
       ? [
           prisma.serviceSpecialist.createMany({
-            data: unique.map((specialistOpenemrUuid) => ({ serviceId, specialistOpenemrUuid })),
+            data: unique.map((specialistId) => ({ serviceId, specialistId })),
           }),
         ]
       : []),
@@ -113,7 +113,7 @@ export async function setServiceSpecialists(serviceId: string, specialistUuids: 
 /** Inverse of getServiceSpecialistUuids: the services a given specialist is explicitly linked to. */
 export async function getServicesForSpecialist(specialistUuid: string): Promise<string[]> {
   const rows = await prisma.serviceSpecialist.findMany({
-    where: { specialistOpenemrUuid: specialistUuid },
+    where: { specialistId: specialistUuid },
     select: { serviceId: true },
   });
   return rows.map((r) => r.serviceId);
@@ -131,11 +131,11 @@ export async function getServicesForSpecialist(specialistUuid: string): Promise<
 export async function getEligibleServiceIdsForSpecialist(specialistUuid: string): Promise<Set<string>> {
   const [services, links] = await Promise.all([
     prisma.service.findMany({ where: { active: true }, select: { id: true } }),
-    prisma.serviceSpecialist.findMany({ select: { serviceId: true, specialistOpenemrUuid: true } }),
+    prisma.serviceSpecialist.findMany({ select: { serviceId: true, specialistId: true } }),
   ]);
   const restricted = new Set(links.map((l) => l.serviceId));
   const linkedToMe = new Set(
-    links.filter((l) => l.specialistOpenemrUuid === specialistUuid).map((l) => l.serviceId),
+    links.filter((l) => l.specialistId === specialistUuid).map((l) => l.serviceId),
   );
   return new Set(services.map((s) => s.id).filter((id) => !restricted.has(id) || linkedToMe.has(id)));
 }
@@ -144,11 +144,11 @@ export async function getEligibleServiceIdsForSpecialist(specialistUuid: string)
 export async function setSpecialistServices(specialistUuid: string, serviceIds: string[]): Promise<void> {
   const unique = Array.from(new Set(serviceIds));
   await prisma.$transaction([
-    prisma.serviceSpecialist.deleteMany({ where: { specialistOpenemrUuid: specialistUuid } }),
+    prisma.serviceSpecialist.deleteMany({ where: { specialistId: specialistUuid } }),
     ...(unique.length
       ? [
           prisma.serviceSpecialist.createMany({
-            data: unique.map((serviceId) => ({ serviceId, specialistOpenemrUuid: specialistUuid })),
+            data: unique.map((serviceId) => ({ serviceId, specialistId: specialistUuid })),
           }),
         ]
       : []),
@@ -165,15 +165,15 @@ export async function getBookingCountsSince(
 ): Promise<Map<string, number>> {
   if (specialistUuids.length === 0) return new Map();
   const rows = await prisma.bookingHold.groupBy({
-    by: ['practitionerOpenemrId'],
+    by: ['practitionerId'],
     where: {
-      practitionerOpenemrId: { in: specialistUuids },
+      practitionerId: { in: specialistUuids },
       status: 'confirmed',
       createdAt: { gte: since },
     },
     _count: { _all: true },
   });
-  return new Map(rows.map((r) => [r.practitionerOpenemrId, r._count._all]));
+  return new Map(rows.map((r) => [r.practitionerId, r._count._all]));
 }
 
 // ---------- Wallet ----------

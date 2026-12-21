@@ -110,21 +110,21 @@ export function getBranchById(id: string) {
 export async function getPractitionerUuidsForBranch(branchId: string): Promise<string[]> {
   const rows = await prisma.practitionerBranch.findMany({
     where: { branchId },
-    select: { specialistOpenemrUuid: true },
+    select: { specialistId: true },
   });
-  return rows.map((r) => r.specialistOpenemrUuid);
+  return rows.map((r) => r.specialistId);
 }
 
 /** Every practitioner→branch link, for filtering a roster in one pass. */
 export async function getAllPractitionerBranchLinks(): Promise<Map<string, Set<string>>> {
   const rows = await prisma.practitionerBranch.findMany({
-    select: { specialistOpenemrUuid: true, branchId: true },
+    select: { specialistId: true, branchId: true },
   });
   const map = new Map<string, Set<string>>();
   for (const row of rows) {
-    const set = map.get(row.specialistOpenemrUuid) ?? new Set<string>();
+    const set = map.get(row.specialistId) ?? new Set<string>();
     set.add(row.branchId);
-    map.set(row.specialistOpenemrUuid, set);
+    map.set(row.specialistId, set);
   }
   return map;
 }
@@ -135,7 +135,7 @@ export async function setBranchPractitioners(branchId: string, uuids: string[]):
   await prisma.$transaction([
     prisma.practitionerBranch.deleteMany({ where: { branchId } }),
     prisma.practitionerBranch.createMany({
-      data: unique.map((specialistOpenemrUuid) => ({ branchId, specialistOpenemrUuid })),
+      data: unique.map((specialistId) => ({ branchId, specialistId })),
     }),
   ]);
 }
@@ -144,9 +144,9 @@ export async function setBranchPractitioners(branchId: string, uuids: string[]):
 export async function setPractitionerBranches(uuid: string, branchIds: string[]): Promise<void> {
   const unique = Array.from(new Set(branchIds.filter(Boolean)));
   await prisma.$transaction([
-    prisma.practitionerBranch.deleteMany({ where: { specialistOpenemrUuid: uuid } }),
+    prisma.practitionerBranch.deleteMany({ where: { specialistId: uuid } }),
     prisma.practitionerBranch.createMany({
-      data: unique.map((branchId) => ({ branchId, specialistOpenemrUuid: uuid })),
+      data: unique.map((branchId) => ({ branchId, specialistId: uuid })),
     }),
   ]);
 }

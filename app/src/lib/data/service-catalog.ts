@@ -95,9 +95,9 @@ export async function getBookableService(idOrSlug: string): Promise<BookableServ
 export async function getServiceSpecialistIds(serviceId: string): Promise<string[]> {
   const rows = await prisma.serviceSpecialist.findMany({
     where: { serviceId },
-    select: { specialistOpenemrUuid: true },
+    select: { specialistId: true },
   });
-  return rows.map((row) => row.specialistOpenemrUuid);
+  return rows.map((row) => row.specialistId);
 }
 
 /**
@@ -113,13 +113,13 @@ export async function getEligibleServicesForSpecialist(
   const [services, links] = await Promise.all([
     listBookableServices(),
     prisma.serviceSpecialist.findMany({
-      select: { serviceId: true, specialistOpenemrUuid: true },
+      select: { serviceId: true, specialistId: true },
     }),
   ]);
 
   const restricted = new Set(links.map((link) => link.serviceId));
   const linked = new Set(
-    links.filter((link) => link.specialistOpenemrUuid === specialistId).map((link) => link.serviceId),
+    links.filter((link) => link.specialistId === specialistId).map((link) => link.serviceId),
   );
   return services.filter((service) => !restricted.has(service.id) || linked.has(service.id));
 }

@@ -19,20 +19,20 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   const parsed = bodySchema.safeParse(await req.json().catch(() => ({})));
   if (!parsed.success) return NextResponse.json({ error: 'empty' }, { status: 400 });
 
-  let identity = await prisma.patientIdentity.findUnique({ where: { openemrPatientUuid: id } });
+  let identity = await prisma.patientIdentity.findUnique({ where: { chartPatientId: id } });
   if (!identity) {
     const patient = await getDataProvider().getPatientById(id);
     if (!patient) return NextResponse.json({ error: 'not_found' }, { status: 404 });
     const mobile = normalizeMobile(patient.mobile ?? '');
     if (mobile.length < 9) return NextResponse.json({ error: 'no_mobile' }, { status: 400 });
     const byMobile = await prisma.patientIdentity.findUnique({ where: { mobile } });
-    if (byMobile?.openemrPatientUuid && byMobile.openemrPatientUuid !== id) {
+    if (byMobile?.chartPatientId && byMobile.chartPatientId !== id) {
       return NextResponse.json({ error: 'in_use' }, { status: 409 });
     }
     identity = byMobile
-      ? await prisma.patientIdentity.update({ where: { id: byMobile.id }, data: { openemrPatientUuid: id } })
+      ? await prisma.patientIdentity.update({ where: { id: byMobile.id }, data: { chartPatientId: id } })
       : await prisma.patientIdentity.create({
-          data: { mobile, firstName: patient.firstName, lastName: patient.lastName, openemrPatientUuid: id },
+          data: { mobile, firstName: patient.firstName, lastName: patient.lastName, chartPatientId: id },
         });
   }
 

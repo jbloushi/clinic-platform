@@ -1,4 +1,4 @@
-// Platform DB — everything OpenEMR doesn't own cleanly:
+// Platform database — identity, bookings, payments, policies, the clinic record and more:
 // identity (mobile OTP), booking holds, wallet ledger, payments, audit.
 
 generator client {
@@ -79,40 +79,40 @@ enum BookingChangeType {
   EXPIRED
 }
 
-/// Staff (reception/doctor/admin/finance). Maps to OpenEMR practitioner UUID for doctors.
+/// Staff (reception/doctor/admin/finance). Doctors link to their practitioner record.
 model StaffUser {
   id             String   @id @default(cuid())
   email          String   @unique
   passwordHash   String   @db.VarChar(255)
   firstName      String
   lastName       String
-  role           String   // reception | doctor | admin | finance
-  openemrUserId  String?  // for doctor role, maps to OpenEMR users.uuid
+  role           String // reception | doctor | admin | finance
+  practitionerId String?  @map("openemrUserId") // for doctor role: the practitioner this login is
   active         Boolean  @default(true)
   createdAt      DateTime @default(now())
 }
 
-/// Patient login identity (mobile + OTP). Mapped to OpenEMR patient UUID after registration.
+/// Patient login identity (mobile + OTP). Linked to the patient's chart record once one exists.
 model PatientIdentity {
-  id             String   @id @default(cuid())
-  mobile         String   @unique
-  firstName      String?
-  lastName       String?
-  email          String?
-  openemrPatientUuid String? @unique
-  lastLoginAt    DateTime?
+  id                String    @id @default(cuid())
+  mobile            String    @unique
+  firstName         String?
+  lastName          String?
+  email             String?
+  chartPatientId    String?   @unique @map("openemrPatientUuid")
+  lastLoginAt       DateTime?
   /// 'ar' | 'en' — language for WhatsApp messages. NULL means the clinic
   /// default (Arabic), set from the website locale or the bot conversation.
-  preferredLanguage String? @db.VarChar(5)
+  preferredLanguage String?   @db.VarChar(5)
   /// Kuwait Civil ID, AES-256-GCM encrypted (lib/crypto). Never logged or shown
   /// in full — screens use civilIdLast4.
-  civilIdEnc     String?  @db.Text
+  civilIdEnc        String?   @db.Text
   /// HMAC of the number, so the same ID can't sit on two identities without
   /// storing it in the clear.
-  civilIdHash    String?  @unique @db.VarChar(64)
-  civilIdLast4   String?  @db.VarChar(4)
-  civilIdSetAt   DateTime?
-  createdAt      DateTime @default(now())
+  civilIdHash       String?   @unique @db.VarChar(64)
+  civilIdLast4      String?   @db.VarChar(4)
+  civilIdSetAt      DateTime?
+  createdAt         DateTime  @default(now())
 }
 
 /// What a clinician asked for when signing a visit: a lab test, an imaging
@@ -144,13 +144,13 @@ model ChartOrder {
 /// child). They get their own record in the EMR; only the mobile number used to
 /// reach the family is shared with the account that made the booking.
 model PatientDependent {
-  id                 String   @id @default(cuid())
+  id             String   @id @default(cuid())
   /// PatientIdentity.id of the account that booked for them.
-  ownerId            String
-  firstName          String
-  lastName           String
-  openemrPatientUuid String?  @unique
-  createdAt          DateTime @default(now())
+  ownerId        String
+  firstName      String
+  lastName       String
+  chartPatientId String?  @unique @map("openemrPatientUuid")
+  createdAt      DateTime @default(now())
 
   @@unique([ownerId, firstName, lastName])
   @@index([ownerId])
@@ -158,56 +158,55 @@ model PatientDependent {
 
 /// OTP codes for patient login (mock in demo).
 model OtpCode {
-  id         String   @id @default(cuid())
+  id         String    @id @default(cuid())
   mobile     String
   /// SHA-256 of the code, keyed with AUTH_SESSION_SECRET — never the code itself.
   code       String
   expiresAt  DateTime
   consumedAt DateTime?
   /// Wrong guesses against this code; it is dead once this reaches the cap.
-  attempts   Int      @default(0)
+  attempts   Int       @default(0)
   /// Requester IP, for per-IP throttling of code requests.
   requestIp  String?
-  createdAt  DateTime @default(now())
+  createdAt  DateTime  @default(now())
+
   @@index([mobile])
   @@index([requestIp, createdAt])
 }
 
 /// Session store (iron-session uses cookies but we log active sessions for audit).
 model SessionLog {
-  id         String   @id @default(cuid())
-  subject    String   // "staff:<id>" | "patient:<id>"
-  event      String   // login | logout | expire
-  ip         String?
-  userAgent  String?  @db.Text
-  createdAt  DateTime @default(now())
+  id        String   @id @default(cuid())
+  subject   String // "staff:<id>" | "patient:<id>"
+  event     String // login | logout | expire
+  ip        String?
+  userAgent String?  @db.Text
+  createdAt DateTime @default(now())
 }
 
-/// Clinic location. An overlay on an OpenEMR `facility` row, not a replacement:
-/// OpenEMR owns the facility (appointments carry `pc_facility`), while the
-/// bilingual name, slug and publishing state are presentation concerns it has
-/// no field for.
+/// Clinic location patients can book at. It points at an EmrFacility (the location
+/// appointments are filed against) and adds the bilingual name, slug and publishing
+/// state.
 model Branch {
-  id                String   @id @default(cuid())
-  slug              String   @unique
-  /// Numeric OpenEMR `facility.id`. Unique because two branches sharing one
-  /// facility would make `pc_facility` ambiguous on every booking. Nullable
-  /// because creating a branch is two steps — the platform row exists before
-  /// the facility is created in or linked to OpenEMR. Publishing is refused
-  /// while it is null.
-  openemrFacilityId Int?     @unique
+  id                String                 @id @default(cuid())
+  slug              String                 @unique
+  /// Numeric EmrFacility id. Unique because two branches sharing one location
+  /// would make it ambiguous on every booking. Created automatically with the
+  /// branch (and again before publishing if it is somehow missing). The database
+  /// column keeps its original name, `openemrFacilityId`.
+  facilityId        Int?                   @unique @map("openemrFacilityId")
   nameEn            String
   nameAr            String
   areaEn            String
   areaAr            String
-  addressLine       String?  @db.Text
+  addressLine       String?                @db.Text
   phone             String?
-  mapUrl            String?  @db.Text
+  mapUrl            String?                @db.Text
   /// Defaults false so a half-configured branch cannot leak onto the public site.
-  published         Boolean  @default(false)
-  sortOrder         Int      @default(0)
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+  published         Boolean                @default(false)
+  sortOrder         Int                    @default(0)
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
   services          Service[]
   bookings          BookingHold[]
   practitioners     PractitionerBranch[]
@@ -216,32 +215,30 @@ model Branch {
   availabilityRules AvailabilityRule[]
 }
 
-/// A navigational grouping of specialties. OpenEMR has no department entity —
-/// the closest thing is each practitioner's free-text `specialty` — so the
-/// grouping, its bilingual copy and its ordering live here and map onto those
-/// specialty values via DepartmentSpecialty.
+/// A navigational grouping of specialties. A doctor has a free-text `specialty`,
+/// not a department, so the grouping, its bilingual copy and its ordering live
+/// here and map onto those specialty values via DepartmentSpecialty.
 model Department {
-  id          String   @id @default(cuid())
-  slug        String   @unique
-  nameEn      String
-  nameAr      String
-  summaryEn   String   @db.Text
-  summaryAr   String   @db.Text
-  published   Boolean  @default(true)
-  sortOrder   Int      @default(0)
+  id             String                 @id @default(cuid())
+  slug           String                 @unique
+  nameEn         String
+  nameAr         String
+  summaryEn      String                 @db.Text
+  summaryAr      String                 @db.Text
+  published      Boolean                @default(true)
+  sortOrder      Int                    @default(0)
   /// Chatwoot team that takes over WhatsApp conversations about this
   /// department when a patient asks for a person. NULL = general reception team.
   chatwootTeamId Int?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  services    Service[]
-  specialties DepartmentSpecialty[]
-  serviceLinks    ServiceDepartment[]
-  offerings       PractitionerOffering[]
-  openemrMappings DepartmentOpenemrMapping[]
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+  services       Service[]
+  specialties    DepartmentSpecialty[]
+  serviceLinks   ServiceDepartment[]
+  offerings      PractitionerOffering[]
 }
 
-/// Department -> OpenEMR specialty mapping.
+/// Department -> doctor specialty mapping.
 ///
 /// Uniqueness is per (department, specialty) rather than per specialty: one
 /// specialty can legitimately belong to two departments — a gastroenterologist
@@ -250,13 +247,14 @@ model Department {
 model DepartmentSpecialty {
   id           String     @id @default(cuid())
   departmentId String
-  /// Verbatim OpenEMR `users.specialty`, retained for display.
+  /// The specialty exactly as entered on the doctor, retained for display.
   specialty    String     @db.VarChar(191)
   /// Output of the shared `normalizeSpecialty`. Matching runs on this in
   /// application code so it cannot depend on the database's collation.
   specialtyKey String     @db.VarChar(191)
   createdAt    DateTime   @default(now())
   department   Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+
   @@unique([departmentId, specialtyKey])
   @@index([specialtyKey])
 }
@@ -269,61 +267,61 @@ model DepartmentSpecialty {
 /// every doctor at every location, which is the wrong direction to fail in when
 /// the consequence is a patient travelling to the wrong site.
 ///
-/// OpenEMR's `users.facility_id` is deliberately not the authority here. It
-/// records a doctor's home facility for OpenEMR's own screens; public booking
-/// eligibility is a platform decision, shown separately in ops.
+/// A doctor's own home location is deliberately not the authority here; public
+/// booking eligibility is a platform decision, shown separately in ops.
 model PractitionerBranch {
-  id                    String   @id @default(cuid())
-  specialistOpenemrUuid String
-  branchId              String
-  active                Boolean  @default(true)
-  sortOrder             Int      @default(0)
-  createdAt             DateTime @default(now())
-  branch                Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
-  @@unique([specialistOpenemrUuid, branchId])
+  id           String   @id @default(cuid())
+  specialistId String   @map("specialistOpenemrUuid")
+  branchId     String
+  active       Boolean  @default(true)
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  branch       Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@unique([specialistId, branchId])
   @@index([branchId, active])
-  @@index([specialistOpenemrUuid, active])
+  @@index([specialistId, active])
 }
 
 /// Services catalog — visit types with duration + fee.
 model Service {
-  id              String   @id @default(cuid())
-  name            String
+  id                  String                 @id @default(cuid())
+  name                String
   /// Arabic name and summaries stay optional: refusing to create a service
   /// because its Arabic copy isn't written yet is a worse failure than an
   /// Arabic page falling back to the English name.
-  nameAr          String?
+  nameAr              String?
   /// Stable public identifier for /services/[slug] and booking deep links.
   /// Required as of the backfill — every row carries one.
-  slug            String   @unique
-  summaryEn       String?  @db.Text
-  summaryAr       String?  @db.Text
-  departmentId    String?
+  slug                String                 @unique
+  summaryEn           String?                @db.Text
+  summaryAr           String?                @db.Text
+  departmentId        String?
   /// Nullable and SetNull: some services ("Follow-up visit") are genuinely
   /// cross-department, and deleting a department must not delete its services.
-  department      Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  department          Department?            @relation(fields: [departmentId], references: [id], onDelete: SetNull)
   /// Optional restriction to one branch; null = offered everywhere.
-  branchId        String?
-  branch          Branch?  @relation(fields: [branchId], references: [id], onDelete: SetNull)
-  durationMinutes Int
-  priceMinor      Int
-  currency        String   @default("KWD")
-  active          Boolean  @default(true)
+  branchId            String?
+  branch              Branch?                @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  durationMinutes     Int
+  priceMinor          Int
+  currency            String                 @default("KWD")
+  active              Boolean                @default(true)
   /// When false, the service is "doctor-only": hidden from the /book/service
   /// search flow, still bookable in the doctor-first flow under specialists
   /// eligible for it. Distinct from `active` (on/off) and from
   /// ServiceSpecialist (eligibility). Defaults true = shown in search.
-  showInServiceSearch Boolean @default(true)
+  showInServiceSearch Boolean                @default(true)
   /// Listed on the marketing site (/services). Defaults false so internal names
   /// like "Procedure (in-clinic)" don't appear publicly the moment they're created.
-  publishedOnWeb  Boolean  @default(false)
-  sortOrder       Int      @default(0)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-  departmentLinks ServiceDepartment[]
-  branchLinks     ServiceBranch[]
-  offerings       PractitionerOffering[]
-  openemrMappings ServiceOpenemrMapping[]
+  publishedOnWeb      Boolean                @default(false)
+  sortOrder           Int                    @default(0)
+  createdAt           DateTime               @default(now())
+  updatedAt           DateTime               @updatedAt
+  departmentLinks     ServiceDepartment[]
+  branchLinks         ServiceBranch[]
+  offerings           PractitionerOffering[]
+
   @@index([departmentId])
   @@index([branchId])
 }
@@ -393,11 +391,11 @@ model ServiceBranch {
 /// to an offering. That inference is what lets a patient book a dermatologist
 /// for a bariatric consultation because both happen to be at Hawally.
 model PractitionerOffering {
-  id                    String @id @default(cuid())
-  specialistOpenemrUuid String
-  serviceId             String
-  departmentId          String
-  branchId              String
+  id           String @id @default(cuid())
+  specialistId String @map("specialistOpenemrUuid")
+  serviceId    String
+  departmentId String
+  branchId     String
 
   active         Boolean @default(true)
   publishedOnWeb Boolean @default(true)
@@ -410,7 +408,7 @@ model PractitionerOffering {
 
   /// Lower sorts first. The tier is compared before the number, so a BACKUP
   /// doctor with priority 1 still ranks below a NORMAL doctor with priority 900.
-  assignmentPriority     Int                   @default(100)
+  assignmentPriority     Int                    @default(100)
   assignmentPriorityTier AssignmentPriorityTier @default(NORMAL)
 
   sortOrder Int @default(0)
@@ -427,14 +425,14 @@ model PractitionerOffering {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  service    Service    @relation(fields: [serviceId], references: [id], onDelete: Cascade)
-  department Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
-  branch     Branch     @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  service    Service       @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  department Department    @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  branch     Branch        @relation(fields: [branchId], references: [id], onDelete: Cascade)
   bookings   BookingHold[]
 
-  @@unique([specialistOpenemrUuid, serviceId, departmentId, branchId])
+  @@unique([specialistId, serviceId, departmentId, branchId])
   @@index([branchId, serviceId, active])
-  @@index([specialistOpenemrUuid, branchId, active])
+  @@index([specialistId, branchId, active])
   @@index([departmentId, serviceId, branchId])
   @@index([allowAutoAssignment, assignmentPriority])
 }
@@ -449,14 +447,14 @@ model PractitionerOffering {
 /// Availability never grants eligibility: a doctor with hours at a branch they
 /// are not assigned to is still not bookable there.
 model AvailabilityRule {
-  id                    String @id @default(cuid())
-  specialistOpenemrUuid String
-  branchId              String?
+  id           String  @id @default(cuid())
+  specialistId String  @map("specialistOpenemrUuid")
+  branchId     String?
 
   /// 0 = Sunday, matching JavaScript's getDay() and the previous blob format.
-  weekday    Int
-  startTime  String  @db.VarChar(5) // "09:00"
-  endTime    String  @db.VarChar(5) // "13:00"
+  weekday     Int
+  startTime   String @db.VarChar(5) // "09:00"
+  endTime     String @db.VarChar(5) // "13:00"
   slotMinutes Int    @default(20)
 
   validFrom  DateTime?
@@ -469,50 +467,8 @@ model AvailabilityRule {
 
   branch Branch? @relation(fields: [branchId], references: [id], onDelete: Cascade)
 
-  @@index([specialistOpenemrUuid, branchId, weekday, active])
+  @@index([specialistId, branchId, weekday, active])
   @@index([branchId, active])
-}
-
-/// Stable OpenEMR references for a department, kept apart from the free-text
-/// specialty mapping: one is an integration key, the other is a matching
-/// heuristic over text a clinician typed.
-model DepartmentOpenemrMapping {
-  id           String @id @default(cuid())
-  departmentId String
-
-  entityType String  @db.VarChar(64)
-  externalId String  @db.VarChar(191)
-  label      String?
-
-  active Boolean @default(true)
-
-  createdAt DateTime @default(now())
-
-  department Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
-
-  @@unique([entityType, externalId])
-  @@index([departmentId, active])
-}
-
-/// Stable OpenEMR references for a service — principally the appointment
-/// category written as `pc_catid`, which is currently a single fixed env value
-/// for every booking regardless of what was booked.
-model ServiceOpenemrMapping {
-  id        String @id @default(cuid())
-  serviceId String
-
-  entityType String  @db.VarChar(64)
-  externalId String  @db.VarChar(191)
-  label      String?
-
-  active Boolean @default(true)
-
-  createdAt DateTime @default(now())
-
-  service Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
-
-  @@unique([serviceId, entityType])
-  @@index([entityType, externalId])
 }
 
 /// A doctor's linked external calendar (Google, iCloud, or another CalDAV
@@ -520,35 +476,35 @@ model ServiceOpenemrMapping {
 /// doctor's bookable slots. Credentials (a Google refresh token, or an Apple
 /// app-specific password) are stored encrypted (lib/crypto.ts), never in clear.
 model CalendarConnection {
-  id                    String   @id @default(cuid())
-  /// The doctor (OpenEMR practitioner uuid) whose calendar this is.
-  specialistOpenemrUuid String
+  id             String    @id @default(cuid())
+  /// The doctor whose calendar this is.
+  specialistId   String    @map("specialistOpenemrUuid")
   /// google | icloud | caldav
-  provider              String   @db.VarChar(10)
+  provider       String    @db.VarChar(10)
   /// Shown to the doctor: the Google account email or Apple ID.
-  accountLabel          String
+  accountLabel   String
   /// Google calendar id ("primary") or the CalDAV calendar URL.
-  calendarRef           String   @db.Text
-  calendarName          String?
+  calendarRef    String    @db.Text
+  calendarName   String?
   /// AES-256-GCM encrypted JSON (lib/crypto.ts).
-  credentialsEnc        String   @db.Text
+  credentialsEnc String    @db.Text
   /// active | error (needs the doctor to reconnect)
-  status                String   @default("active") @db.VarChar(10)
+  status         String    @default("active") @db.VarChar(10)
   /// Write the clinic's confirmed appointments into this calendar.
-  syncOutbound          Boolean  @default(true)
+  syncOutbound   Boolean   @default(true)
   /// Block bookable slots while the doctor is busy in this calendar.
-  syncInbound           Boolean  @default(true)
-  lastSyncAt            DateTime?
-  lastError             String?  @db.Text
-  connectedBy           String?
-  createdAt             DateTime @default(now())
-  updatedAt             DateTime @updatedAt
+  syncInbound    Boolean   @default(true)
+  lastSyncAt     DateTime?
+  lastError      String?   @db.Text
+  connectedBy    String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
   events CalendarEvent[]
   busy   ExternalBusyBlock[]
 
-  @@unique([specialistOpenemrUuid, provider, accountLabel], map: "CalendarConn_doctor_provider_account_key")
-  @@index([specialistOpenemrUuid, status])
+  @@unique([specialistId, provider, accountLabel], map: "CalendarConn_doctor_provider_account_key")
+  @@index([specialistId, status])
 }
 
 /// The calendar entry written for one booking in one connection.
@@ -627,20 +583,20 @@ model AssistantActivation {
 /// Gives staff one place to see what a patient was told and whether delivery
 /// worked. Login codes are never stored in clear outside mock mode.
 model OutboundMessage {
-  id        String   @id @default(cuid())
-  mobile    String
+  id                     String   @id @default(cuid())
+  mobile                 String
   /// otp | booking_confirmed | appointment_reminder | payment_link | payment_reminder | booking_expired | booking_cancelled | handover | test | bot_reply
-  kind      String   @db.VarChar(40)
-  language  String   @db.VarChar(5)
-  body      String   @db.Text
+  kind                   String   @db.VarChar(40)
+  language               String   @db.VarChar(5)
+  body                   String   @db.Text
   /// mock | chatwoot | meta
-  transport String   @db.VarChar(20)
+  transport              String   @db.VarChar(20)
   /// sent | failed | mocked
-  status    String   @db.VarChar(20)
-  error     String?  @db.Text
-  bookingId String?
+  status                 String   @db.VarChar(20)
+  error                  String?  @db.Text
+  bookingId              String?
   chatwootConversationId Int?
-  createdAt DateTime @default(now())
+  createdAt              DateTime @default(now())
 
   @@index([mobile, createdAt])
   @@index([createdAt])
@@ -716,10 +672,10 @@ model AssignmentSettings {
   useLeastRecentlyAssigned   Boolean @default(true)
   allowBackupTier            Boolean @default(true)
 
-  holdDurationMinutes Int @default(15)
+  holdDurationMinutes  Int @default(15)
   slotSearchWindowDays Int @default(30)
   /// Granularity of the overlap locks written per hold.
-  slotQuantumMinutes  Int @default(5)
+  slotQuantumMinutes   Int @default(5)
 
   /// Whether the auto-assigned doctor's name is revealed before payment.
   showDoctorNameBeforePayment Boolean @default(true)
@@ -736,9 +692,9 @@ model AssignmentSettings {
 /// missing row means "use the clinic default" — this is an exceptions table,
 /// not a mirror of every doctor.
 model PractitionerTravelBuffer {
-  specialistOpenemrUuid String @id
-  bufferMinutes         Int
-  updatedAt             DateTime @updatedAt
+  specialistId  String   @id @map("specialistOpenemrUuid")
+  bufferMinutes Int
+  updatedAt     DateTime @updatedAt
 }
 
 /// Overlap-safe reservation of a doctor's time.
@@ -748,14 +704,14 @@ model PractitionerTravelBuffer {
 /// one at 10:10. One lock row per quantum the appointment covers closes that:
 /// any overlap collides on at least one bucket, and the unique index rejects it.
 model PractitionerSlotLock {
-  id                    String   @id @default(cuid())
-  holdId                String
-  specialistOpenemrUuid String
-  slotBucketUtc         DateTime
+  id            String   @id @default(cuid())
+  holdId        String
+  specialistId  String   @map("specialistOpenemrUuid")
+  slotBucketUtc DateTime
 
   hold BookingHold @relation(fields: [holdId], references: [id], onDelete: Cascade)
 
-  @@unique([specialistOpenemrUuid, slotBucketUtc])
+  @@unique([specialistId, slotBucketUtc])
   @@index([holdId])
 }
 
@@ -766,7 +722,7 @@ model BookingChange {
 
   type        BookingChangeType
   changedById String?
-  changedAt   DateTime @default(now())
+  changedAt   DateTime          @default(now())
 
   previousData Json?
   newData      Json
@@ -784,73 +740,72 @@ model BookingChange {
 /// the offering table is populated and the booking paths are migrated onto it;
 /// remove once nothing reads it.
 model ServiceSpecialist {
-  id                     String   @id @default(cuid())
-  serviceId              String
-  specialistOpenemrUuid  String
-  createdAt              DateTime @default(now())
-  @@unique([serviceId, specialistOpenemrUuid])
+  id           String   @id @default(cuid())
+  serviceId    String
+  specialistId String   @map("specialistOpenemrUuid")
+  createdAt    DateTime @default(now())
+
+  @@unique([serviceId, specialistId])
   @@index([serviceId])
-  @@index([specialistOpenemrUuid])
+  @@index([specialistId])
 }
 
-/// Booking hold — temporary slot reservation before payment. On confirm, we create the OpenEMR appointment.
+/// Booking hold — temporary slot reservation before payment. On confirm, the appointment is written to the chart.
 ///
-/// `activeSlotKey` is the atomic gate against double-booking: OpenEMR's own
-/// appointment table has no such constraint (confirmed empirically — two
-/// concurrent creates for the same provider/time both succeed there), so the
-/// serialization has to happen on our side. The booking API writes this row
-/// FIRST and lets the unique index reject a concurrent duplicate before ever
-/// touching OpenEMR.
+/// `activeSlotKey` is the atomic gate against double-booking: the appointment
+/// table itself has no such constraint, so the serialization happens here. The
+/// booking API writes this row FIRST and lets the unique index reject a
+/// concurrent duplicate before anything else is written.
 ///
-/// It holds "<practitionerOpenemrId>|<startAt ISO>" while the booking is live
+/// It holds "<practitionerId>|<startAt ISO>" while the booking is live
 /// and NULL once cancelled or expired. MySQL treats NULLs as distinct in a
 /// unique index, so a released slot stops competing and can be re-booked, while
 /// the row itself is kept for history. A plain unique on
-/// (practitionerOpenemrId, startAt) could not express that.
+/// (practitionerId, startAt) could not express that.
 model BookingHold {
-  id                    String   @id @default(cuid())
-  patientIdentityId     String?
-  practitionerOpenemrId String
-  serviceId             String
-  startAt               DateTime
-  endAt                 DateTime
-  status                String   @default("held") // held | pending_payment | confirmed | cancelled | expired
+  id                       String   @id @default(cuid())
+  patientIdentityId        String?
+  practitionerId           String   @map("practitionerOpenemrId")
+  serviceId                String
+  startAt                  DateTime
+  endAt                    DateTime
+  status                   String   @default("held") // held | pending_payment | confirmed | cancelled | expired
   /// Non-null only while the slot is actually held. See the model comment.
-  activeSlotKey         String?  @db.VarChar(255)
-  openemrAppointmentId  String?  // populated on confirm
-  reason                String?  @db.Text
-  holdExpiresAt         DateTime
+  activeSlotKey            String?  @db.VarChar(255)
+  appointmentId            String?  @map("openemrAppointmentId") // populated on confirm
+  reason                   String?  @db.Text
+  holdExpiresAt            DateTime
   /// Set when this visit continues an earlier one — the doctor requested a
   /// follow-up, or the patient rebooked from a past visit. Lets the chart show
   /// a visit as part of a case rather than an isolated appointment.
-  followUpFromBookingId String?
+  followUpFromBookingId    String?
   /// Set when the visit is for a family member rather than the account holder.
-  dependentId           String?
+  dependentId              String?
   /// Set when this booking replaces one the patient moved. Distinct from a
   /// follow-up: same visit, new time, not a second episode of care.
   rescheduledFromBookingId String?
   /// Where the visit takes place. Permanently nullable: bookings made before
   /// branches existed have no true answer, and inventing one would misstate
   /// where a patient was seen. New bookings are required to carry it by the API.
-  branchId              String?
-  branch                Branch?  @relation(fields: [branchId], references: [id], onDelete: Restrict)
-  /// The facility id actually written to OpenEMR, snapshotted so history stays
+  branchId                 String?
+  branch                   Branch?  @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  /// The location id the appointment was filed against, snapshotted so history stays
   /// accurate if a branch is later re-pointed at a different facility.
-  openemrFacilityId     Int?
+  facilityId               Int?     @map("openemrFacilityId")
 
   // ---- Assignment ----------------------------------------------------------
   /// How the doctor was chosen. Null on bookings made before offerings existed.
   assignmentMode         BookingAssignmentMode?
   /// Which patient journey produced this booking.
   bookingEntryPath       BookingEntryPath?
-  assignedAutomatically  Boolean               @default(false)
+  assignedAutomatically  Boolean                @default(false)
   /// Why the engine picked this doctor — surfaced to ops, never to the patient.
-  assignmentReason       String?               @db.VarChar(64)
+  assignmentReason       String?                @db.VarChar(64)
   assignmentMetadata     Json?
   /// The exact offering booked. Nullable so a doctor's offering can later be
   /// retired without orphaning the appointment that used it.
   practitionerOfferingId String?
-  practitionerOffering   PractitionerOffering? @relation(fields: [practitionerOfferingId], references: [id], onDelete: SetNull)
+  practitionerOffering   PractitionerOffering?  @relation(fields: [practitionerOfferingId], references: [id], onDelete: SetNull)
   /// How many doctors could have taken this slot, for load analysis.
   eligibleDoctorCount    Int?
 
@@ -864,15 +819,15 @@ model BookingHold {
   practitionerNameSnapshot String?
   serviceDurationSnapshot  Int?
   servicePriceSnapshot     Int?
-  openemrCategoryIdSnapshot String? @db.VarChar(191)
 
-  slotLocks PractitionerSlotLock[]
-  changes   BookingChange[]
+  slotLocks      PractitionerSlotLock[]
+  changes        BookingChange[]
   calendarEvents CalendarEvent[]
-  createdAt             DateTime @default(now())
-  updatedAt             DateTime @updatedAt
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+
   @@unique([activeSlotKey])
-  @@index([practitionerOpenemrId, startAt])
+  @@index([practitionerId, startAt])
   @@index([followUpFromBookingId])
   @@index([dependentId])
   @@index([patientIdentityId])
@@ -881,34 +836,35 @@ model BookingHold {
 
 /// Wallet ledger — append-only. Balance is derived.
 model WalletTransaction {
-  id          String   @id @default(cuid())
-  patientId   String   // PatientIdentity.id
-  amountMinor Int      // + credit, - debit
-  currency    String   @default("KWD")
-  source      String   // consultation_credit | promo | admin_adjustment | payment | refund | expiry
-  reference   String?  @db.Text
+  id          String    @id @default(cuid())
+  patientId   String // PatientIdentity.id
+  amountMinor Int // + credit, - debit
+  currency    String    @default("KWD")
+  source      String // consultation_credit | promo | admin_adjustment | payment | refund | expiry
+  reference   String?   @db.Text
   expiresAt   DateTime?
-  createdBy   String   // staff id or "system"
-  createdAt   DateTime @default(now())
+  createdBy   String // staff id or "system"
+  createdAt   DateTime  @default(now())
+
   @@index([patientId])
 }
 
 /// Payment records (mock in demo).
 model Payment {
-  id             String   @id @default(cuid())
-  bookingHoldId  String?
-  patientId      String?
-  amountMinor    Int
-  currency       String   @default("KWD")
-  method         String   // card_mock | cash | wallet | transfer
-  status         String   // pending | succeeded | failed | refunded
-  externalRef    String?
+  id            String    @id @default(cuid())
+  bookingHoldId String?
+  patientId     String?
+  amountMinor   Int
+  currency      String    @default("KWD")
+  method        String // card_mock | cash | wallet | transfer
+  status        String // pending | succeeded | failed | refunded
+  externalRef   String?
   /// Set when the payment settles.
-  paidAt         DateTime?
+  paidAt        DateTime?
   /// Amount returned to the patient (full or partial). status becomes `refunded` once > 0.
-  refundedMinor  Int      @default(0)
-  refundedAt     DateTime?
-  createdAt      DateTime @default(now())
+  refundedMinor Int       @default(0)
+  refundedAt    DateTime?
+  createdAt     DateTime  @default(now())
 
   @@index([bookingHoldId])
 }
@@ -916,11 +872,12 @@ model Payment {
 /// Audit log — every meaningful action.
 model AuditLog {
   id        String   @id @default(cuid())
-  actor     String   // "staff:<id>" | "patient:<id>" | "system"
-  action    String   // e.g. "appointment.create", "wallet.adjust"
+  actor     String // "staff:<id>" | "patient:<id>" | "system"
+  action    String // e.g. "appointment.create", "wallet.adjust"
   target    String?
   metadata  String?  @db.Text // JSON string, no PHI
   createdAt DateTime @default(now())
+
   @@index([createdAt])
 }
 
@@ -928,7 +885,7 @@ model AuditLog {
 // Clinic records (DATA_PROVIDER=database)
 //
 // The platform's own patient, doctor, appointment and clinical-record tables,
-// used instead of OpenEMR. Prefixed `Emr` so they stay apart from the booking
+// that hold the clinical record. Prefixed `Emr` so they stay apart from the booking
 // platform tables (PatientIdentity = the online login; EmrPatient = the chart).
 // =============================================================================
 
@@ -969,20 +926,20 @@ model EmrPractitioner {
 }
 
 model EmrPatient {
-  id          String   @id @default(cuid())
+  id           String    @id @default(cuid())
   /// Human-facing medical record number (what staff read out), assigned in order.
-  mrn         Int      @unique
-  firstName   String
-  lastName    String
-  mobile      String   @default("")
-  email       String?
-  dateOfBirth DateTime? @db.Date
-  sex         String   @default("unknown") @db.VarChar(10)
-  address     String?
+  mrn          Int       @unique
+  firstName    String
+  lastName     String
+  mobile       String    @default("")
+  email        String?
+  dateOfBirth  DateTime? @db.Date
+  sex          String    @default("unknown") @db.VarChar(10)
+  address      String?
   /// Set when this record was merged into another (a duplicate); it is then hidden from lists.
   mergedIntoId String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 
   appointments EmrAppointment[]
   encounters   EmrEncounter[]
@@ -1033,9 +990,9 @@ model EmrEncounter {
   signedBy       String?   @db.VarChar(191)
   createdAt      DateTime  @default(now())
 
-  patient      EmrPatient       @relation(fields: [patientId], references: [id], onDelete: Restrict)
-  practitioner EmrPractitioner  @relation(fields: [practitionerId], references: [id], onDelete: Restrict)
-  appointment  EmrAppointment?  @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  patient      EmrPatient             @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  practitioner EmrPractitioner        @relation(fields: [practitionerId], references: [id], onDelete: Restrict)
+  appointment  EmrAppointment?        @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
   medications  EmrMedication[]
   addenda      EmrEncounterAddendum[]
 
@@ -1106,10 +1063,10 @@ model EmrVital {
 }
 
 model EmrDocument {
-  id          String   @id @default(cuid())
-  patientId   String
-  title       String
-  category    String   @default("Document")
+  id           String   @id @default(cuid())
+  patientId    String
+  title        String
+  category     String   @default("Document")
   /// File name under the private storage root (never a user-supplied path).
   storagePath  String?
   mimeType     String?
@@ -1118,7 +1075,7 @@ model EmrDocument {
   sha256       String?  @db.VarChar(64)
   /// StaffUser.id of whoever uploaded it.
   uploadedBy   String?  @db.VarChar(191)
-  createdAt   DateTime @default(now())
+  createdAt    DateTime @default(now())
 
   patient EmrPatient @relation(fields: [patientId], references: [id], onDelete: Cascade)
 

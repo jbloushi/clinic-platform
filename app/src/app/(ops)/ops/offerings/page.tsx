@@ -96,10 +96,10 @@ export default async function OfferingsPage() {
             </TableHeader>
             <TableBody>
               {offerings.map((offering) => {
-                const practitioner = practitionerById.get(offering.specialistOpenemrUuid);
+                const practitioner = practitionerById.get(offering.specialistId);
                 const name = practitioner
                   ? `${practitioner.title} ${practitioner.firstName} ${practitioner.lastName}`.trim()
-                  : offering.specialistOpenemrUuid;
+                  : offering.specialistId;
 
                 return (
                   <TableRow key={offering.id}>

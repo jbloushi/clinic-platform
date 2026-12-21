@@ -13,19 +13,19 @@ export type PractitionerOption = { id: string; name: string };
 export function EditStaffForm({
   staffId,
   initialRole,
-  initialOpenemrUserId,
+  initialPractitionerId,
   practitionerOptions,
 }: {
   staffId: string;
   initialRole: string;
-  initialOpenemrUserId: string | null;
+  initialPractitionerId: string | null;
   practitionerOptions: PractitionerOption[];
 }) {
   const router = useRouter();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [role, setRole] = useState(initialRole);
-  const [openemrUserId, setOpenemrUserId] = useState(initialOpenemrUserId ?? '');
+  const [practitionerId, setPractitionerId] = useState(initialPractitionerId ?? '');
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -37,7 +37,7 @@ export function EditStaffForm({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           role,
-          openemrUserId: role === 'doctor' ? openemrUserId || null : null,
+          practitionerId: role === 'doctor' ? practitionerId || null : null,
         }),
       });
       const data = await res.json();
@@ -72,7 +72,7 @@ export function EditStaffForm({
         {role === 'doctor' && (
           <div className="space-y-2">
             <Label htmlFor="specialist">Linked specialist</Label>
-            <Select value={openemrUserId || '__none'} onValueChange={(v) => setOpenemrUserId(v === '__none' ? '' : v)}>
+            <Select value={practitionerId || '__none'} onValueChange={(v) => setPractitionerId(v === '__none' ? '' : v)}>
               <SelectTrigger id="specialist">
                 <SelectValue />
               </SelectTrigger>

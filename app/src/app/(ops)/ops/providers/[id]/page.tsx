@@ -31,9 +31,9 @@ export default async function ProviderPage({ params }: { params: Promise<{ id: s
     listAvailabilityRules(id),
     listServices(),
     getServicesForSpecialist(id),
-    prisma.practitionerTravelBuffer.findUnique({ where: { specialistOpenemrUuid: id } }),
+    prisma.practitionerTravelBuffer.findUnique({ where: { specialistId: id } }),
     prisma.assignmentSettings.upsert({ where: { id: 'singleton' }, create: {}, update: {} }),
-    prisma.calendarConnection.findMany({ where: { specialistOpenemrUuid: id }, select: { provider: true, accountLabel: true, status: true, lastSyncAt: true, lastError: true } }),
+    prisma.calendarConnection.findMany({ where: { specialistId: id }, select: { provider: true, accountLabel: true, status: true, lastSyncAt: true, lastError: true } }),
   ]);
 
   async function toggleActive() {

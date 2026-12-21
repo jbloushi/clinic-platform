@@ -12,7 +12,7 @@ import { getDataProvider } from '@/lib/data';
 export async function ensureBranchFacility(branchId: string): Promise<number | null> {
   const branch = await prisma.branch.findUnique({ where: { id: branchId } });
   if (!branch) return null;
-  if (branch.openemrFacilityId != null) return branch.openemrFacilityId;
+  if (branch.facilityId != null) return branch.facilityId;
 
   try {
     const facility = await getDataProvider().createFacility({
@@ -22,7 +22,7 @@ export async function ensureBranchFacility(branchId: string): Promise<number | n
     });
     const id = Number(facility.id);
     if (!Number.isFinite(id)) return null;
-    await prisma.branch.update({ where: { id: branchId }, data: { openemrFacilityId: id } });
+    await prisma.branch.update({ where: { id: branchId }, data: { facilityId: id } });
     return id;
   } catch {
     return null;

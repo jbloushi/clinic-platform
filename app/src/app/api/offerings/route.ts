@@ -4,7 +4,7 @@ import { requireStaff } from '@/lib/auth/guards';
 import { createPractitionerOffering, listPractitionerOfferings, OfferingParentError } from '@/lib/data/offering-repo';
 
 const createSchema = z.object({
-  specialistOpenemrUuid: z.string().min(1),
+  specialistId: z.string().min(1),
   serviceId: z.string().min(1),
   departmentId: z.string().min(1),
   branchId: z.string().min(1),
@@ -27,7 +27,7 @@ export async function GET(req: NextRequest) {
     branchId: searchParams.get('branchId') ?? undefined,
     departmentId: searchParams.get('departmentId') ?? undefined,
     serviceId: searchParams.get('serviceId') ?? undefined,
-    specialistOpenemrUuid: searchParams.get('specialistOpenemrUuid') ?? undefined,
+    specialistId: searchParams.get('specialistId') ?? searchParams.get('specialistOpenemrUuid') ?? undefined,
   });
   return NextResponse.json({ offerings });
 }

@@ -9,10 +9,10 @@ export async function GET() {
   if (!session.patient) return NextResponse.json({ error: 'auth_required' }, { status: 401 });
   const identity = await prisma.patientIdentity.findUnique({
     where: { id: session.patient.id },
-    select: { openemrPatientUuid: true },
+    select: { chartPatientId: true },
   });
-  if (!identity?.openemrPatientUuid) return NextResponse.json({ error: 'no_record' }, { status: 404 });
-  const data = await buildRecordExport(identity.openemrPatientUuid);
+  if (!identity?.chartPatientId) return NextResponse.json({ error: 'no_record' }, { status: 404 });
+  const data = await buildRecordExport(identity.chartPatientId);
   if (!data) return NextResponse.json({ error: 'no_record' }, { status: 404 });
   return exportResponse(data, 'my-medical-record');
 }

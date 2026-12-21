@@ -92,7 +92,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   }
 
   const service = await getBookableService(booking.serviceId);
-  const practitionerId = booking.practitionerOpenemrId;
+  const practitionerId = booking.practitionerId;
 
   // The new time must be genuinely open for the same specialist — a reschedule
   // keeps the doctor, so there's no candidate pool to fall back through.
@@ -119,7 +119,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     from: booking.id,
     previousStart: booking.startAt.toISOString(),
     start,
-    openemrAppointmentId: result.hold.openemrAppointmentId,
+    appointmentId: result.hold.appointmentId,
   });
 
   return NextResponse.json({ ok: true, bookingId: result.hold.id, paymentRequired: result.paymentRequired });

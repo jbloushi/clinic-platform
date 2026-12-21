@@ -69,7 +69,7 @@ export default async function MyAppointmentsPage({
     take: 50,
   });
 
-  const doctorIds = Array.from(new Set(bookings.map((b) => b.practitionerOpenemrId)));
+  const doctorIds = Array.from(new Set(bookings.map((b) => b.practitionerId)));
   const serviceIds = Array.from(new Set(bookings.map((b) => b.serviceId)));
   const [doctors, services] = await Promise.all([
     Promise.all(doctorIds.map((id) => dp.getPractitionerById(id).catch(() => null))),
@@ -149,7 +149,7 @@ export default async function MyAppointmentsPage({
           </div>
         ) : (
           bookings.map((booking) => {
-            const doctor = doctorMap.get(booking.practitionerOpenemrId);
+            const doctor = doctorMap.get(booking.practitionerId);
             const unpaid = booking.startAt > now ? unpaidState(booking.status, booking.holdExpiresAt, now) : null;
             // To the patient, "held" and "pending payment" are the same thing: waiting for them to pay.
             // A lapsed reservation reads as released, like any other that ran out.
@@ -202,7 +202,7 @@ export default async function MyAppointmentsPage({
                     // so the rebook carries the original forward rather than
                     // starting an unrelated appointment.
                     <Link
-                      href={`/doctors/${booking.practitionerOpenemrId}?serviceId=${booking.serviceId}&followUpFrom=${booking.id}#booking`}
+                      href={`/doctors/${booking.practitionerId}?serviceId=${booking.serviceId}&followUpFrom=${booking.id}#booking`}
                       className="flex min-h-[48px] items-center justify-center px-4 text-[13px] font-semibold text-primary hover:bg-tint-teal"
                     >
                       {t('visits.followUp')}

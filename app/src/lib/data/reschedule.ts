@@ -34,14 +34,14 @@ export type RescheduleInput = {
   branchId?: string;
   /** Omit to keep the current service. */
   serviceId?: string;
-  /** Required whenever `specialistOpenemrUuid` names a doctor (own department may also change with the service). */
+  /** Required whenever `specialistId` names a doctor (own department may also change with the service). */
   departmentId?: string;
   /**
    * `undefined` = keep the current doctor (re-validated against the possibly
    * new branch/service — this can fail, e.g. the doctor isn't offered there).
    * `null` = auto-reassign. A string = pick this specific doctor.
    */
-  specialistOpenemrUuid?: string | null;
+  specialistId?: string | null;
   startAt: Date;
   endAt: Date;
   reason?: string;
@@ -92,7 +92,7 @@ export async function rescheduleBookingHold(input: RescheduleInput): Promise<Res
   // self-collide on the unique slot key if we tried to create it before
   // releasing the original — short-circuit instead of routing it through the
   // engine at all.
-  const keepingSameDoctor = input.specialistOpenemrUuid === undefined;
+  const keepingSameDoctor = input.specialistId === undefined;
   if (
     keepingSameDoctor &&
     !branchChanged &&
@@ -119,17 +119,17 @@ export async function rescheduleBookingHold(input: RescheduleInput): Promise<Res
   };
 
   let result: CreateHoldResult;
-  if (input.specialistOpenemrUuid === null) {
+  if (input.specialistId === null) {
     result = await createAutoAssignedBookingHold(engineInput);
   } else {
-    const specialistOpenemrUuid = input.specialistOpenemrUuid ?? current.practitionerOpenemrId;
-    const departmentId = await resolveDepartmentId(input.departmentId, targetServiceId, specialistOpenemrUuid, targetBranchId);
+    const specialistId = input.specialistId ?? current.practitionerId;
+    const departmentId = await resolveDepartmentId(input.departmentId, targetServiceId, specialistId, targetBranchId);
     if (!departmentId) {
       return { ok: false, reason: 'offering_invalid', details: ['no_matching_offering'] };
     }
     result = await createPractitionerSelectedBookingHold({
       ...engineInput,
-      specialistOpenemrUuid,
+      specialistId,
       departmentId,
     });
   }
@@ -156,15 +156,15 @@ export async function rescheduleBookingHold(input: RescheduleInput): Promise<Res
     });
   }
 
-  const doctorChanged = newHold.practitionerOpenemrId !== current.practitionerOpenemrId;
+  const doctorChanged = newHold.practitionerId !== current.practitionerId;
 
   // The original hold is only ever touched after the replacement exists.
   await cancelSupersededHold(current, newHold.id, { branchChanged, doctorChanged, serviceChanged });
   // The old time leaves the doctor's calendar; the new one is added when it confirms.
   queueCalendarSync(current.id);
 
-  if (current.openemrAppointmentId) {
-    await getDataProvider().updateAppointmentStatus(current.openemrAppointmentId, 'cancelled').catch(() => {});
+  if (current.appointmentId) {
+    await getDataProvider().updateAppointmentStatus(current.appointmentId, 'cancelled').catch(() => {});
   }
 
   await prisma.bookingChange.create({
@@ -271,12 +271,12 @@ async function cancelSupersededHold(
 async function resolveDepartmentId(
   explicitDepartmentId: string | undefined,
   serviceId: string,
-  specialistOpenemrUuid: string,
+  specialistId: string,
   branchId: string,
 ): Promise<string | null> {
   if (explicitDepartmentId) return explicitDepartmentId;
   const offering = await prisma.practitionerOffering.findFirst({
-    where: { serviceId, specialistOpenemrUuid, branchId, active: true, publishedOnWeb: true },
+    where: { serviceId, specialistId, branchId, active: true, publishedOnWeb: true },
     select: { departmentId: true },
   });
   return offering?.departmentId ?? null;

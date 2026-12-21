@@ -12,7 +12,7 @@ export type ChartAction =
   | 'export_record'
   | 'access_denied';
 
-type StaffLike = { id: string; role: string; firstName: string; lastName: string; openemrUserId?: string | null };
+type StaffLike = { id: string; role: string; firstName: string; lastName: string; practitionerId?: string | null };
 
 /**
  * Record that a staff member touched a patient's chart. Awaited before the page
@@ -40,9 +40,9 @@ export async function logChartAccess(staff: StaffLike, patientId: string, action
  */
 export async function canOpenChart(staff: StaffLike, patientId: string): Promise<boolean> {
   if (staff.role === 'admin') return true;
-  if (staff.role !== 'doctor' || !staff.openemrUserId) return false;
+  if (staff.role !== 'doctor' || !staff.practitionerId) return false;
   const appointments = await getDataProvider().getAppointments({ patientId });
-  return appointments.some((a) => a.practitionerId === staff.openemrUserId && a.status !== 'cancelled');
+  return appointments.some((a) => a.practitionerId === staff.practitionerId && a.status !== 'cancelled');
 }
 
 /** Check, and log the outcome either way. Returns whether the chart may be shown. */

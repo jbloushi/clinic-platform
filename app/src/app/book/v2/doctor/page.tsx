@@ -33,9 +33,9 @@ export default async function BookV2DoctorPage({
 
   const byUuid = new Map<string, typeof offerings>();
   for (const offering of offerings) {
-    const arr = byUuid.get(offering.specialistOpenemrUuid) ?? [];
+    const arr = byUuid.get(offering.specialistId) ?? [];
     arr.push(offering);
-    byUuid.set(offering.specialistOpenemrUuid, arr);
+    byUuid.set(offering.specialistId, arr);
   }
 
   const dp = getDataProvider();

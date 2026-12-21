@@ -54,7 +54,7 @@ async function contextFor(holdId: string): Promise<Context | null> {
   if (!identity?.mobile) return null;
   const lang = await languageFor(identity.mobile);
   const [doctor, branch] = await Promise.all([
-    getDataProvider().getPractitionerById(hold.practitionerOpenemrId).catch(() => null),
+    getDataProvider().getPractitionerById(hold.practitionerId).catch(() => null),
     hold.branchId ? prisma.branch.findUnique({ where: { id: hold.branchId } }) : Promise.resolve(null),
   ]);
   const doctorName = doctor

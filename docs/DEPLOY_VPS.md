@@ -126,9 +126,11 @@ cd ~/projects/clinic_platform/app
 ./scripts/deploy-vps.sh <branch>
 ```
 
-The script fetches and fast-forwards the branch, runs `npm ci`, `prisma generate`, `prisma db push`
-(additive only — it refuses changes that would lose data), `npm run post-deploy` and
-`npm run build`, restarts PM2 and checks the site answers HTTP 200. It stops if the server has local
+The script fetches and fast-forwards the branch, runs `npm ci`, `prisma generate` and
+`npm run build` (the old version keeps serving meanwhile), then in a short stretch drops leftover
+OpenEMR tables, runs `prisma db push` (additive only — it refuses changes that would lose data) and
+`npm run post-deploy`, restarts PM2 and checks the site answers HTTP 200. Deploy at a quiet moment:
+for those few seconds the old version runs against the updated database. It stops if the server has local
 edits or an env file is missing.
 
 If a restart reports the port is busy, something else holds it. Find it with

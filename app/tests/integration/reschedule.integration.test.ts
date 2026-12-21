@@ -25,7 +25,7 @@ beforeAll(async () => {
   const branch = await prisma.branch.create({
     data: {
       slug: `test-reschedule-branch-${Date.now()}`,
-      openemrFacilityId: 910000 + Math.floor(Math.random() * 9000),
+      facilityId: 910000 + Math.floor(Math.random() * 9000),
       nameEn: 'Reschedule Test Branch',
       nameAr: 'Reschedule Test Branch',
       areaEn: 'Test',
@@ -62,10 +62,10 @@ beforeAll(async () => {
   await prisma.serviceDepartment.create({ data: { serviceId, departmentId, isPrimary: true, active: true } });
 
   for (const uuid of [SPECIALIST_A, SPECIALIST_B]) {
-    await prisma.practitionerBranch.create({ data: { specialistOpenemrUuid: uuid, branchId, active: true } });
+    await prisma.practitionerBranch.create({ data: { specialistId: uuid, branchId, active: true } });
     await prisma.practitionerOffering.create({
       data: {
-        specialistOpenemrUuid: uuid,
+        specialistId: uuid,
         serviceId,
         departmentId,
         branchId,
@@ -96,7 +96,7 @@ afterAll(async () => {
   await prisma.practitionerSlotLock.deleteMany({ where: { hold: { branchId } } });
   await prisma.bookingHold.deleteMany({ where: { branchId } });
   await prisma.practitionerOffering.deleteMany({ where: { branchId } });
-  await prisma.practitionerBranch.deleteMany({ where: { specialistOpenemrUuid: { in: [SPECIALIST_A, SPECIALIST_B] } } });
+  await prisma.practitionerBranch.deleteMany({ where: { specialistId: { in: [SPECIALIST_A, SPECIALIST_B] } } });
   await prisma.serviceDepartment.deleteMany({ where: { serviceId } });
   await prisma.serviceBranch.deleteMany({ where: { serviceId } });
   await prisma.service.delete({ where: { id: serviceId } });
@@ -113,7 +113,7 @@ async function createConfirmedPaidHold(
   const hold = await prisma.bookingHold.create({
     data: {
       patientIdentityId,
-      practitionerOpenemrId: SPECIALIST_A,
+      practitionerId: SPECIALIST_A,
       serviceId,
       branchId,
       startAt,
@@ -122,7 +122,7 @@ async function createConfirmedPaidHold(
       holdExpiresAt: new Date(startAt.getTime() - 60_000),
       servicePriceSnapshot: 1500,
       serviceDurationSnapshot: 20,
-      openemrAppointmentId: `mock-appointment-preexisting-${startAt.getTime()}`,
+      appointmentId: `mock-appointment-preexisting-${startAt.getTime()}`,
     },
   });
   await prisma.payment.create({
@@ -147,7 +147,7 @@ describe('rescheduleBookingHold', () => {
 
     const result = await rescheduleBookingHold({
       currentHoldId: original.id,
-      specialistOpenemrUuid: SPECIALIST_B,
+      specialistId: SPECIALIST_B,
       departmentId,
       startAt: new Date('2031-03-04T10:00:00.000Z'),
       endAt: new Date('2031-03-04T10:20:00.000Z'),
@@ -159,8 +159,8 @@ describe('rescheduleBookingHold', () => {
     if (!result.ok) throw new Error('unreachable');
     expect(result.paymentRequired).toBe(false);
     expect(result.hold.status).toBe('confirmed');
-    expect(result.hold.practitionerOpenemrId).toBe(SPECIALIST_B);
-    expect(result.hold.openemrAppointmentId).toBeTruthy();
+    expect(result.hold.practitionerId).toBe(SPECIALIST_B);
+    expect(result.hold.appointmentId).toBeTruthy();
 
     const oldHold = await prisma.bookingHold.findUniqueOrThrow({ where: { id: original.id } });
     expect(oldHold.status).toBe('cancelled');
@@ -189,7 +189,7 @@ describe('rescheduleBookingHold', () => {
     // department, so creating the replacement fails before the original is touched.
     const result = await rescheduleBookingHold({
       currentHoldId: original.id,
-      specialistOpenemrUuid: 'nonexistent-practitioner',
+      specialistId: 'nonexistent-practitioner',
       departmentId,
       startAt: new Date('2031-03-06T09:00:00.000Z'),
       endAt: new Date('2031-03-06T09:20:00.000Z'),
@@ -201,7 +201,7 @@ describe('rescheduleBookingHold', () => {
 
     const stillThere = await prisma.bookingHold.findUniqueOrThrow({ where: { id: original.id } });
     expect(stillThere.status).toBe('confirmed');
-    expect(stillThere.practitionerOpenemrId).toBe(SPECIALIST_A);
+    expect(stillThere.practitionerId).toBe(SPECIALIST_A);
   });
 
   // Pay-at-clinic is off by default (online payment is required), so a cash payment that is still
@@ -238,7 +238,7 @@ describe('rescheduleBookingHold', () => {
         if (!result.ok) throw new Error('unreachable');
         expect(result.paymentRequired).toBe(false);
         expect(result.hold.status).toBe('confirmed');
-        expect(result.hold.openemrAppointmentId).toBeTruthy();
+        expect(result.hold.appointmentId).toBeTruthy();
 
         const payments = await prisma.payment.findMany({ where: { bookingHoldId: { in: [original.id, result.hold.id] } } });
         expect(payments).toHaveLength(1);
@@ -262,7 +262,7 @@ describe('rescheduleBookingHold', () => {
       if (!result.ok) throw new Error('unreachable');
       expect(result.paymentRequired).toBe(true);
       expect(result.hold.status).not.toBe('confirmed');
-      expect(result.hold.openemrAppointmentId).toBeFalsy();
+      expect(result.hold.appointmentId).toBeFalsy();
     });
   });
 
@@ -275,13 +275,13 @@ describe('rescheduleBookingHold', () => {
     it('does not confirm a visit that has not been paid for', async () => {
       const original = await createConfirmedPaidHold(at('01'), at('01', '09:20'), { method: 'card_mock', status: 'pending' });
       const payBy = new Date(Date.now() + 90 * 60_000);
-      await prisma.bookingHold.update({ where: { id: original.id }, data: { status: 'pending_payment', openemrAppointmentId: null, holdExpiresAt: payBy } });
+      await prisma.bookingHold.update({ where: { id: original.id }, data: { status: 'pending_payment', appointmentId: null, holdExpiresAt: payBy } });
 
       const result = await move(original.id, '02');
       if (!result.ok) throw new Error(result.reason);
       expect(result.paymentRequired).toBe(true);
       expect(result.hold.status).toBe('held');
-      expect(result.hold.openemrAppointmentId).toBeFalsy();
+      expect(result.hold.appointmentId).toBeFalsy();
       expect(result.hold.servicePriceSnapshot).toBe(1500);
       expect(Math.abs(result.hold.holdExpiresAt.getTime() - payBy.getTime())).toBeLessThan(1000);
       const old = await prisma.payment.findFirstOrThrow({ where: { bookingHoldId: original.id } });
@@ -316,11 +316,11 @@ describe('rescheduleBookingHold', () => {
     it('keeps an auto-assigned doctor that patients may not pick themselves', async () => {
       const original = await createConfirmedPaidHold(at('07'), at('07', '09:20'));
       await prisma.bookingHold.update({ where: { id: original.id }, data: { assignmentMode: 'AUTO' } });
-      const autoOnly = { where: { branchId, specialistOpenemrUuid: SPECIALIST_A } };
+      const autoOnly = { where: { branchId, specialistId: SPECIALIST_A } };
       await prisma.practitionerOffering.updateMany({ ...autoOnly, data: { allowPatientChoice: false } });
       try {
         const result = await move(original.id, '08');
-        expect(result).toMatchObject({ ok: true, hold: { practitionerOpenemrId: SPECIALIST_A, assignmentMode: 'AUTO', status: 'confirmed' } });
+        expect(result).toMatchObject({ ok: true, hold: { practitionerId: SPECIALIST_A, assignmentMode: 'AUTO', status: 'confirmed' } });
       } finally {
         await prisma.practitionerOffering.updateMany({ ...autoOnly, data: { allowPatientChoice: true } });
       }
@@ -334,7 +334,7 @@ describe('rescheduleBookingHold', () => {
     await prisma.serviceBranch.create({ data: { serviceId: dearer.id, branchId, active: true, publishedOnWeb: true } });
     await prisma.serviceDepartment.create({ data: { serviceId: dearer.id, departmentId, isPrimary: true, active: true } });
     await prisma.practitionerOffering.create({
-      data: { specialistOpenemrUuid: SPECIALIST_A, serviceId: dearer.id, departmentId, branchId, active: true, publishedOnWeb: true, allowAutoAssignment: true, allowPatientChoice: true },
+      data: { specialistId: SPECIALIST_A, serviceId: dearer.id, departmentId, branchId, active: true, publishedOnWeb: true, allowAutoAssignment: true, allowPatientChoice: true },
     });
     try {
       const original = await createConfirmedPaidHold(new Date('2031-05-03T09:00:00.000Z'), new Date('2031-05-03T09:20:00.000Z'));
@@ -342,7 +342,7 @@ describe('rescheduleBookingHold', () => {
         currentHoldId: original.id,
         serviceId: dearer.id,
         departmentId,
-        specialistOpenemrUuid: SPECIALIST_A,
+        specialistId: SPECIALIST_A,
         startAt: new Date('2031-05-04T09:00:00.000Z'),
         endAt: new Date('2031-05-04T09:20:00.000Z'),
         actor: 'staff:integration-test',

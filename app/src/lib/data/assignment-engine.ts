@@ -23,7 +23,7 @@ export type AssignmentReason =
   | 'stable_tiebreaker';
 
 export type AssignmentCandidate = {
-  specialistOpenemrUuid: string;
+  specialistId: string;
   practitionerOfferingId: string;
   assignmentPriority: number;
   assignmentPriorityTier: AssignmentPriorityTier;
@@ -95,8 +95,8 @@ export function rankAutoAssignmentCandidates(
   const sorted = [...pool].sort((a, b) => {
     // 1. Continuity for follow-ups.
     if (previousUuid) {
-      const aPrev = a.specialistOpenemrUuid === previousUuid ? 0 : 1;
-      const bPrev = b.specialistOpenemrUuid === previousUuid ? 0 : 1;
+      const aPrev = a.specialistId === previousUuid ? 0 : 1;
+      const bPrev = b.specialistId === previousUuid ? 0 : 1;
       if (aPrev !== bPrev) return aPrev - bPrev;
     }
 
@@ -120,7 +120,7 @@ export function rankAutoAssignmentCandidates(
     }
 
     // 5. Total order, independent of database row order.
-    return a.specialistOpenemrUuid.localeCompare(b.specialistOpenemrUuid);
+    return a.specialistId.localeCompare(b.specialistId);
   });
 
   return sorted.map((candidate) => ({
@@ -142,7 +142,7 @@ function reasonFor(
   previousUuid: string | null | undefined,
   rules: AssignmentRules,
 ): AssignmentReason {
-  if (previousUuid && candidate.specialistOpenemrUuid === previousUuid) return 'previous_doctor';
+  if (previousUuid && candidate.specialistId === previousUuid) return 'previous_doctor';
 
   const others = pool.filter((c) => c.practitionerOfferingId !== candidate.practitionerOfferingId);
   if (others.length === 0) return 'stable_tiebreaker';

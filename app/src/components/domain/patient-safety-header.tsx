@@ -54,7 +54,7 @@ export function PatientSafetyHeader({
   const identity = [
     patient?.sex ? SEX_LABEL[patient.sex] : null,
     age !== null ? `${age}` : null,
-    civilIdLast4 ? `Civil ID ${maskCivilId(civilIdLast4)}` : patient ? `MRN ${maskIdentifier(patient.openemrPid ?? patient.id)}` : null,
+    civilIdLast4 ? `Civil ID ${maskCivilId(civilIdLast4)}` : patient ? `MRN ${maskIdentifier(patient.mrn ?? patient.id)}` : null,
     canSeeWallet && walletBalanceMinor !== undefined
       ? `Wallet ${formatCurrency(walletBalanceMinor, currency)}`
       : null,

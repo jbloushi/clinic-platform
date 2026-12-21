@@ -13,7 +13,7 @@ export type BookingEntryPath = 'SERVICE_PATH' | 'DOCTOR_PATH';
 export type BookingSelection = {
   branchSlug: string;
   serviceId?: string;
-  specialistOpenemrUuid?: string;
+  specialistId?: string;
   start?: string;
   end?: string;
 };
@@ -23,7 +23,7 @@ export function selectionToParams(selection: Partial<BookingSelection>): URLSear
   const params = new URLSearchParams();
   if (selection.branchSlug) params.set('branch', selection.branchSlug);
   if (selection.serviceId) params.set('service', selection.serviceId);
-  if (selection.specialistOpenemrUuid) params.set('practitioner', selection.specialistOpenemrUuid);
+  if (selection.specialistId) params.set('practitioner', selection.specialistId);
   if (selection.start) params.set('start', selection.start);
   if (selection.end) params.set('end', selection.end);
   return params;

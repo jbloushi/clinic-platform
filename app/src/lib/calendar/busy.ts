@@ -14,7 +14,7 @@ import { driverFor } from './drivers';
 const LIVE_CHECK_STALE_MS = 3 * 60_000;
 const LIVE_CHECK_TIMEOUT_MS = 4_000;
 
-const activeInbound = (uuid: string) => ({ specialistOpenemrUuid: uuid, status: 'active', syncInbound: true });
+const activeInbound = (uuid: string) => ({ specialistId: uuid, status: 'active', syncInbound: true });
 
 /** Mark slots overlapping the doctor's external busy time as unavailable. */
 export async function applyExternalBusy(slots: Slot[], specialistUuid: string): Promise<Slot[]> {

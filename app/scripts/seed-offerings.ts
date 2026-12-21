@@ -83,9 +83,9 @@ async function linkDoctorsToBranches(ids: Map<string, string>) {
       const branchId = branchIdBySlug.get(slug);
       if (!branchId || DRY_RUN) continue;
       await prisma.practitionerBranch.upsert({
-        where: { specialistOpenemrUuid_branchId: { specialistOpenemrUuid: uuid, branchId } },
+        where: { specialistId_branchId: { specialistId: uuid, branchId } },
         update: { active: true },
-        create: { specialistOpenemrUuid: uuid, branchId },
+        create: { specialistId: uuid, branchId },
       });
     }
   }
@@ -95,9 +95,9 @@ async function seedOfferings(ids: Map<string, string>) {
   const practitionerBranches = await prisma.practitionerBranch.findMany({ where: { active: true } });
   const branchesByUuid = new Map<string, string[]>();
   for (const row of practitionerBranches) {
-    const arr = branchesByUuid.get(row.specialistOpenemrUuid) ?? [];
+    const arr = branchesByUuid.get(row.specialistId) ?? [];
     arr.push(row.branchId);
-    branchesByUuid.set(row.specialistOpenemrUuid, arr);
+    branchesByUuid.set(row.specialistId, arr);
   }
 
   let created = 0;
@@ -123,8 +123,8 @@ async function seedOfferings(ids: Map<string, string>) {
       for (const service of services) {
         const exists = await prisma.practitionerOffering.findUnique({
           where: {
-            specialistOpenemrUuid_serviceId_departmentId_branchId: {
-              specialistOpenemrUuid: uuid,
+            specialistId_serviceId_departmentId_branchId: {
+              specialistId: uuid,
               serviceId: service.id,
               departmentId: department.id,
               branchId,
@@ -139,7 +139,7 @@ async function seedOfferings(ids: Map<string, string>) {
         }
         try {
           await createPractitionerOffering({
-            specialistOpenemrUuid: uuid,
+            specialistId: uuid,
             serviceId: service.id,
             departmentId: department.id,
             branchId,

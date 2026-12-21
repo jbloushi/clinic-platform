@@ -22,8 +22,8 @@ export default async function DoctorSchedulePage({ searchParams }: { searchParam
   let error: string | null = null;
 
   try {
-    if (staff.openemrUserId) {
-      practitioner = await dp.getPractitionerById(staff.openemrUserId);
+    if (staff.practitionerId) {
+      practitioner = await dp.getPractitionerById(staff.practitionerId);
     } else {
       // Fallback: pick the first active practitioner so the demo has something to display.
       const list = await dp.getPractitioners({ activeOnly: true });

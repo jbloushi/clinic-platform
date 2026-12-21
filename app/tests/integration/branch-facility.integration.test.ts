@@ -17,11 +17,11 @@ describe('ensureBranchFacility', () => {
       data: { slug, nameEn: 'Auto Facility Branch', nameAr: 'فرع تجريبي', areaEn: 'Salmiya', areaAr: 'السالمية', published: false },
     });
     branchId = branch.id;
-    expect(branch.openemrFacilityId).toBeNull();
+    expect(branch.facilityId).toBeNull();
 
     const first = await ensureBranchFacility(branch.id);
     expect(first).toEqual(expect.any(Number));
-    expect((await prisma.branch.findUniqueOrThrow({ where: { id: branch.id } })).openemrFacilityId).toBe(first);
+    expect((await prisma.branch.findUniqueOrThrow({ where: { id: branch.id } })).facilityId).toBe(first);
 
     // Asking again keeps the same location rather than making another.
     expect(await ensureBranchFacility(branch.id)).toBe(first);

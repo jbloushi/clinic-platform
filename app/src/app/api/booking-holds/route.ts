@@ -11,7 +11,7 @@ import {
 /**
  * Create a real, overlap-safe `BookingHold` for either patient journey.
  *
- * `specialistOpenemrUuid` present → doctor-path (patient-selected offering).
+ * `specialistId` present → doctor-path (patient-selected offering).
  * Absent → service-path (auto-assignment ranks the eligible pool and reserves
  * the best available candidate). Both converge on the same engine
  * (`booking-hold-engine.ts`), so this route is only request validation and
@@ -29,12 +29,12 @@ const bodySchema = z
     start: z.string().datetime(),
     end: z.string().datetime(),
     reason: z.string().optional(),
-    specialistOpenemrUuid: z.string().min(1).optional(),
+    specialistId: z.string().min(1).optional(),
     bookingEntryPath: z.enum(['SERVICE_PATH', 'DOCTOR_PATH']),
     followUpFromBookingId: z.string().min(1).optional(),
   })
-  .refine((body) => !body.specialistOpenemrUuid || body.departmentId, {
-    message: 'departmentId is required when specialistOpenemrUuid is set',
+  .refine((body) => !body.specialistId || body.departmentId, {
+    message: 'departmentId is required when specialistId is set',
     path: ['departmentId'],
   });
 
@@ -46,7 +46,12 @@ const bodySchema = z
 export async function POST(req: NextRequest) {
   const session = await getSession();
 
-  const parsed = bodySchema.safeParse(await req.json().catch(() => ({})));
+  // A booking page that was already open before the rename still sends the old name.
+  const raw = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+  if (raw && raw.specialistId === undefined && typeof raw.specialistOpenemrUuid === 'string') {
+    raw.specialistId = raw.specialistOpenemrUuid;
+  }
+  const parsed = bodySchema.safeParse(raw);
   if (!parsed.success) return NextResponse.json({ error: 'invalid_input' }, { status: 400 });
   const data = parsed.data;
 
@@ -90,10 +95,10 @@ export async function POST(req: NextRequest) {
   };
 
   const result =
-    data.specialistOpenemrUuid && data.departmentId
+    data.specialistId && data.departmentId
       ? await createPractitionerSelectedBookingHold({
           ...engineInput,
-          specialistOpenemrUuid: data.specialistOpenemrUuid,
+          specialistId: data.specialistId,
           departmentId: data.departmentId,
         })
       : await createAutoAssignedBookingHold(engineInput);
@@ -113,7 +118,7 @@ export async function POST(req: NextRequest) {
       target: result.hold.id,
       metadata: JSON.stringify({
         assignmentMode: result.hold.assignmentMode,
-        practitionerOpenemrId: result.hold.practitionerOpenemrId,
+        practitionerId: result.hold.practitionerId,
       }),
     },
   });
@@ -121,7 +126,7 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({
     ok: true,
     holdId: result.hold.id,
-    practitionerId: result.hold.practitionerOpenemrId,
+    practitionerId: result.hold.practitionerId,
     practitionerName: result.hold.practitionerNameSnapshot,
     holdExpiresAt: result.hold.holdExpiresAt,
     priceMinor: result.hold.servicePriceSnapshot,

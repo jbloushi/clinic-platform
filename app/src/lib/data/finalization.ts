@@ -23,7 +23,7 @@ export type FinalizeResult =
 
 /**
  * Verifies payment, then writes the appointment. Never re-runs the EMR call once a
- * `confirmed` hold already carries an `openemrAppointmentId` — that pairing is
+ * `confirmed` hold already carries an `appointmentId` — that pairing is
  * the idempotency check, not a status flag alone, so a hold that somehow
  * reached `confirmed` without an appointment id (shouldn't happen, but cheap
  * to guard) still gets one attempt.
@@ -32,7 +32,7 @@ export async function finalizeBooking(holdId: string): Promise<FinalizeResult> {
   const hold = await prisma.bookingHold.findUnique({ where: { id: holdId } });
   if (!hold) return { ok: false, reason: 'hold_not_found' };
 
-  if (hold.status === 'confirmed' && hold.openemrAppointmentId) {
+  if (hold.status === 'confirmed' && hold.appointmentId) {
     return { ok: true, hold };
   }
   if (hold.status === 'cancelled' || hold.status === 'expired') {
@@ -63,17 +63,17 @@ export async function finalizeBooking(holdId: string): Promise<FinalizeResult> {
   if (!hold.patientIdentityId) {
     return await failFinalization(hold, 'missing_patient_identity');
   }
-  const openemrPatientUuid = await ensureEmrPatientIdForBooking({ patientIdentityId: hold.patientIdentityId, dependentId: hold.dependentId }).catch(() => null);
-  if (!openemrPatientUuid) {
+  const chartPatientId = await ensureEmrPatientIdForBooking({ patientIdentityId: hold.patientIdentityId, dependentId: hold.dependentId }).catch(() => null);
+  if (!chartPatientId) {
     return await failFinalization(hold, 'patient_registration_failed');
   }
 
   const dp = getDataProvider();
   try {
     const appt = await dp.createAppointment({
-      patientId: openemrPatientUuid,
-      practitionerId: hold.practitionerOpenemrId,
-      facilityId: hold.openemrFacilityId ?? undefined,
+      patientId: chartPatientId,
+      practitionerId: hold.practitionerId,
+      facilityId: hold.facilityId ?? undefined,
       start: hold.startAt.toISOString(),
       end: hold.endAt.toISOString(),
       reason: hold.reason ?? undefined,
@@ -82,10 +82,10 @@ export async function finalizeBooking(holdId: string): Promise<FinalizeResult> {
 
     const confirmed = await prisma.bookingHold.update({
       where: { id: hold.id },
-      data: { status: 'confirmed', openemrAppointmentId: appt.id },
+      data: { status: 'confirmed', appointmentId: appt.id },
     });
     await prisma.bookingChange.create({
-      data: { bookingId: hold.id, type: 'CONFIRMED', newData: { openemrAppointmentId: appt.id } },
+      data: { bookingId: hold.id, type: 'CONFIRMED', newData: { appointmentId: appt.id } },
     });
     // Only this branch transitions a hold to confirmed, so the message goes out
     // once per booking even though finalizeBooking itself is retried.

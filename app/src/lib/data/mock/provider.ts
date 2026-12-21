@@ -78,7 +78,7 @@ const seedFacilities = (): Facility[] => [
 
 const seedPatients = (): Patient[] => Array.from({ length: 25 }, (_, index) => ({
   id: `mock-patient-${index + 1}`,
-  openemrPid: String(1000 + index),
+  mrn: String(1000 + index),
   firstName: `Patient${index + 1}`,
   lastName: 'Synthetic',
   mobile: `+9655000${String(index).padStart(4, '0')}`,
@@ -144,12 +144,12 @@ function hydrate(): Promise<void> {
   store.hydrated ??= (async () => {
     try {
       const identities = await prisma.patientIdentity.findMany({
-        where: { openemrPatientUuid: { startsWith: 'mock-patient-' } },
+        where: { chartPatientId: { startsWith: 'mock-patient-' } },
       });
       for (const identity of identities) {
-        if (patients.some((p) => p.id === identity.openemrPatientUuid)) continue;
+        if (patients.some((p) => p.id === identity.chartPatientId)) continue;
         patients.push({
-          id: identity.openemrPatientUuid!,
+          id: identity.chartPatientId!,
           firstName: identity.firstName ?? 'Patient',
           lastName: identity.lastName ?? '',
           mobile: identity.mobile,
@@ -158,7 +158,7 @@ function hydrate(): Promise<void> {
         } as Patient);
       }
       const holds = await prisma.bookingHold.findMany({
-        where: { status: 'confirmed', openemrAppointmentId: { startsWith: 'mock-appointment-' } },
+        where: { status: 'confirmed', appointmentId: { startsWith: 'mock-appointment-' } },
       });
       const holdIdentities = new Map(
         (
@@ -175,15 +175,15 @@ function hydrate(): Promise<void> {
         ).map((d) => [d.id, d]),
       );
       for (const hold of holds) {
-        if (appointments.some((a) => a.id === hold.openemrAppointmentId)) continue;
+        if (appointments.some((a) => a.id === hold.appointmentId)) continue;
         const dependent = hold.dependentId ? holdDependents.get(hold.dependentId) : undefined;
-        const practitioner = practitioners.find((p) => p.id === hold.practitionerOpenemrId);
+        const practitioner = practitioners.find((p) => p.id === hold.practitionerId);
         const identity = hold.patientIdentityId ? holdIdentities.get(hold.patientIdentityId) : undefined;
         appointments.push({
-          id: hold.openemrAppointmentId!,
-          patientId: dependent ? (dependent.openemrPatientUuid ?? `dependent-${dependent.id}`) : (identity?.openemrPatientUuid ?? `identity-${hold.patientIdentityId}`),
+          id: hold.appointmentId!,
+          patientId: dependent ? (dependent.chartPatientId ?? `dependent-${dependent.id}`) : (identity?.chartPatientId ?? `identity-${hold.patientIdentityId}`),
           patientName: dependent ? `${dependent.firstName} ${dependent.lastName}` : identity ? [identity.firstName, identity.lastName].filter(Boolean).join(' ') : undefined,
-          practitionerId: hold.practitionerOpenemrId,
+          practitionerId: hold.practitionerId,
           practitionerName: practitioner ? `${practitioner.title} ${practitioner.firstName} ${practitioner.lastName}` : undefined,
           start: hold.startAt.toISOString(),
           end: hold.endAt.toISOString(),
@@ -242,7 +242,7 @@ export const mockProvider: DataProvider = {
     // Random rather than sequential: the in-memory roster resets when the dev
     // server restarts, but PatientIdentity rows in the platform DB survive it.
     // A counter would hand out ids already claimed by an earlier session and
-    // collide on PatientIdentity.openemrPatientUuid — OpenEMR issues UUIDs that
+    // collide on PatientIdentity.chartPatientId — real ids are UUIDs that
     // never repeat, so mock ids shouldn't either.
     const patient: Patient = {
       ...data,

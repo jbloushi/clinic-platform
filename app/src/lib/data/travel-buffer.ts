@@ -5,10 +5,10 @@ import { prisma } from '@/lib/db';
  * branches. Per-doctor override wins; a missing override row falls back to
  * the clinic-wide default on AssignmentSettings.
  */
-export async function getTravelBufferMinutes(specialistOpenemrUuid: string): Promise<number> {
+export async function getTravelBufferMinutes(specialistId: string): Promise<number> {
   const [override, settings] = await Promise.all([
     prisma.practitionerTravelBuffer.findUnique({
-      where: { specialistOpenemrUuid },
+      where: { specialistId },
       select: { bufferMinutes: true },
     }),
     prisma.assignmentSettings.findUnique({
@@ -47,16 +47,16 @@ export function applyTravelBuffer(elsewhereRanges: EpochRange[], bufferMinutes: 
  * staff (not through online booking) has no BookingHold row and won't be buffered against.
  */
 export async function getCrossBranchBufferRanges(
-  specialistOpenemrUuid: string,
+  specialistId: string,
   targetBranchId: string,
   from: Date,
   to: Date,
 ): Promise<EpochRange[]> {
   const [bufferMinutes, holds] = await Promise.all([
-    getTravelBufferMinutes(specialistOpenemrUuid),
+    getTravelBufferMinutes(specialistId),
     prisma.bookingHold.findMany({
       where: {
-        practitionerOpenemrId: specialistOpenemrUuid,
+        practitionerId: specialistId,
         branchId: { not: targetBranchId },
         status: { in: ['held', 'pending_payment', 'confirmed'] },
         startAt: { lt: to },

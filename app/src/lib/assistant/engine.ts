@@ -509,7 +509,7 @@ async function advanceBooking(c: Ctx): Promise<void> {
 
   let departmentId: string | undefined;
   if (d.doctorUuid) {
-    const doctorOfferings = bookable.filter((o) => o.specialistOpenemrUuid === d.doctorUuid && o.allowPatientChoice);
+    const doctorOfferings = bookable.filter((o) => o.specialistId === d.doctorUuid && o.allowPatientChoice);
     if (doctorOfferings.length === 0) {
       const doctor = cat.doctors.find((x) => x.id === d.doctorUuid);
       d.doctorUuid = undefined;
@@ -679,7 +679,7 @@ async function choosableDoctors(c: Ctx): Promise<string[]> {
   const offerings = await listPractitionerOfferings({ branchId: branch.id, activeOnly: true, publishedOnly: true });
   const ids = offerings
     .filter((o) => o.departmentId === departmentId && o.allowPatientChoice && (!d.serviceId || o.serviceId === d.serviceId))
-    .map((o) => o.specialistOpenemrUuid)
+    .map((o) => o.specialistId)
     .filter((id): id is string => Boolean(id) && c.cat.doctors.some((x) => x.id === id));
   return [...new Set(ids)];
 }
@@ -834,7 +834,7 @@ async function createBooking(c: Ctx, identityId: string): Promise<void> {
     bookingEntryPath: (s.draft.doctorUuid ? 'DOCTOR_PATH' : 'SERVICE_PATH') as 'DOCTOR_PATH' | 'SERVICE_PATH',
   };
   const result: CreateHoldResult = option.allowPatientChoice
-    ? await createPractitionerSelectedBookingHold({ ...input, specialistOpenemrUuid: option.doctorUuid, departmentId: option.departmentId })
+    ? await createPractitionerSelectedBookingHold({ ...input, specialistId: option.doctorUuid, departmentId: option.departmentId })
     : await createAutoAssignedBookingHold(input);
 
   if (!result.ok) return onHoldFailure(c, result);
@@ -902,7 +902,7 @@ async function upcomingHolds(mobile: string): Promise<BookingHold[]> {
 }
 
 function describeHold(c: Ctx, h: BookingHold): string {
-  const doctor = c.cat.doctors.find((d) => d.id === h.practitionerOpenemrId);
+  const doctor = c.cat.doctors.find((d) => d.id === h.practitionerId);
   const branch = c.cat.branches.find((b) => b.id === h.branchId);
   return R.bookingLine(c.lang, {
     doctor: doctor ? doctorLabel(doctor, c.lang) : h.practitionerNameSnapshot ?? (c.lang === 'ar' ? 'الطبيب' : 'your doctor'),
@@ -971,7 +971,7 @@ async function selectManaged(c: Ctx, hold: BookingHold): Promise<void> {
     serviceId: hold.serviceId,
     departmentSlug: c.cat.departments.find((d) => d.id === offering?.departmentId)?.slug,
     // Keep the same doctor when patients may choose one; otherwise the pool re-assigns.
-    doctorUuid: offering?.allowPatientChoice ? hold.practitionerOpenemrId : undefined,
+    doctorUuid: offering?.allowPatientChoice ? hold.practitionerId : undefined,
   };
   mergeDraft(c);
   return advanceBooking(c);
@@ -1021,7 +1021,7 @@ async function doReschedule(c: Ctx): Promise<void> {
     branchId: branch.id,
     serviceId: option.serviceId,
     departmentId: option.departmentId,
-    specialistOpenemrUuid: option.allowPatientChoice ? option.doctorUuid : null,
+    specialistId: option.allowPatientChoice ? option.doctorUuid : null,
     startAt: new Date(option.start),
     endAt: new Date(option.end),
     actor: `patient:${identity.id}`,

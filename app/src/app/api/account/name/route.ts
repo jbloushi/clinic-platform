@@ -24,7 +24,7 @@ export async function PUT(req: NextRequest) {
 
   const identity = await prisma.patientIdentity.findUnique({
     where: { id: session.patient.id },
-    select: { firstName: true, lastName: true, openemrPatientUuid: true },
+    select: { firstName: true, lastName: true, chartPatientId: true },
   });
   if (!identity) return NextResponse.json({ error: 'auth_required' }, { status: 401 });
 

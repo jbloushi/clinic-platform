@@ -134,8 +134,8 @@ async function checkPractitionerBranches() {
   const links = await prisma.practitionerBranch.count({ where: { active: true } });
   const distinct = await prisma.practitionerBranch.findMany({
     where: { active: true },
-    distinct: ['specialistOpenemrUuid'],
-    select: { specialistOpenemrUuid: true },
+    distinct: ['specialistId'],
+    select: { specialistId: true },
   });
 
   counted('practitionerBranch', 0);
@@ -203,8 +203,8 @@ async function deriveOfferings() {
       // prevent.
       const assigned = await prisma.practitionerBranch.findUnique({
         where: {
-          specialistOpenemrUuid_branchId: {
-            specialistOpenemrUuid: link.specialistOpenemrUuid,
+          specialistId_branchId: {
+            specialistId: link.specialistId,
             branchId: branch.branchId,
           },
         },
@@ -212,15 +212,15 @@ async function deriveOfferings() {
       });
       if (!assigned?.active) {
         report.ambiguous.push(
-          `Skipped offering for ${link.specialistOpenemrUuid} at branch ${branch.branchId}: the doctor is not assigned there.`,
+          `Skipped offering for ${link.specialistId} at branch ${branch.branchId}: the doctor is not assigned there.`,
         );
         continue;
       }
 
       const exists = await prisma.practitionerOffering.findUnique({
         where: {
-          specialistOpenemrUuid_serviceId_departmentId_branchId: {
-            specialistOpenemrUuid: link.specialistOpenemrUuid,
+          specialistId_serviceId_departmentId_branchId: {
+            specialistId: link.specialistId,
             serviceId: link.serviceId,
             departmentId: primary.departmentId,
             branchId: branch.branchId,
@@ -232,7 +232,7 @@ async function deriveOfferings() {
       if (!DRY_RUN) {
         await prisma.practitionerOffering.create({
           data: {
-            specialistOpenemrUuid: link.specialistOpenemrUuid,
+            specialistId: link.specialistId,
             serviceId: link.serviceId,
             departmentId: primary.departmentId,
             branchId: branch.branchId,

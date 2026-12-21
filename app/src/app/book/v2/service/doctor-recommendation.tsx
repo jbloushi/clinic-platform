@@ -122,7 +122,7 @@ export function DoctorRecommendationStep({
           serviceId: service.id,
           departmentId: doctor.departmentId,
           branchId,
-          specialistOpenemrUuid: doctor.uuid,
+          specialistId: doctor.uuid,
           start: slot.start,
           end: slot.end,
           bookingEntryPath: 'SERVICE_PATH',

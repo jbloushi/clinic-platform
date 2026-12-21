@@ -26,7 +26,7 @@ export default async function DoctorCalendarPage({ searchParams }: { searchParam
   const flash = q.connected ? MESSAGES[`connected=${q.connected}`] : q.error ? MESSAGES[`error=${q.error}`] : undefined;
   const [rows, doctor] = specialist
     ? await Promise.all([
-        prisma.calendarConnection.findMany({ where: { specialistOpenemrUuid: specialist }, orderBy: { createdAt: 'asc' } }),
+        prisma.calendarConnection.findMany({ where: { specialistId: specialist }, orderBy: { createdAt: 'asc' } }),
         getDataProvider().getPractitionerById(specialist).catch(() => null),
       ])
     : [[], null];

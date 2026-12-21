@@ -11,7 +11,7 @@ const bodySchema = z.object({
   serviceId: z.string().min(1).optional(),
   departmentId: z.string().min(1).optional(),
   // absent = keep current doctor; null = auto-reassign; string = named pick
-  specialistOpenemrUuid: z.string().min(1).nullable().optional(),
+  specialistId: z.string().min(1).nullable().optional(),
   reason: z.string().optional(),
 });
 
@@ -38,7 +38,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (!staffMayChange && !isOwner) return NextResponse.json({ error: 'not_found' }, { status: 404 });
 
   const data = parsed.data;
-  if (data.specialistOpenemrUuid && !data.departmentId) {
+  if (data.specialistId && !data.departmentId) {
     return NextResponse.json({ error: 'department_required_for_named_doctor' }, { status: 400 });
   }
 
@@ -49,7 +49,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     branchId: data.branchId,
     serviceId: data.serviceId,
     departmentId: data.departmentId,
-    specialistOpenemrUuid: data.specialistOpenemrUuid,
+    specialistId: data.specialistId,
     startAt: new Date(data.start),
     endAt: new Date(data.end),
     reason: data.reason,

@@ -6,7 +6,7 @@ import { doctorFullName } from '@/lib/specialist-meta';
 type HoldLike = {
   branchId: string | null;
   serviceId: string;
-  practitionerOpenemrId: string;
+  practitionerId: string;
   branchNameSnapshot: string | null;
   serviceNameSnapshot: string | null;
   practitionerNameSnapshot: string | null;
@@ -22,7 +22,7 @@ export async function holdLabels(hold: HoldLike, locale: Locale) {
   // The doctor record is needed in both languages: its specialty colours the
   // avatar, which otherwise fell back to a name hash on the details and review
   // steps and changed colour mid-booking.
-  const doctorRecord = getDataProvider().getPractitionerById(hold.practitionerOpenemrId).catch(() => null);
+  const doctorRecord = getDataProvider().getPractitionerById(hold.practitionerId).catch(() => null);
   const snapshot = {
     doctor: hold.practitionerNameSnapshot ?? undefined,
     branch: hold.branchNameSnapshot ?? undefined,

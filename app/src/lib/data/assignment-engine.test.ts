@@ -6,9 +6,9 @@ import {
   type AssignmentCandidate,
 } from './assignment-engine';
 
-function candidate(over: Partial<AssignmentCandidate> & { specialistOpenemrUuid: string }): AssignmentCandidate {
+function candidate(over: Partial<AssignmentCandidate> & { specialistId: string }): AssignmentCandidate {
   return {
-    practitionerOfferingId: `offering-${over.specialistOpenemrUuid}`,
+    practitionerOfferingId: `offering-${over.specialistId}`,
     assignmentPriority: 100,
     assignmentPriorityTier: 'NORMAL',
     activeLoad: 0,
@@ -25,33 +25,33 @@ describe('rankAutoAssignmentCandidates', () => {
   it('prefers the previous doctor for a follow-up even when others rank higher', () => {
     const ranked = rankAutoAssignmentCandidates(
       [
-        candidate({ specialistOpenemrUuid: 'a', assignmentPriority: 1, activeLoad: 0 }),
-        candidate({ specialistOpenemrUuid: 'b', assignmentPriority: 900, activeLoad: 99 }),
+        candidate({ specialistId: 'a', assignmentPriority: 1, activeLoad: 0 }),
+        candidate({ specialistId: 'b', assignmentPriority: 900, activeLoad: 99 }),
       ],
       { previousPractitionerUuid: 'b', isFollowUp: true },
     );
 
-    expect(ranked[0].specialistOpenemrUuid).toBe('b');
+    expect(ranked[0].specialistId).toBe('b');
     expect(ranked[0].reason).toBe('previous_doctor');
   });
 
   it('ignores the previous doctor when the booking is not a follow-up', () => {
     const ranked = rankAutoAssignmentCandidates(
       [
-        candidate({ specialistOpenemrUuid: 'a', assignmentPriority: 1 }),
-        candidate({ specialistOpenemrUuid: 'b', assignmentPriority: 900 }),
+        candidate({ specialistId: 'a', assignmentPriority: 1 }),
+        candidate({ specialistId: 'b', assignmentPriority: 900 }),
       ],
       { previousPractitionerUuid: 'b', isFollowUp: false },
     );
 
-    expect(ranked[0].specialistOpenemrUuid).toBe('a');
+    expect(ranked[0].specialistId).toBe('a');
   });
 
   it('ignores the previous doctor when the rule is disabled', () => {
     const ranked = rankAutoAssignmentCandidates(
       [
-        candidate({ specialistOpenemrUuid: 'a', assignmentPriority: 1 }),
-        candidate({ specialistOpenemrUuid: 'b', assignmentPriority: 900 }),
+        candidate({ specialistId: 'a', assignmentPriority: 1 }),
+        candidate({ specialistId: 'b', assignmentPriority: 900 }),
       ],
       {
         previousPractitionerUuid: 'b',
@@ -60,38 +60,38 @@ describe('rankAutoAssignmentCandidates', () => {
       },
     );
 
-    expect(ranked[0].specialistOpenemrUuid).toBe('a');
+    expect(ranked[0].specialistId).toBe('a');
   });
 
   it('ranks preferred above normal regardless of the numeric priority', () => {
     const ranked = rankAutoAssignmentCandidates([
-      candidate({ specialistOpenemrUuid: 'normal', assignmentPriorityTier: 'NORMAL', assignmentPriority: 1 }),
-      candidate({ specialistOpenemrUuid: 'preferred', assignmentPriorityTier: 'PREFERRED', assignmentPriority: 900 }),
+      candidate({ specialistId: 'normal', assignmentPriorityTier: 'NORMAL', assignmentPriority: 1 }),
+      candidate({ specialistId: 'preferred', assignmentPriorityTier: 'PREFERRED', assignmentPriority: 900 }),
     ]);
 
-    expect(ranked.map((r) => r.specialistOpenemrUuid)).toEqual(['preferred', 'normal']);
+    expect(ranked.map((r) => r.specialistId)).toEqual(['preferred', 'normal']);
   });
 
   it('drops backup doctors entirely while a non-backup one exists', () => {
     const ranked = rankAutoAssignmentCandidates([
-      candidate({ specialistOpenemrUuid: 'backup', assignmentPriorityTier: 'BACKUP', assignmentPriority: 1 }),
-      candidate({ specialistOpenemrUuid: 'normal', assignmentPriorityTier: 'NORMAL', assignmentPriority: 900 }),
+      candidate({ specialistId: 'backup', assignmentPriorityTier: 'BACKUP', assignmentPriority: 1 }),
+      candidate({ specialistId: 'normal', assignmentPriorityTier: 'NORMAL', assignmentPriority: 900 }),
     ]);
 
-    expect(ranked.map((r) => r.specialistOpenemrUuid)).toEqual(['normal']);
+    expect(ranked.map((r) => r.specialistId)).toEqual(['normal']);
   });
 
   it('falls back to backup doctors when nobody else is eligible', () => {
     const ranked = rankAutoAssignmentCandidates([
-      candidate({ specialistOpenemrUuid: 'backup', assignmentPriorityTier: 'BACKUP' }),
+      candidate({ specialistId: 'backup', assignmentPriorityTier: 'BACKUP' }),
     ]);
 
-    expect(ranked.map((r) => r.specialistOpenemrUuid)).toEqual(['backup']);
+    expect(ranked.map((r) => r.specialistId)).toEqual(['backup']);
   });
 
   it('returns nothing when only backups remain and backups are disallowed', () => {
     const ranked = rankAutoAssignmentCandidates(
-      [candidate({ specialistOpenemrUuid: 'backup', assignmentPriorityTier: 'BACKUP' })],
+      [candidate({ specialistId: 'backup', assignmentPriorityTier: 'BACKUP' })],
       { rules: { ...DEFAULT_ASSIGNMENT_RULES, allowBackupTier: false } },
     );
 
@@ -100,36 +100,36 @@ describe('rankAutoAssignmentCandidates', () => {
 
   it('breaks equal priority by the lowest current load', () => {
     const ranked = rankAutoAssignmentCandidates([
-      candidate({ specialistOpenemrUuid: 'busy', activeLoad: 12 }),
-      candidate({ specialistOpenemrUuid: 'quiet', activeLoad: 3 }),
+      candidate({ specialistId: 'busy', activeLoad: 12 }),
+      candidate({ specialistId: 'quiet', activeLoad: 3 }),
     ]);
 
-    expect(ranked[0].specialistOpenemrUuid).toBe('quiet');
+    expect(ranked[0].specialistId).toBe('quiet');
     expect(ranked[0].reason).toBe('lowest_active_load');
   });
 
   it('breaks equal load by least recently assigned, with never-assigned first', () => {
     const ranked = rankAutoAssignmentCandidates([
-      candidate({ specialistOpenemrUuid: 'recent', lastAutoAssignedAt: new Date('2026-07-30T10:00:00Z') }),
-      candidate({ specialistOpenemrUuid: 'older', lastAutoAssignedAt: new Date('2026-07-01T10:00:00Z') }),
-      candidate({ specialistOpenemrUuid: 'never', lastAutoAssignedAt: null }),
+      candidate({ specialistId: 'recent', lastAutoAssignedAt: new Date('2026-07-30T10:00:00Z') }),
+      candidate({ specialistId: 'older', lastAutoAssignedAt: new Date('2026-07-01T10:00:00Z') }),
+      candidate({ specialistId: 'never', lastAutoAssignedAt: null }),
     ]);
 
-    expect(ranked.map((r) => r.specialistOpenemrUuid)).toEqual(['never', 'older', 'recent']);
+    expect(ranked.map((r) => r.specialistId)).toEqual(['never', 'older', 'recent']);
     expect(ranked[0].reason).toBe('least_recently_assigned');
   });
 
   it('is deterministic and total when every ranked field is identical', () => {
     const pool = [
-      candidate({ specialistOpenemrUuid: 'ccc' }),
-      candidate({ specialistOpenemrUuid: 'aaa' }),
-      candidate({ specialistOpenemrUuid: 'bbb' }),
+      candidate({ specialistId: 'ccc' }),
+      candidate({ specialistId: 'aaa' }),
+      candidate({ specialistId: 'bbb' }),
     ];
 
-    const first = rankAutoAssignmentCandidates(pool).map((r) => r.specialistOpenemrUuid);
+    const first = rankAutoAssignmentCandidates(pool).map((r) => r.specialistId);
     // Same inputs in a different row order must still produce the same result.
     const shuffled = rankAutoAssignmentCandidates([pool[2], pool[0], pool[1]]).map(
-      (r) => r.specialistOpenemrUuid,
+      (r) => r.specialistId,
     );
 
     expect(first).toEqual(['aaa', 'bbb', 'ccc']);
@@ -138,10 +138,10 @@ describe('rankAutoAssignmentCandidates', () => {
   });
 
   it('does not mutate the input array', () => {
-    const pool = [candidate({ specialistOpenemrUuid: 'b' }), candidate({ specialistOpenemrUuid: 'a' })];
-    const order = pool.map((c) => c.specialistOpenemrUuid);
+    const pool = [candidate({ specialistId: 'b' }), candidate({ specialistId: 'a' })];
+    const order = pool.map((c) => c.specialistId);
     rankAutoAssignmentCandidates(pool);
-    expect(pool.map((c) => c.specialistOpenemrUuid)).toEqual(order);
+    expect(pool.map((c) => c.specialistId)).toEqual(order);
   });
 });
 

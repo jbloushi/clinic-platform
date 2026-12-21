@@ -33,7 +33,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   // A published branch needs a clinic location for its appointments. Admins
   // never manage these by hand: one is created here if the branch has none.
   const publishedAfter = data.published ?? existing.published;
-  if (publishedAfter && existing.openemrFacilityId == null) {
+  if (publishedAfter && existing.facilityId == null) {
     if ((await ensureBranchFacility(id)) == null) {
       return NextResponse.json({ error: 'facility_unavailable' }, { status: 502 });
     }

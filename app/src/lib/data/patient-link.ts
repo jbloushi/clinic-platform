@@ -21,9 +21,9 @@ export async function ensureEmrDependentId(dependentId: string): Promise<string 
   const dependent = await prisma.patientDependent.findUnique({ where: { id: dependentId } });
   if (!dependent) return null;
   const dp = getDataProvider();
-  if (dependent.openemrPatientUuid) {
-    const known = await dp.getPatientById(dependent.openemrPatientUuid).catch(() => null);
-    if (known) return dependent.openemrPatientUuid;
+  if (dependent.chartPatientId) {
+    const known = await dp.getPatientById(dependent.chartPatientId).catch(() => null);
+    if (known) return dependent.chartPatientId;
   }
   const owner = await prisma.patientIdentity.findUnique({ where: { id: dependent.ownerId }, select: { mobile: true } });
   if (!owner) return null;
@@ -33,7 +33,7 @@ export async function ensureEmrDependentId(dependentId: string): Promise<string 
     mobile: owner.mobile,
     sex: 'unknown',
   });
-  await prisma.patientDependent.update({ where: { id: dependent.id }, data: { openemrPatientUuid: created.id } });
+  await prisma.patientDependent.update({ where: { id: dependent.id }, data: { chartPatientId: created.id } });
   return created.id;
 }
 
@@ -65,9 +65,9 @@ export async function ensureEmrPatientId(
 
   const dp = getDataProvider();
 
-  if (identity.openemrPatientUuid) {
-    const known = await dp.getPatientById(identity.openemrPatientUuid).catch(() => null);
-    if (known) return identity.openemrPatientUuid;
+  if (identity.chartPatientId) {
+    const known = await dp.getPatientById(identity.chartPatientId).catch(() => null);
+    if (known) return identity.chartPatientId;
   }
 
   const firstName = fallbackName?.firstName ?? identity.firstName;
@@ -88,7 +88,7 @@ export async function ensureEmrPatientId(
 
   await prisma.patientIdentity.update({
     where: { id: identity.id },
-    data: { openemrPatientUuid: created.id, firstName, lastName },
+    data: { chartPatientId: created.id, firstName, lastName },
   });
 
   return created.id;

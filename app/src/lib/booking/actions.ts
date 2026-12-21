@@ -21,10 +21,10 @@ export async function performCancellation(booking: BookingHold, actor: string): 
     prisma.bookingHold.update({ where: { id: booking.id }, data: { status: 'cancelled', activeSlotKey: null } }),
   ]);
 
-  if (booking.openemrAppointmentId) {
+  if (booking.appointmentId) {
     // Best effort: the slot is already released on our side, and a stale
     // "confirmed" in the chart is safer than leaving our own state ambiguous.
-    await getDataProvider().updateAppointmentStatus(booking.openemrAppointmentId, 'cancelled').catch(() => {});
+    await getDataProvider().updateAppointmentStatus(booking.appointmentId, 'cancelled').catch(() => {});
   }
   await prisma.payment.updateMany({ where: { bookingHoldId: booking.id, status: 'pending' }, data: { status: 'failed' } }).catch(() => {});
 
@@ -36,7 +36,7 @@ export async function performCancellation(booking: BookingHold, actor: string): 
   });
   await prisma.auditLog
     .create({
-      data: { actor, action: 'booking.cancelled', target: booking.id, metadata: JSON.stringify({ openemrAppointmentId: booking.openemrAppointmentId, refundedMinor }) },
+      data: { actor, action: 'booking.cancelled', target: booking.id, metadata: JSON.stringify({ appointmentId: booking.appointmentId, refundedMinor }) },
     })
     .catch(() => undefined);
   if (booking.status === 'confirmed') void notifyBookingCancelled(booking.id, refundedMinor);

@@ -67,7 +67,7 @@ export async function migrateAvailabilityBlob(opts: { dryRun?: boolean; prismaCl
       if (!opts.dryRun) {
         await db.availabilityRule.create({
           data: {
-            specialistOpenemrUuid: row.target,
+            specialistId: row.target,
             branchId: rule.branchId ?? null,
             weekday: rule.dayOfWeek,
             startTime: rule.startTime,

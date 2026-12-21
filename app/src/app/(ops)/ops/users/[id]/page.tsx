@@ -71,7 +71,7 @@ export default async function StaffUserPage({ params }: { params: Promise<{ id: 
           <EditStaffForm
             staffId={user.id}
             initialRole={user.role}
-            initialOpenemrUserId={user.openemrUserId}
+            initialPractitionerId={user.practitionerId}
             practitionerOptions={practitionerOptions}
           />
         </CardContent>

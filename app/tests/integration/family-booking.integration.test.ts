@@ -20,7 +20,7 @@ async function paidHold(dependent: string | null, day: number) {
     data: {
       patientIdentityId: ownerId,
       dependentId: dependent,
-      practitionerOpenemrId: 'mock-practitioner-1',
+      practitionerId: 'mock-practitioner-1',
       serviceId: 'test-family-booking-service',
       startAt: new Date(`2033-06-0${day}T09:00:00.000Z`),
       endAt: new Date(`2033-06-0${day}T09:20:00.000Z`),
@@ -61,15 +61,15 @@ describe('booking for a family member', () => {
 
     const dependent = await prisma.patientDependent.findUniqueOrThrow({ where: { id: dependentId } });
     const owner = await prisma.patientIdentity.findUniqueOrThrow({ where: { id: ownerId } });
-    expect(dependent.openemrPatientUuid).toBeTruthy();
-    expect(created.at(-1)).toBe(dependent.openemrPatientUuid);
+    expect(dependent.chartPatientId).toBeTruthy();
+    expect(created.at(-1)).toBe(dependent.chartPatientId);
     // Registering the child must not touch the parent's record.
-    expect(owner.openemrPatientUuid).toBeNull();
-    expect((await mockProvider.getPatientById(dependent.openemrPatientUuid!))?.firstName).toBe('Yousef');
+    expect(owner.chartPatientId).toBeNull();
+    expect((await mockProvider.getPatientById(dependent.chartPatientId!))?.firstName).toBe('Yousef');
   });
 
   it('reuses that record for the next visit instead of registering again', async () => {
-    const before = (await prisma.patientDependent.findUniqueOrThrow({ where: { id: dependentId } })).openemrPatientUuid;
+    const before = (await prisma.patientDependent.findUniqueOrThrow({ where: { id: dependentId } })).chartPatientId;
     const hold = await paidHold(dependentId, 2);
     await finalizeBooking(hold.id);
     expect(created.at(-1)).toBe(before);
@@ -79,9 +79,9 @@ describe('booking for a family member', () => {
     const hold = await paidHold(null, 3);
     expect(await finalizeBooking(hold.id)).toMatchObject({ ok: true });
     const owner = await prisma.patientIdentity.findUniqueOrThrow({ where: { id: ownerId } });
-    expect(owner.openemrPatientUuid).toBeTruthy();
-    expect(created.at(-1)).toBe(owner.openemrPatientUuid);
-    expect(created.at(-1)).not.toBe((await prisma.patientDependent.findUniqueOrThrow({ where: { id: dependentId } })).openemrPatientUuid);
+    expect(owner.chartPatientId).toBeTruthy();
+    expect(created.at(-1)).toBe(owner.chartPatientId);
+    expect(created.at(-1)).not.toBe((await prisma.patientDependent.findUniqueOrThrow({ where: { id: dependentId } })).chartPatientId);
   });
 
   it('forgets who the visit was for when the time is handed to someone else', async () => {
@@ -89,7 +89,7 @@ describe('booking for a family member', () => {
       data: {
         patientIdentityId: ownerId,
         dependentId,
-        practitionerOpenemrId: 'mock-practitioner-1',
+        practitionerId: 'mock-practitioner-1',
         serviceId: 'test-family-booking-service',
         startAt: new Date('2033-06-05T09:00:00.000Z'),
         endAt: new Date('2033-06-05T09:20:00.000Z'),

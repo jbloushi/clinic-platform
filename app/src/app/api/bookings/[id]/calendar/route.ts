@@ -19,7 +19,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 
   const [doctor, service] = await Promise.all([
     getDataProvider()
-      .getPractitionerById(booking.practitionerOpenemrId)
+      .getPractitionerById(booking.practitionerId)
       .catch(() => null),
     prisma.service.findUnique({ where: { id: booking.serviceId } }),
   ]);

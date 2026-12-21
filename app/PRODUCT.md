@@ -4,8 +4,8 @@ One-time brief so design/code passes don't re-derive context. Read with `DESIGN.
 
 ## What this is
 
-Patient-facing booking + clinic operations + doctor workspace, on top of a live local OpenEMR 8.0
-(source of clinical truth). Demo instance today; Gulf-region clinic SaaS trajectory (Arabic/English
+Patient-facing booking + clinic operations + doctor workspace, with patients, appointments and the
+clinical record held in the platform's own database. Demo instance today; Gulf-region clinic SaaS trajectory (Arabic/English
 markets — RTL is a future concern, don't preclude it with direction-hardcoded layouts).
 
 ## Users & register
@@ -33,7 +33,7 @@ No exclamation marks in product mode. Prices/times always explicit.
 
 ## Hard constraints
 
-- OpenEMR is the system of record for patients/appointments/records; platform DB (Prisma/SQLite)
-  owns identity, wallet, bookings, services. Never cache patient-identifying data process-wide.
+- The platform database (Prisma/MariaDB) is the system of record for patients, appointments, charts,
+  identity, wallet, bookings and services. Never cache patient-identifying data process-wide.
 - Everything patient/doctor-facing must pass at 375px with no horizontal scroll.
 - `prefers-reduced-motion` and WCAG AA contrast are non-negotiable.
