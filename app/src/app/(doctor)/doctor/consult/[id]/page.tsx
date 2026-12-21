@@ -69,7 +69,7 @@ export default async function ConsultPage({
       <div className="border-b bg-surface-soft px-5 py-2 md:px-6">
         <Link
           href="/doctor/schedule"
-          className="inline-flex min-h-[36px] items-center gap-1.5 text-[12.5px] font-semibold text-primary hover:underline"
+          className="inline-flex min-h-[44px] items-center gap-1.5 text-[12.5px] font-semibold text-primary hover:underline"
         >
           <ChevronLeft className="h-4 w-4 rtl:rotate-180" aria-hidden />
           Back to schedule

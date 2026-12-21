@@ -16,6 +16,7 @@ import { EditStaffForm } from './edit-staff-form';
 export const dynamic = 'force-dynamic';
 
 export default async function StaffUserPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireStaff(['admin']);
   const { id } = await params;
   const user = await prisma.staffUser.findUnique({ where: { id } });
   if (!user) notFound();

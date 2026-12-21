@@ -20,6 +20,7 @@ async function toggleActive(id: string, active: boolean) {
 }
 
 export default async function UsersPage() {
+  await requireStaff(['admin']);
   const users = await prisma.staffUser.findMany({ orderBy: { createdAt: 'asc' } });
   return (
     <div className="space-y-6">

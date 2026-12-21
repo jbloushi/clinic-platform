@@ -59,7 +59,7 @@ export default async function DoctorDashboardPage() {
                   <p className="text-xs text-muted-foreground">at {formatTime(next.start)} · {next.reason ?? 'Consultation'}</p>
                 </div>
                 <StatusBadge status={next.status} />
-                <Button asChild size="sm" className="ml-auto">
+                <Button asChild size="sm" className="ml-auto min-h-[44px]">
                   <Link href={`/doctor/consult/${next.id}?patient=${encodeURIComponent(next.patientId)}`}>Open consult</Link>
                 </Button>
               </div>
@@ -86,7 +86,7 @@ export default async function DoctorDashboardPage() {
                     <p className="break-words text-sm text-muted-foreground">{a.reason ?? 'Consultation'}</p>
                   </div>
                   <StatusBadge status={a.status} />
-                  <Button asChild size="sm" variant="ghost">
+                  <Button asChild size="sm" variant="ghost" className="min-h-[44px] min-w-[44px]">
                     <Link href={`/doctor/consult/${a.id}?patient=${encodeURIComponent(a.patientId)}`}>Open</Link>
                   </Button>
                 </li>

@@ -11,7 +11,7 @@ export function ChartDenied({ backHref = '/doctor/schedule' }: { backHref?: stri
         Charts are available to the doctor treating the patient. If you need access, ask an administrator. This attempt
         has been recorded.
       </p>
-      <Link href={backHref} className="text-sm font-semibold text-primary hover:underline">
+      <Link href={backHref} className="inline-flex min-h-[44px] items-center text-sm font-semibold text-primary hover:underline">
         Back to schedule
       </Link>
     </div>

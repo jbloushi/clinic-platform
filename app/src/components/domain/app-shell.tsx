@@ -283,6 +283,7 @@ export function AppShell({
           <Button
             variant="ghost"
             size="icon"
+            className="h-11 w-11"
             onClick={() => setOpen((value) => !value)}
             aria-label="Toggle menu"
             aria-expanded={open}
