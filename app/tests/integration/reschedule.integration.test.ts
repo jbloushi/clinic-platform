@@ -327,6 +327,45 @@ describe('rescheduleBookingHold', () => {
     });
   });
 
+  it('refunds the first payment when a paid visit moves to a service with a different price', async () => {
+    const dearer = await prisma.service.create({
+      data: { name: 'Reschedule Test Dearer Service', slug: `test-reschedule-dearer-${Date.now()}`, durationMinutes: 20, priceMinor: 4000, active: true },
+    });
+    await prisma.serviceBranch.create({ data: { serviceId: dearer.id, branchId, active: true, publishedOnWeb: true } });
+    await prisma.serviceDepartment.create({ data: { serviceId: dearer.id, departmentId, isPrimary: true, active: true } });
+    await prisma.practitionerOffering.create({
+      data: { specialistOpenemrUuid: SPECIALIST_A, serviceId: dearer.id, departmentId, branchId, active: true, publishedOnWeb: true, allowAutoAssignment: true, allowPatientChoice: true },
+    });
+    try {
+      const original = await createConfirmedPaidHold(new Date('2031-05-03T09:00:00.000Z'), new Date('2031-05-03T09:20:00.000Z'));
+      const result = await rescheduleBookingHold({
+        currentHoldId: original.id,
+        serviceId: dearer.id,
+        departmentId,
+        specialistOpenemrUuid: SPECIALIST_A,
+        startAt: new Date('2031-05-04T09:00:00.000Z'),
+        endAt: new Date('2031-05-04T09:20:00.000Z'),
+        actor: 'staff:integration-test',
+      });
+      if (!result.ok) throw new Error(result.reason);
+      // The new price must be paid; the old payment is already on its way back.
+      expect(result.paymentRequired).toBe(true);
+      expect(result.hold.servicePriceSnapshot).toBe(4000);
+      const first = await prisma.payment.findFirstOrThrow({ where: { bookingHoldId: original.id } });
+      expect(first).toMatchObject({ status: 'refunded', refundedMinor: 1500 });
+    } finally {
+      const ids = (await prisma.bookingHold.findMany({ where: { serviceId: dearer.id }, select: { id: true } })).map((h) => h.id);
+      await prisma.bookingChange.deleteMany({ where: { bookingId: { in: ids } } });
+      await prisma.payment.deleteMany({ where: { bookingHoldId: { in: ids } } });
+      await prisma.practitionerSlotLock.deleteMany({ where: { hold: { serviceId: dearer.id } } });
+      await prisma.bookingHold.deleteMany({ where: { serviceId: dearer.id } });
+      await prisma.practitionerOffering.deleteMany({ where: { serviceId: dearer.id } });
+      await prisma.serviceDepartment.deleteMany({ where: { serviceId: dearer.id } });
+      await prisma.serviceBranch.deleteMany({ where: { serviceId: dearer.id } });
+      await prisma.service.delete({ where: { id: dearer.id } });
+    }
+  });
+
   it('reports no_op for a same-doctor request at the exact same instant', async () => {
     const original = await createConfirmedPaidHold(
       new Date('2031-03-07T09:00:00.000Z'),

@@ -7,6 +7,7 @@ import {
   type CreateHoldResult,
 } from './booking-hold-engine';
 import { finalizeBooking } from './finalization';
+import { refundPayment } from '@/lib/payments/checkout';
 import { queueCalendarSync } from '@/lib/calendar/sync';
 import { countReschedules, policyForHold, rescheduleTerms } from '@/lib/booking/policy';
 
@@ -198,6 +199,18 @@ export async function rescheduleBookingHold(input: RescheduleInput): Promise<Res
         return { ok: true, hold: finalized.hold, paymentRequired: false };
       }
     }
+  }
+
+  // Moving a paid visit to a differently priced service means paying the new
+  // price, so the first payment goes back to the patient now instead of
+  // sitting on a cancelled booking while they pay again. A visit that was
+  // never paid for online has nothing to return.
+  if (wasPaid && !samePriceAsBefore) {
+    const paid = await prisma.payment.findFirst({
+      where: { bookingHoldId: current.id, status: 'succeeded', method: { not: 'cash' } },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (paid) await refundPayment(paid.id, paid.amountMinor - paid.refundedMinor, 'rescheduled_price_change');
   }
 
   // A checkout started for the old time is over; the new hold starts its own.
