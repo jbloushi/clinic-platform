@@ -1,3 +1,7 @@
+> **Archived.** Written while the platform was still planned around OpenEMR, which has since been
+> removed. Kept for history; some of it no longer matches the product. For how things work now, see
+> [README.md](../../README.md) and [DEPLOY_VPS.md](../DEPLOY_VPS.md).
+
 # Deploying the Kuwait prototype to the aaPanel VPS
 
 Updates the **existing** `book.mawthook.io` install (see [DEPLOY_VPS.md](DEPLOY_VPS.md) for the

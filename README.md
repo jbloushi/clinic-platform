@@ -1,38 +1,46 @@
-# Clinic Platform on OpenEMR
+# Clinic Platform
 
-A modern clinic operating system — **Patient Portal**, **Clinic Operations Portal**, and **Doctor
-Portal** — with a premium SaaS UX, powered by OpenEMR 8.0 as the healthcare/EMR source of truth.
+A clinic operating system for Kuwait: a bilingual (English / Arabic) **patient site** for booking and
+paying, a **clinic operations portal** for reception, finance and admins, and a **doctor portal** for
+schedules and consultations, plus a WhatsApp booking assistant.
 
-**Status:** planning phase complete; Phase 1 (mock-mode demo) ready for implementation.
+Everything lives in one Next.js application and one MariaDB database: patients, doctors,
+appointments, signed consultations and the chart (problems, allergies, medications, vitals,
+documents), bookings, payments, policies and messages. There is no separate medical-record system.
 
-## Architecture in one line
+## Run it locally
 
-Browser → Next.js UI → Next.js server (BFF adapter: auth, wallet, booking state, OpenEMR client)
-→ OpenEMR REST/FHIR APIs → MariaDB. OpenEMR is never modified; secrets never reach the browser;
-the same codebase targets mock / local / staging / production via env config only.
-
-## Read these, in order
-
-1. [docs/NORTH_STAR.md](docs/NORTH_STAR.md) — vision, roles, portals, principles, scope
-2. [docs/OPENEMR_DISCOVERY.md](docs/OPENEMR_DISCOVERY.md) — verified OpenEMR facts (install, APIs, auth, data model, risks)
-3. [docs/ADR-0001-openemr-integration-strategy.md](docs/ADR-0001-openemr-integration-strategy.md) — architecture decision + rationale
-4. [docs/DECISION_LOG.md](docs/DECISION_LOG.md) — all decisions, confidence, what needs approval
-5. [docs/UI_INFORMATION_ARCHITECTURE.md](docs/UI_INFORMATION_ARCHITECTURE.md) — every portal, page, component, data mapping, phase
-6. [docs/EXECUTION_PLAN.md](docs/EXECUTION_PLAN.md) — phased tasks with acceptance criteria
-7. [docs/NEXT_AGENT_PROMPT.md](docs/NEXT_AGENT_PROMPT.md) — **start here to build Phase 1**
-
-## Repo layout
-
-```
-docs/   planning documents (authoritative)
-poc/    typed DataProvider contract + mock data sample (planning-phase proof)
-app/    Next.js application (created in Phase 1, Task 1.1 — does not exist yet)
+```bash
+cd app
+cp ../.env.example .env.local          # and a matching .env; set ADAPTER_DATABASE_URL
+npm ci
+npm run setup:database                 # migrate and seed demo staff, clinic, doctors, patients
+npm run dev
 ```
 
-`.env.example` at the root defines the full environment variable contract (public vs server-only).
+For a quick look without a database, set `USE_MOCK_DATA=true` (demo data held in memory, reset on
+restart). Demo logins: a patient is any mobile number with OTP `123456`; staff are
+`admin|reception|doctor|finance@clinic.local` with password `demo1234`.
 
-## Quick facts
+Tests: `npx vitest run` (unit) and `npm run test:integration` (needs the local database).
 
-- OpenEMR 8.0.x: PHP ≥ 8.2, MariaDB 10.6–11.8; local install works via Docker (recommended) or
-  XAMPP on Windows (validated, non-Docker). Not needed at all for the Phase 1 mock-mode demo.
-- Demo logins (Phase 1): patient = any mobile + OTP `123456`; staff = seeded role accounts.
+## Where things are
+
+```
+app/      the Next.js application (src/, prisma/, scripts/, tests/)
+docs/     how to run, deploy, back up and operate it
+poc/      early typed contract and mock data sample
+```
+
+Start with:
+
+- [docs/DEPLOY_VPS.md](docs/DEPLOY_VPS.md) — installing and updating the server
+- [docs/DATABASE_MODE.md](docs/DATABASE_MODE.md) — the clinic record, chart safeguards, documents
+- [docs/BACKUP_AND_RESTORE.md](docs/BACKUP_AND_RESTORE.md) — backups (required before real patient data)
+- [docs/MESSAGING_SETUP.md](docs/MESSAGING_SETUP.md), [docs/WHATSAPP_ASSISTANT.md](docs/WHATSAPP_ASSISTANT.md),
+  [docs/PAYMENTS_AND_JOBS.md](docs/PAYMENTS_AND_JOBS.md), [docs/CALENDAR_SYNC.md](docs/CALENDAR_SYNC.md),
+  [docs/CIVIL_ID.md](docs/CIVIL_ID.md)
+- [app/DESIGN.md](app/DESIGN.md) — design rules (colour, type, 44px touch targets)
+
+`.env.example` at the root lists every setting. [docs/archive/](docs/archive) holds earlier planning
+documents, kept for history.

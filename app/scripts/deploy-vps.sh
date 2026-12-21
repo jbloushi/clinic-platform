@@ -1,18 +1,20 @@
 #!/usr/bin/env bash
 # Update the aaPanel VPS to a branch/tag. Run from the app directory:
-#   cd /www/wwwroot/clinic-app/app && ./scripts/deploy-vps.sh [branch]      (default: main)
+#   cd ~/projects/clinic_platform/app && ./scripts/deploy-vps.sh [branch]      (default: main)
+# Defaults match the live install (PM2 app clinic-platform on 127.0.0.1:3010); override with
+# PM2_NAME and HEALTH_URL if yours differs.
 #
 # Never uses --accept-data-loss: if `prisma db push` would drop data it stops
-# and tells you, instead of doing it. Back up first (see docs/DEPLOY_KUWAIT_PROTOTYPE.md §1).
+# and tells you, instead of doing it. Back up first (see docs/DEPLOY_VPS.md §6).
 set -euo pipefail
 
 BRANCH="${1:-main}"
-PM2_NAME="${PM2_NAME:-clinic-web}"
-HEALTH_URL="${HEALTH_URL:-http://127.0.0.1:3000/}"
+PM2_NAME="${PM2_NAME:-clinic-platform}"
+HEALTH_URL="${HEALTH_URL:-http://127.0.0.1:3010/}"
 
 cd "$(dirname "$0")/.."
 
-[ -f .env.local ] || { echo "app/.env.local is missing — see docs/DEPLOY_KUWAIT_PROTOTYPE.md §2"; exit 1; }
+[ -f .env.local ] || { echo "app/.env.local is missing — see docs/DEPLOY_VPS.md §2"; exit 1; }
 [ -f .env ]       || { echo "app/.env is missing (Prisma CLI + scripts read it)";               exit 1; }
 if ! git diff --quiet || ! git diff --cached --quiet; then
   echo "There are local edits on the server — commit or stash them first:"; git status --short; exit 1
@@ -38,7 +40,7 @@ echo "==> Building"
 npm run build
 
 echo "==> Restarting $PM2_NAME"
-pm2 restart "$PM2_NAME" --update-env || pm2 start "npm run start" --name "$PM2_NAME"
+pm2 restart "$PM2_NAME" --update-env || pm2 start "npm run start -- -p 3010 -H 127.0.0.1" --name "$PM2_NAME"
 pm2 save >/dev/null
 
 echo "==> Health check"

@@ -24,12 +24,11 @@ The full number is never returned by any API, shown on screen, or written to the
 records only the last four digits). If the encryption key is missing, saving is refused.
 
 ## Where it is used
-- Doctor consult header shows `Civil ID ••••••••1234` (it used to show the EMR id mislabelled).
-- When an EMR record is created for an identity that has a Civil ID, the date of birth comes from
+- Doctor consult header shows `Civil ID ••••••••1234` (it used to show an internal id mislabelled).
+- When a patient record is created for an identity that has a Civil ID, the date of birth comes from
   it instead of the `1970-01-01` placeholder.
 
 ## Not done yet
-- Not written to OpenEMR as an identifier (the REST create has no agreed field for it).
 - The WhatsApp assistant doesn't ask for it.
 - Changing the encryption key makes stored numbers unreadable (the hash and last four remain);
   patients re-enter them.

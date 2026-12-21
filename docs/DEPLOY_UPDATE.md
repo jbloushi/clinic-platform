@@ -2,7 +2,7 @@
 
 For the **first-ever** setup of `book.mawthook.io`, use [`DEPLOY_VPS.md`](./DEPLOY_VPS.md).
 This one is for pulling a **later update** into an already-running install —
-same repo, same database, no OpenEMR reconfiguration needed.
+same repo, same database.
 
 This adds the real booking-hold engine (atomic reservation, real
 auto-assignment), a mock payment gate, the `/book/v2` dual patient journey,
@@ -26,7 +26,7 @@ alongside it, most of it behind a feature flag.
   exist. If you ever want migration history tracked going forward, baseline
   it first (`prisma migrate resolve --applied <each_migration>`) in a
   separate, deliberate step — not as part of a routine update.
-- Nothing here requires taking OpenEMR down. Only the Next.js app restarts.
+- Only the Next.js app restarts.
 
 ---
 

@@ -1,3 +1,7 @@
+> **Archived.** Written while the platform was still planned around OpenEMR, which has since been
+> removed. Kept for history; some of it no longer matches the product. For how things work now, see
+> [README.md](../../README.md) and [DEPLOY_VPS.md](../DEPLOY_VPS.md).
+
 # Execution Plan
 
 Phases are strictly ordered; each task lists dependencies and acceptance criteria (AC).

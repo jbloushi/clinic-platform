@@ -1,13 +1,12 @@
-# Database mode (no OpenEMR)
+# The clinic record (platform database)
 
-`DATA_PROVIDER=database` keeps patients, doctors, appointments and the clinical record in the
-platform's own MariaDB (`Emr*` tables) instead of OpenEMR. Everything else — booking policies,
-payments, WhatsApp, calendar sync, Civil ID — is unchanged. Choices: `database` | `openemr` | `mock`
-(unset = `mock` if `USE_MOCK_DATA=true`, otherwise `openemr`).
+`DATA_PROVIDER=database` (the default for a real install) keeps patients, doctors, appointments and the
+clinical record in the platform's own MariaDB (`Emr*` tables), next to booking policies, payments,
+WhatsApp, calendar sync and Civil ID. Choices: `database` | `mock` (demo data held in memory).
+Unset means `mock` if `USE_MOCK_DATA=true`, otherwise `database`.
 
 > The setup scripts (`npm run seed:clinic`, `backfill:*`, `seed:offerings`, `post-deploy`) read `app/.env.local`
 > and then `app/.env`, like the app does, so `DATA_PROVIDER=database` only has to be in `.env.local`.
-> (Older versions read only `.env` and silently fell back to OpenEMR, leaving branches unpublished.)
 
 ## What is stored
 Facilities, doctors, patients (with a medical record number), appointments, visits (a visit is
@@ -33,8 +32,7 @@ the staff seed: `doctor@clinic.local` is linked to Dr Omar Haddad.
 npx prisma db push && npm run post-deploy
 npm run seed:clinic && npm run backfill:reference && npm run backfill:offerings && npm run seed:offerings
 ```
-then set `DATA_PROVIDER=database`, restart. OpenEMR is no longer contacted, and the `OPENEMR_*`
-settings can stay empty. Existing OpenEMR data is **not** migrated (there is no importer).
+then set `DATA_PROVIDER=database` and restart. There is no importer for data from other systems.
 
 ## Chart safeguards (phase 2)
 - **Signed visits are locked.** The app refuses to edit or delete a visit once it exists
@@ -48,8 +46,6 @@ settings can stay empty. Existing OpenEMR data is **not** migrated (there is no 
   added and refused attempt is recorded *before* the chart is shown (if the log can't be written,
   the chart isn't shown). Admins read it at Ops → **Chart access log**, filterable per patient.
   Entries are never edited by the app.
-- With OpenEMR or mock data the same access rule and log apply, but addenda are only available in
-  database mode.
 
 ## Chart tools (phase 3)
 - **Documents.** Doctors (for their own patients) and admins upload PDF, JPEG or PNG files (max 10 MB)
@@ -71,9 +67,7 @@ settings can stay empty. Existing OpenEMR data is **not** migrated (there is no 
 ## Backups and cut-over (phase 4)
 - [BACKUP_AND_RESTORE.md](BACKUP_AND_RESTORE.md) — `npm run backup` (database + documents + checksums),
   a restore drill that proves a backup is complete, and a real restore. **Required before real patient data.**
-- [CUTOVER_FROM_OPENEMR.md](CUTOVER_FROM_OPENEMR.md) — switching the VPS from OpenEMR, the go-live
-  checklist, retiring OpenEMR, and rollback.
-- In database mode every `OPENEMR_*` setting is ignored (and the Ops settings page hides the OpenEMR card).
+
 
 ## Not done yet
 - Uploaded files aren't virus-scanned or encrypted at rest beyond what the server's disk provides.

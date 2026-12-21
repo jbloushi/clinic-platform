@@ -1,111 +1,26 @@
-# Deployment runbook — full demo on the aaPanel VPS
+# Deployment runbook — the aaPanel VPS
 
-Goal: a public, self-contained demo. The Next.js app runs on its own subdomain
-(**`book.mawthook.io`**, placeholder — rename freely) and talks to the OpenEMR
-already living at **`https://clinic.mawthook.io`**. A visitor can register with
-a mobile number + OTP `123456`, log in, and book an appointment + service; staff
-see it in the ops calendar. The dataset is seeded once and snapshot for resets.
+How the platform is installed and updated on the VPS. It is one Next.js app and one MariaDB
+database; everything (patients, doctors, appointments, charts, bookings, payments) lives in that
+database. Nothing else has to run beside it.
 
-This runbook is **executed by a human on the VPS** — the assistant that wrote it
-has no VPS access. Work top to bottom; each section is a checklist.
+This runbook is **executed by a person on the VPS**. Work top to bottom; each section is a checklist.
 
-> Scope note: this is a **demo**. `OTP_MODE=mock` means anyone can verify any
-> number with `123456`. Never point this at real patient data, and never reuse
-> the demo `AUTH_SESSION_SECRET`.
+> `OTP_MODE=mock` means anyone can verify any mobile number with `123456`. Use it for a demo only,
+> and never reuse the demo `AUTH_SESSION_SECRET`.
 
 ---
 
-## 0. Prerequisites on the VPS
+## 0. What the server needs
 
-- aaPanel with **Nginx**, **MySQL/MariaDB**, and **Node.js ≥ 20** (via aaPanel's
-  Node project manager, which uses PM2).
-- OpenEMR reachable at `https://clinic.mawthook.io`, with its MariaDB local to
-  the box (so the app + seed can reach it on `127.0.0.1:3306`).
-- DNS: an **A record for `book.mawthook.io`** → the VPS IP.
-- Git access to this repo.
+- aaPanel with **Nginx**, **Node.js ≥ 20** and **PM2**.
+- **MariaDB 10.6 or newer.** The current install runs it in Docker (container `clinic-mariadb`, port
+  `127.0.0.1:3307`). A MariaDB managed by aaPanel on 3306 works the same way.
+- DNS for the site's domain pointing at the VPS, and Git access to this repository.
 
----
+## 1. Database
 
-## 1. Prepare the OpenEMR side (one-time)
-
-Do this on `clinic.mawthook.io`'s OpenEMR before seeding.
-
-1. **Enable the APIs** — Administration → Globals → Connectors:
-   - `Enable OpenEMR Standard REST API` = on
-   - `Enable OpenEMR Standard FHIR API` = on
-   - `Enable OAuth2 Password Grant` = on (demo only)
-   - Set `site_addr_oath` = `https://clinic.mawthook.io` (used to build OAuth URLs)
-2. **Register an OAuth2 client**, then **enable it** (new clients are disabled
-   by default): Administration → System → **API Clients**.
-   - The in-UI "App Registration Form" has a bug that submits an empty `jwks`
-     as a string and fails ("expecting array, got string"). Register via the
-     endpoint instead (it omits `jwks`):
-     ```bash
-     curl -sk -X POST https://clinic.mawthook.io/oauth2/default/registration \
-       -H 'Content-Type: application/json' \
-       -d '{"application_type":"private","client_name":"Clinic Booking App",
-            "token_endpoint_auth_method":"client_secret_post",
-            "redirect_uris":["https://book.mawthook.io/api/auth/openemr/callback"],
-            "scope":"openid offline_access api:oemr api:fhir user/patient.crus user/appointment.cruds user/practitioner.crus user/encounter.crus user/facility.crus user/user.rs user/Patient.rs user/Practitioner.rs user/Appointment.rs user/Encounter.rs user/Condition.rs user/AllergyIntolerance.rs user/MedicationRequest.rs user/Observation.rs user/DocumentReference.rs"}'
-     ```
-   - `application_type:"private"` = confidential (returns a `client_secret`).
-   - Record `client_id` + `client_secret`, then **enable** the client in API Clients.
-   - Scope-name note: this OpenEMR build uses `user/patient.crus` /
-     `user/practitioner.crus` / `user/user.rs` (not `.cruds`). `OPENEMR_SCOPES`
-     in the app env must match the registered scopes exactly, or the token call
-     returns `invalid_scope`.
-3. **Create a least-privileged API service user** (or reuse `clinic-admin`) for
-   the password grant; record its username/password.
-4. **Find the facility + calendar-category IDs the seed needs.** A fresh install
-   may differ from the local defaults (facility 3, category 5). Run against the
-   OpenEMR DB:
-   ```sql
-   SELECT id, name FROM facility;                         -- pick your clinic facility id
-   SELECT pc_catid, pc_catname FROM openemr_postcalendar_categories
-     WHERE pc_catname LIKE '%Office%';                    -- office-visit category id
-   ```
-   Note these for `SEED_FACILITY_ID` / `SEED_OFFICE_VISIT_CATID` below.
-
-### 1a. Web-server gotchas if OpenEMR is behind nginx (aaPanel)
-
-OpenEMR ships Apache `.htaccess` rewrites for its API paths; **nginx ignores
-`.htaccess`**, so `/apis/` and `/oauth2/` 404 with an HTML page (which then
-shows up as `Unexpected token '<' ... is not valid JSON`). Add these to the
-OpenEMR site's nginx `server { }` block, **after** the `include enable-php-*.conf;`
-line so the PHP location matches first:
-
-```nginx
-# REST + FHIR — dispatch.php reads the route from REQUEST_URI, so a plain fallback works
-location ~ ^/apis/ {
-    try_files $uri $uri/ /apis/dispatch.php?$query_string;
-}
-# OAuth2 — authorize.php REQUIRES the path as _REWRITE_COMMAND (a plain fallback
-# yields "Cannot assign null to property ... $grantType")
-location ~ ^/oauth2/(?<oauth_path>.*)$ {
-    try_files $uri /oauth2/authorize.php?_REWRITE_COMMAND=$oauth_path&$args;
-}
-```
-
-Then two things that otherwise corrupt every JSON response:
-- **`display_errors` must be Off.** OpenEMR calls `ini_set('display_errors', 1)`
-  at runtime, so a php.ini setting isn't enough — force it at admin level in the
-  **FPM pool** (scripts can't override this):
-  ```
-  # /www/server/php/83/etc/php-fpm.d/www.conf
-  php_admin_value[display_errors] = Off
-  ```
-  then restart FPM (`service php-fpm-83 restart`). Otherwise PHP warnings prepend
-  to responses and break `res.json()` in the app.
-
-Verify both: `curl -sk https://clinic.mawthook.io/apis/default/fhir/metadata | head -c 60`
-must start with `{"resourceType":"CapabilityStatement"` (no `<br/>`/`Warning`),
-and the password-grant token call (§1) must return an `access_token`.
-
----
-
-## 2. Platform database
-
-Create the dedicated schema on the same MariaDB (do NOT reuse the OpenEMR DB):
+Create a dedicated schema and user (use your own password):
 
 ```sql
 CREATE DATABASE clinic_platform CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
@@ -114,140 +29,130 @@ GRANT ALL PRIVILEGES ON clinic_platform.* TO 'clinic'@'127.0.0.1';
 FLUSH PRIVILEGES;
 ```
 
----
-
-## 3. App code + environment
+If MariaDB runs in Docker, put its data on a **named volume or a host folder** and set a restart
+policy (`--restart unless-stopped`), so a reboot or a recreated container keeps the data. Check with:
 
 ```bash
-git clone <repo> /www/wwwroot/clinic-app && cd /www/wwwroot/clinic-app/app
+docker inspect clinic-mariadb --format '{{.HostConfig.RestartPolicy.Name}} {{range .Mounts}}{{.Source}} {{end}}'
+```
+
+## 2. Code and environment
+
+```bash
+git clone <repo> ~/projects/clinic_platform && cd ~/projects/clinic_platform/app
 npm ci
 ```
 
-Create **`app/.env.local`** (runtime) from `.env.example`, and a matching
-**`app/.env`** (Prisma CLI + seed). Both are gitignored. Fill from the VPS
-override block at the bottom of `.env.example`. Minimum:
+Create **`app/.env.local`** (runtime) and a matching **`app/.env`** (Prisma CLI and seed scripts) from
+`.env.example`. Both are gitignored. Minimum:
 
 ```
 NEXT_PUBLIC_APP_ENV=production
 APP_ENV=production
 USE_MOCK_DATA=false
+DATA_PROVIDER=database
 ALLOW_WRITES=true
 OTP_MODE=mock
-AUTH_SESSION_SECRET=<32+ fresh random chars>       # e.g. openssl rand -hex 24
-ADAPTER_DATABASE_URL=mysql://clinic:<pass>@127.0.0.1:3306/clinic_platform
-OPENEMR_DB_URL=mysql://<openemr_user>:<pass>@127.0.0.1:3306/<openemr_db>
-OPENEMR_BASE_URL=https://clinic.mawthook.io
-OPENEMR_API_URL=https://clinic.mawthook.io/apis/default/api
-OPENEMR_FHIR_URL=https://clinic.mawthook.io/apis/default/fhir
-OPENEMR_OAUTH_TOKEN_URL=https://clinic.mawthook.io/oauth2/default/token
-OPENEMR_GRANT_TYPE=password
-OPENEMR_CLIENT_ID=<from step 1.2>
-OPENEMR_CLIENT_SECRET=<from step 1.2>
-OPENEMR_API_USERNAME=<service user>
-OPENEMR_API_PASSWORD=<service user pass>
-SEED_FACILITY_ID=<from step 1.4>
-SEED_OFFICE_VISIT_CATID=<from step 1.4>
+AUTH_SESSION_SECRET=<32+ fresh random chars>        # openssl rand -hex 24
+ADAPTER_DATABASE_URL=mysql://clinic:<pass>@127.0.0.1:3307/clinic_platform
+DOCUMENT_STORAGE_DIR=/var/clinic-documents          # absolute, outside the web root, backed up
+APP_PUBLIC_URL=https://<your-domain>
 ```
 
-`app/.env` needs at least `ADAPTER_DATABASE_URL`, `OPENEMR_DB_URL`,
-`SEED_FACILITY_ID`, `SEED_OFFICE_VISIT_CATID` (the seed reads this file).
+`app/.env` needs at least `ADAPTER_DATABASE_URL`.
 
----
-
-## 4. Migrate + seed + build
+The documents folder must exist, belong to the app's user and be private:
 
 ```bash
-cd /www/wwwroot/clinic-app/app
-npm run prisma:push          # create tables in clinic_platform
-npm run setup                # prisma/seed.ts (staff+services) + seed-openemr.ts (OpenEMR demo data)
-npm run build                # production build
+sudo mkdir -p /var/clinic-documents && sudo chown <app-user>: /var/clinic-documents && sudo chmod 700 /var/clinic-documents
 ```
 
-`npm run setup` is **clear-and-reseed** — it wipes prior demo data in OpenEMR.
-That's expected for a demo instance; never run it against real data.
+## 3. First-time setup of a new database
 
-Sanity check before exposing it:
 ```bash
-node -e "require('http')" # node present
-# staff login works, /doctors lists specialists, a visitor can book — see §7.
+cd ~/projects/clinic_platform/app
+npm run setup:database      # migrate, staff and services, then the demo clinic and offerings
+npm run build
 ```
 
----
+`seed:clinic` creates demo doctors and patients. **Demo data only.** For a real clinic, add doctors
+and patients through Ops and skip it.
 
-## 5. Run under PM2 (via aaPanel Node project)
+If the database was built earlier with `prisma db push` (the current VPS was), `migrate deploy` cannot
+run on it. Use the update script in §6 instead, which uses `db push`.
 
-Point aaPanel's Node project at `/www/wwwroot/clinic-app/app`, or manually:
+## 4. Run under PM2
 
 ```bash
-cd /www/wwwroot/clinic-app/app
-pm2 start "npm run start" --name clinic-web      # next start -p 3000
+cd ~/projects/clinic_platform/app
+pm2 start "npm run start -- -p 3010 -H 127.0.0.1" --name clinic-platform
 pm2 save
 ```
 
-The app listens on `:3000` (see `package.json` `start`). Keep it bound to
-localhost; Nginx terminates TLS and proxies to it.
+Keep the app bound to `127.0.0.1`. Nginx terminates TLS and proxies to it. **Run exactly one copy**
+of the app: two PM2 apps sharing a folder fight over the same build, and a duplicate that cannot
+bind its port crash-loops.
 
----
+## 5. Nginx and TLS
 
-## 6. Nginx + TLS for book.mawthook.io
-
-Create an aaPanel site for `book.mawthook.io`, issue a Let's Encrypt cert, and
-set the reverse proxy to `http://127.0.0.1:3000`. Equivalent server block:
+Create an aaPanel site for the domain, issue a Let's Encrypt certificate and proxy it to the app:
 
 ```nginx
-server {
-    server_name book.mawthook.io;
-    location / {
-        proxy_pass         http://127.0.0.1:3000;
-        proxy_http_version 1.1;
-        proxy_set_header   Host $host;
-        proxy_set_header   X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header   X-Forwarded-Proto $scheme;
-        proxy_set_header   Upgrade $http_upgrade;
-        proxy_set_header   Connection "upgrade";
-    }
-    listen 443 ssl;   # aaPanel fills in ssl_certificate lines
+location / {
+    proxy_pass         http://127.0.0.1:3010;
+    proxy_http_version 1.1;
+    proxy_set_header   Host $host;
+    proxy_set_header   X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header   X-Forwarded-Proto $scheme;
+    proxy_set_header   Upgrade $http_upgrade;
+    proxy_set_header   Connection "upgrade";
 }
-server { listen 80; server_name book.mawthook.io; return 301 https://$host$request_uri; }
 ```
 
----
+## 6. Updating an existing install
 
-## 7. Smoke test the demo
-
-1. `https://book.mawthook.io/` loads; **Find a specialist** lists 8 specialists.
-2. **Book by service** shows services (not the doctor-only `Procedure (in-clinic)`).
-3. Visitor flow: enter a new mobile → OTP `123456` → pick a slot → confirm.
-4. Staff: log in at `/staff/login` (`admin@clinic.local` / `demo1234`), open
-   **Calendar** on the booked day → the visitor's appointment is there.
-5. Ops → **Services**: the `Search` column shows `Procedure (in-clinic)` as
-   `Doctor-only`; toggling persists.
-
----
-
-## 8. Snapshot + reset
-
-Once §7 passes, snapshot the good state so you can reset after visitors poke at it:
+Back up first (see [BACKUP_AND_RESTORE.md](BACKUP_AND_RESTORE.md)):
 
 ```bash
-cd /www/wwwroot/clinic-app/app
-DB_USER=root DB_PASS=<pass> OPENEMR_DB=<openemr_db> ./scripts/seeddump.sh
+cd ~/projects/clinic_platform/app && npm run backup
+git -C ~/projects/clinic_platform rev-parse HEAD        # note this — it is your rollback point
 ```
 
-To reset later (drops + reloads both DBs from the snapshot):
+Then deploy a branch (default `main`). The script's defaults are the live install (PM2 app
+`clinic-platform`, `127.0.0.1:3010`); set `PM2_NAME` and `HEALTH_URL` if yours differ:
+
 ```bash
-DB_USER=root DB_PASS=<pass> OPENEMR_DB=<openemr_db> ./scripts/seedrestore.sh
-pm2 restart clinic-web
+cd ~/projects/clinic_platform/app
+./scripts/deploy-vps.sh <branch>
 ```
 
-Snapshots land in `app/demo-snapshots/` (gitignored — they contain data + hashes).
-Optionally schedule a nightly `seedrestore.sh` via cron to keep the showcase clean.
+The script fetches and fast-forwards the branch, runs `npm ci`, `prisma generate`, `prisma db push`
+(additive only — it refuses changes that would lose data), `npm run post-deploy` and
+`npm run build`, restarts PM2 and checks the site answers HTTP 200. It stops if the server has local
+edits or an env file is missing.
 
----
+If a restart reports the port is busy, something else holds it. Find it with
+`ss -ltnp | grep ':3010'` and stop only that process. Never `pkill` Next servers: other sites on the
+same server run on Next too.
 
-## 9. Production hardening (beyond the demo)
+Rollback:
 
-Deferred, but note for later: switch OpenEMR OAuth to `client_credentials + JWKS`
-(ADR-0001 / DECISION_LOG D4), replace mock OTP with real WhatsApp delivery
-(the Chatwoot plumbing in `lib/chatwoot.ts` — needs the `CHATWOOT_*` vars and a
-Meta-approved Authentication template), and move off the shared demo secret.
+```bash
+cd ~/projects/clinic_platform/app
+git checkout <commit noted above> && npm ci && npm run build && pm2 restart clinic-platform
+```
+
+## 7. Smoke test
+
+1. The home page loads and **Find a doctor** lists the specialists.
+2. A visitor can book: new mobile → OTP `123456` (demo) → slot → pay (test page) → confirmed.
+3. Staff sign in at `/login`, open **Calendar**: the booking is there.
+4. A doctor signs a consult, and it appears on the patient chart; orders show under Labs and
+   Prescriptions.
+5. Ops → Settings shows *Platform database* as the data source.
+
+## 8. Production hardening
+
+Still to do before real patients: real WhatsApp delivery for OTPs (the `CHATWOOT_*` settings and an
+approved template, see [MESSAGING_SETUP.md](MESSAGING_SETUP.md)), a real payment provider in place of
+the simulated KNET page, a second sign-in step for staff, and a tested restore.
