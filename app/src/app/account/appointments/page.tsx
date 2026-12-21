@@ -11,7 +11,8 @@ import { cn } from '@/lib/utils';
 import { getT } from '@/lib/i18n/server';
 import { doctorFullName } from '@/lib/specialist-meta';
 import { bookingChangeOptions, branchContact, CHANGEABLE_STATUSES } from '@/lib/booking/change-options';
-import { changeNotice } from '@/lib/booking/change-notice';
+import { changeNotice, formatDeadline } from '@/lib/booking/change-notice';
+import { unpaidState } from '@/lib/booking/unpaid';
 import { previewCancellationRefund } from '@/lib/payments/checkout';
 import { formatPrice } from '@/lib/utils';
 import type { AppointmentStatus, Practitioner } from '@/lib/data/types';
@@ -85,7 +86,8 @@ export default async function MyAppointmentsPage({
   const changeRules = new Map(
     await Promise.all(
       bookings
-        .filter((b) => b.startAt > now && CHANGEABLE_STATUSES.has(b.status))
+        // A reservation whose time has run out has nothing left to change or cancel.
+        .filter((b) => b.startAt > now && CHANGEABLE_STATUSES.has(b.status) && unpaidState(b.status, b.holdExpiresAt, now) !== 'lapsed')
         .map(async (booking) => {
           const options = await bookingChangeOptions(booking, now);
           const closed = !options.cancel.allowed || !options.reschedule.allowed;
@@ -141,8 +143,24 @@ export default async function MyAppointmentsPage({
         ) : (
           bookings.map((booking) => {
             const doctor = doctorMap.get(booking.practitionerOpenemrId);
-            const status = toAppointmentStatus(booking.status);
+            const unpaid = booking.startAt > now ? unpaidState(booking.status, booking.holdExpiresAt, now) : null;
+            // To the patient, "held" and "pending payment" are the same thing: waiting for them to pay.
+            // A lapsed reservation reads as released, like any other that ran out.
+            const status = unpaid === 'lapsed' ? 'cancelled' : booking.status === 'held' ? 'pending_payment' : toAppointmentStatus(booking.status);
             const rules = changeRules.get(booking.id);
+            const feeMinor = booking.servicePriceSnapshot ?? 0;
+            const payBy = formatDeadline(booking.holdExpiresAt, locale);
+            // Review starts the payment and hands over to the gateway, so this keeps working once a real one is configured.
+            const pay =
+              unpaid === 'open'
+                ? {
+                    href: `/book/v2/review?holdId=${booking.id}`,
+                    label:
+                      feeMinor > 0
+                        ? t('actions.payNow', { amount: formatPrice(feeMinor, 'KWD', locale), when: payBy })
+                        : t('actions.confirmNow', { when: payBy }),
+                  }
+                : undefined;
 
             return (
               <AppointmentCard
@@ -162,6 +180,14 @@ export default async function MyAppointmentsPage({
                       notes={rules.notes}
                       refundNote={rules.refundNote}
                       contact={rules.contact}
+                      pay={pay}
+                    />
+                  ) : unpaid === 'lapsed' ? (
+                    <AppointmentActions
+                      bookingId={booking.id}
+                      canCancel={false}
+                      notes={[t('actions.lapsed')]}
+                      contact={{ label: t('actions.bookAgain'), href: '/book/v2' }}
                     />
                   ) : status === 'completed' ? (
                     // A finished visit is the natural place to continue a case,
