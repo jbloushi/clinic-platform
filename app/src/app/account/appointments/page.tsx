@@ -108,7 +108,7 @@ export default async function MyAppointmentsPage({
     <div>
       <div className="flex items-center justify-between gap-3">
         <h1 className="font-editorial text-[22px] font-semibold">{t('visits.title')}</h1>
-        <Button asChild size="sm" className="rounded-control">
+        <Button asChild size="sm" className="min-h-11 rounded-control">
           <Link href="/book/v2">
             <CalendarPlus className="h-4 w-4" />
             {t('visits.book')}

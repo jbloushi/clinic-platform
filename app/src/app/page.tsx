@@ -177,13 +177,13 @@ export default async function HomePage() {
               {t('home.notSureBody')}
             </p>
             <div className="mt-3.5 flex flex-wrap gap-2.5">
-              <Button asChild size="sm" className="rounded-control">
+              <Button asChild size="sm" className="min-h-11 rounded-control">
                 <Link href="/book/v2">
                   <CalendarCheck />
                   {t('nav.bookAnAppointment')}
                 </Link>
               </Button>
-              <Button asChild size="sm" variant="outline" className="rounded-control bg-surface">
+              <Button asChild size="sm" variant="outline" className="min-h-11 rounded-control bg-surface">
                 <Link href="/contact">{t('home.contactClinic')}</Link>
               </Button>
             </div>
@@ -205,7 +205,7 @@ function SectionHeading({
   return (
     <div className="mb-3 flex items-baseline justify-between gap-3">
       <h2 className="font-editorial text-[17px] font-semibold md:text-[22px]">{title}</h2>
-      <Link href={href} className="text-[12.5px] font-semibold text-primary hover:underline">
+      <Link href={href} className="-my-3 inline-flex min-h-11 items-center text-[12.5px] font-semibold text-primary hover:underline">
         {linkLabel}
       </Link>
     </div>

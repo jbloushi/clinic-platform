@@ -26,7 +26,7 @@ export default async function BranchPage({ params }: { params: Promise<{ slug: s
   return (
     <PatientShell>
       <div className="mx-auto max-w-4xl px-5 py-10 md:px-8 md:py-12">
-        <Link href="/branches" className="text-sm font-semibold text-primary hover:underline">
+        <Link href="/branches" className="-my-3 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary hover:underline">
           <span aria-hidden className="inline-block rtl:rotate-180">←</span> {t('browse.branch.all')}
         </Link>
 
@@ -60,11 +60,11 @@ export default async function BranchPage({ params }: { params: Promise<{ slug: s
             {t('browse.branch.planDesc')}
           </p>
           <div className="mt-5 flex flex-wrap gap-2.5">
-            <Button asChild className="rounded-control">
+            <Button asChild className="min-h-11 rounded-control">
               <Link href={`/book/v2?branch=${branch.slug}`}>{t('browse.branch.bookAt', { name })}</Link>
             </Button>
             {branch.mapUrl && (
-              <Button asChild variant="outline" className="rounded-control">
+              <Button asChild variant="outline" className="min-h-11 rounded-control">
                 <a href={branch.mapUrl} target="_blank" rel="noreferrer noopener">
                   {t('browse.branch.maps')}
                 </a>

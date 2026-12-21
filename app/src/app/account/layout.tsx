@@ -29,7 +29,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
 
       <header className="sticky top-0 z-30 border-b bg-surface/95 backdrop-blur-md">
         <div className="mx-auto flex min-h-16 max-w-5xl items-center gap-3 px-5 py-2 md:px-8">
-          <Link href="/" aria-label={t('account.homeLabel')} className="min-w-0">
+          <Link href="/" aria-label={t('account.homeLabel')} className="flex min-h-11 min-w-0 items-center">
             <ClinicBrand size={32} />
           </Link>
           <div className="ms-auto flex items-center gap-2">
@@ -47,7 +47,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
                 <button
                   type="submit"
                   aria-label={t('account.signOut')}
-                  className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+                  className="flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
                 >
                   <LogOut className="h-4 w-4" />
                 </button>

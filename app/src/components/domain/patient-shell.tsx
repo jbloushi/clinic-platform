@@ -58,7 +58,7 @@ export async function PatientShell({
               <Link
                 href={backHref}
                 aria-label={backLabel ?? t('shell.back')}
-                className="-ms-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-control text-primary hover:bg-muted"
+                className="-ms-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-primary hover:bg-muted"
               >
                 <ChevronLeft className="h-5 w-5 rtl:rotate-180" aria-hidden />
               </Link>
@@ -92,7 +92,7 @@ export async function PatientShell({
                   <Link
                     href={backHref}
                     aria-label={backLabel ?? t('shell.back')}
-                    className="-ms-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-control text-primary hover:bg-muted"
+                    className="-ms-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-primary hover:bg-muted"
                   >
                     <ChevronLeft className="h-5 w-5 rtl:rotate-180" aria-hidden />
                   </Link>

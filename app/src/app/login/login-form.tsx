@@ -86,20 +86,20 @@ export function PatientLoginForm() {
           <form onSubmit={requestOtp} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="mobile">{t('details.mobile')}</Label>
-              <Input id="mobile" type="tel" required placeholder="5000 1234" dir="ltr" className="text-start" value={mobile} onChange={(e) => setMobile(e.target.value)} />
+              <Input id="mobile" type="tel" required placeholder="5000 1234" dir="ltr" className="h-11 text-start" value={mobile} onChange={(e) => setMobile(e.target.value)} />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
                 <Label htmlFor="fn">{t('login.firstNameNew')}</Label>
-                <Input id="fn" value={firstName} onChange={(e) => setFirstName(e.target.value)} />
+                <Input id="fn" className="h-11" value={firstName} onChange={(e) => setFirstName(e.target.value)} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="ln">{t('login.lastName')}</Label>
-                <Input id="ln" value={lastName} onChange={(e) => setLastName(e.target.value)} />
+                <Input id="ln" className="h-11" value={lastName} onChange={(e) => setLastName(e.target.value)} />
               </div>
             </div>
             {error && <p className="text-sm text-red-600">{error}</p>}
-            <Button type="submit" className="w-full" disabled={loading}>
+            <Button type="submit" size="lg" className="w-full" disabled={loading}>
               {loading ? t('login.sending') : t('login.sendCode')}
             </Button>
             <p className="pt-1 text-center text-xs text-muted-foreground">
@@ -118,14 +118,14 @@ export function PatientLoginForm() {
                 required
                 value={code}
                 onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-                className="text-center text-2xl tracking-[0.5em]"
+                className="h-12 text-center text-2xl tracking-[0.5em]"
               />
             </div>
             {error && <p className="text-sm text-red-600">{error}</p>}
-            <Button type="submit" className="w-full" disabled={loading}>
+            <Button type="submit" size="lg" className="w-full" disabled={loading}>
               {loading ? t('details.verifying') : t('login.verify')}
             </Button>
-            <Button type="button" variant="ghost" className="w-full" onClick={() => setStep('mobile')}>
+            <Button type="button" variant="ghost" size="lg" className="w-full" onClick={() => setStep('mobile')}>
               {t('login.differentNumber')}
             </Button>
           </form>
