@@ -50,11 +50,13 @@ export async function getAvailabilitySummary(
   durationMinutes?: number,
   range?: { from: ISODate; to: ISODate },
   maxPreviewDays: number = DEFAULT_PREVIEW_DAYS,
+  /** When the service is known, its own booking window applies too. */
+  serviceId?: string,
 ): Promise<{ nextSlot: PreviewSlot | null; previewSlots: PreviewSlot[] }> {
   const from = range?.from ?? clinicTodayKey();
   const to = range?.to ?? addDays(clinicTodayKey(), SEARCH_WINDOW_DAYS);
 
-  const slots = await dp.getAvailableSlots(practitionerId, from, to, durationMinutes, { branchId });
+  const slots = await dp.getAvailableSlots(practitionerId, from, to, durationMinutes, { branchId, serviceId });
   const available = slots
     .filter((s) => s.available && new Date(s.start) > new Date())
     .sort((a, b) => a.start.localeCompare(b.start));

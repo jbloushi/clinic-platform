@@ -87,6 +87,7 @@ export function PractitionerSlotPicker({
       from: weekStart,
       to,
       durationMinutes: String(durationMinutes),
+      serviceId,
     });
     fetch(`/api/availability/practitioner?${query}`)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error('failed'))))
@@ -99,7 +100,7 @@ export function PractitionerSlotPicker({
     return () => {
       cancelled = true;
     };
-  }, [practitionerUuid, branchId, durationMinutes, weekStart, refreshKey, t]);
+  }, [practitionerUuid, branchId, durationMinutes, serviceId, weekStart, refreshKey, t]);
 
   const byDate = useMemo(() => {
     const m = new Map<string, Slot[]>();
@@ -114,6 +115,16 @@ export function PractitionerSlotPicker({
 
   const today = clinicTodayKey();
   const daySlots = useMemo(() => byDate.get(selectedDate) ?? [], [byDate, selectedDate]);
+
+  // Opening on a day with nothing bookable (today, or one the booking window
+  // rules out) showed an empty state while the next day was full. Land on the
+  // first open day of the loaded week instead; days the patient taps stay put,
+  // since those are only selectable when they have times.
+  useEffect(() => {
+    if (!slots || byDate.has(selectedDate)) return;
+    const firstOpen = [...byDate.keys()].sort()[0];
+    if (firstOpen) setSelectedDate(firstOpen);
+  }, [slots, byDate, selectedDate]);
 
   function shift(deltaDays: number) {
     const next = addDays(weekStart, deltaDays);
@@ -181,7 +192,7 @@ export function PractitionerSlotPicker({
           type="button"
           onClick={() => shift(-7)}
           aria-label={t('book.prevWeek')}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border press-scale hover:bg-accent"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border press-scale hover:bg-muted"
         >
           <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
         </button>
@@ -202,7 +213,7 @@ export function PractitionerSlotPicker({
                 className={cn(
                   'flex flex-col items-center rounded-lg border px-2 py-2.5 text-center transition-all',
                   active && !disabled && 'border-primary bg-primary/10 text-primary shadow-sm',
-                  !active && !disabled && 'hover:border-primary/40 hover:bg-accent',
+                  !active && !disabled && 'hover:border-primary/40 hover:bg-muted',
                   disabled && 'cursor-not-allowed opacity-50',
                 )}
               >
@@ -215,7 +226,7 @@ export function PractitionerSlotPicker({
                 )}
                 {!isToday && slots !== null && (
                   <span className="mt-1 text-[10px] tabular-nums text-muted-foreground">
-                    {count > 0 ? `${count} slots` : '—'}
+                    {count > 0 ? t('picker.open', { n: formatNumber(count, locale) }) : '—'}
                   </span>
                 )}
               </button>
@@ -226,7 +237,7 @@ export function PractitionerSlotPicker({
           type="button"
           onClick={() => shift(7)}
           aria-label={t('book.nextWeek')}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border press-scale hover:bg-accent"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border press-scale hover:bg-muted"
         >
           <ChevronRight className="h-4 w-4 rtl:rotate-180" />
         </button>

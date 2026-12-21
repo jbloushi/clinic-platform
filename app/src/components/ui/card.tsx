@@ -15,11 +15,16 @@ export const CardHeader = React.forwardRef<HTMLDivElement, React.HTMLAttributes<
 );
 CardHeader.displayName = 'CardHeader';
 
-export const CardTitle = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLHeadingElement>>(
-  ({ className, ...props }, ref) => (
-    <div ref={ref} className={cn('text-lg font-semibold leading-none tracking-tight', className)} {...props} />
-  ),
-);
+export const CardTitle = React.forwardRef<
+  HTMLDivElement,
+  React.HTMLAttributes<HTMLHeadingElement> & {
+    /** Render as the page's `<h1>` — for a card that is the whole page, like sign-in. */
+    asHeading?: boolean;
+  }
+>(({ className, asHeading, ...props }, ref) => {
+  const Comp = asHeading ? 'h1' : 'div';
+  return <Comp ref={ref} className={cn('text-lg font-semibold leading-none tracking-tight', className)} {...props} />;
+});
 CardTitle.displayName = 'CardTitle';
 
 export const CardDescription = React.forwardRef<HTMLParagraphElement, React.HTMLAttributes<HTMLParagraphElement>>(

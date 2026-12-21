@@ -76,7 +76,7 @@ export function PatientLoginForm() {
         <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-primary/10 text-primary">
           <Phone className="h-5 w-5" />
         </div>
-        <CardTitle>{step === 'mobile' ? t('login.signIn') : t('login.enterCode')}</CardTitle>
+        <CardTitle asHeading>{step === 'mobile' ? t('login.signIn') : t('login.enterCode')}</CardTitle>
         <CardDescription>
           {step === 'mobile' ? t('login.mobileDesc') : t('login.codeSentTo', { mobile })}
         </CardDescription>

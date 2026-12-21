@@ -60,7 +60,7 @@ export function StaffLoginForm() {
         <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-primary/10 text-primary">
           <Stethoscope className="h-5 w-5" />
         </div>
-        <CardTitle>Staff sign in</CardTitle>
+        <CardTitle asHeading>Staff sign in</CardTitle>
         <CardDescription>Reception, doctors, admin, and finance</CardDescription>
       </CardHeader>
       <CardContent>

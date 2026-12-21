@@ -155,7 +155,7 @@ export function LinkFacilityDialog({
                   className={cn(
                     'flex min-h-[44px] w-full items-center justify-between gap-3 rounded-md px-3 py-2 text-left text-sm transition-colors',
                     on && 'bg-primary/10 text-primary',
-                    isTaken ? 'cursor-not-allowed opacity-50' : !on && 'hover:bg-accent',
+                    isTaken ? 'cursor-not-allowed opacity-50' : !on && 'hover:bg-muted',
                   )}
                 >
                   <span className="min-w-0 flex-1">

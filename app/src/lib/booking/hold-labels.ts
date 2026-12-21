@@ -19,21 +19,30 @@ type HoldLike = {
  * none.
  */
 export async function holdLabels(hold: HoldLike, locale: Locale) {
+  // The doctor record is needed in both languages: its specialty colours the
+  // avatar, which otherwise fell back to a name hash on the details and review
+  // steps and changed colour mid-booking.
+  const doctorRecord = getDataProvider().getPractitionerById(hold.practitionerOpenemrId).catch(() => null);
   const snapshot = {
     doctor: hold.practitionerNameSnapshot ?? undefined,
     branch: hold.branchNameSnapshot ?? undefined,
     service: hold.serviceNameSnapshot ?? undefined,
   };
-  if (locale !== 'ar') return snapshot;
+  if (locale !== 'ar') {
+    const doctor = await doctorRecord;
+    return { ...snapshot, specialty: doctor?.specialty, photoUrl: doctor?.photoUrl };
+  }
 
   const [branch, service, doctor] = await Promise.all([
     hold.branchId ? prisma.branch.findUnique({ where: { id: hold.branchId } }).catch(() => null) : null,
     prisma.service.findUnique({ where: { id: hold.serviceId } }).catch(() => null),
-    getDataProvider().getPractitionerById(hold.practitionerOpenemrId).catch(() => null),
+    doctorRecord,
   ]);
   return {
     doctor: doctor ? doctorFullName(doctor, 'ar') : snapshot.doctor,
     branch: branch?.nameAr || snapshot.branch,
     service: service?.nameAr || snapshot.service,
+    specialty: doctor?.specialty,
+    photoUrl: doctor?.photoUrl,
   };
 }

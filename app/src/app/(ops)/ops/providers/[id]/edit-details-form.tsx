@@ -28,6 +28,12 @@ export function EditDetailsForm({ practitioner }: { practitioner: Practitioner }
   const [role, setRole] = useState(practitioner.role ?? '');
   const [npi, setNpi] = useState('');
   const [bio, setBio] = useState(practitioner.bio ?? '');
+  // The stored specialty is free text from the EMR and often isn't one of the
+  // presets; without it in the list the select showed (and on change saved) the
+  // first preset instead of what the doctor actually has.
+  const specialtyOptions = SPECIALTIES.includes(practitioner.specialty)
+    ? SPECIALTIES
+    : [practitioner.specialty, ...SPECIALTIES].filter(Boolean);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -83,7 +89,7 @@ export function EditDetailsForm({ practitioner }: { practitioner: Practitioner }
             onChange={(e) => setSpecialty(e.target.value)}
             className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
           >
-            {SPECIALTIES.map((s) => (
+            {specialtyOptions.map((s) => (
               <option key={s} value={s}>
                 {s}
               </option>
@@ -94,7 +100,7 @@ export function EditDetailsForm({ practitioner }: { practitioner: Practitioner }
           <Label htmlFor="role">Role</Label>
           <Select value={role} onValueChange={setRole}>
             <SelectTrigger id="role">
-              <SelectValue />
+              <SelectValue placeholder="Not set" />
             </SelectTrigger>
             <SelectContent>
               {ROLES.map((r) => (

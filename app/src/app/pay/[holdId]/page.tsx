@@ -10,7 +10,10 @@ import { getLocale } from '@/lib/i18n-server';
 import { CheckoutActions } from './checkout-actions';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { robots: { index: false } };
+export async function generateMetadata() {
+  const lang = (await getLocale()) === 'ar' ? 'ar' : 'en';
+  return { title: T[lang].title, robots: { index: false } };
+}
 
 const T = {
   en: {
@@ -54,7 +57,15 @@ export default async function PayPage({ params }: { params: Promise<{ holdId: st
 
   let body: React.ReactNode;
   if (!hold || !hold.patientIdentityId) {
-    body = <Notice>{t.notFound}</Notice>;
+    // A mistyped or stale link: offer the way forward instead of a dead end.
+    body = (
+      <Notice>
+        {t.notFound}{' '}
+        <Link className="font-semibold underline" href="/book/v2">
+          {t.again}
+        </Link>
+      </Notice>
+    );
   } else if (hold.status === 'confirmed') {
     body = (
       <Notice>

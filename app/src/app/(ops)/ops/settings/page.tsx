@@ -4,11 +4,15 @@ import { PageHeader } from '@/components/domain/page-header';
 import { dataProviderKind, env } from '@/lib/env';
 import Link from 'next/link';
 import { messagingStatus } from '@/lib/messaging';
+import { requireStaff } from '@/lib/auth/guards';
 
 export const dynamic = 'force-dynamic';
 
-export default function SettingsPage() {
+export default async function SettingsPage() {
   const messaging = messagingStatus();
+  // Messages admits admin and reception; finance followed this link to "forbidden".
+  const { role } = await requireStaff();
+  const canOpenMessages = role === 'admin' || role === 'reception';
 
   return (
     <div className="space-y-6">
@@ -45,9 +49,11 @@ export default function SettingsPage() {
           <Row label="Transport" value={`${messaging.transport}${messaging.ready ? '' : ' (not ready)'}`} />
           <Row label="Detail" value={messaging.detail} />
           <Row label="Scheduled jobs" value={env.CRON_SECRET ? 'Enabled' : 'Disabled (no CRON_SECRET)'} />
-          <p className="sm:col-span-2 text-muted-foreground">
-            Send a test and see every patient message in <Link className="text-primary underline" href="/ops/messages">Messages</Link>.
-          </p>
+          {canOpenMessages && (
+            <p className="sm:col-span-2 text-muted-foreground">
+              Send a test and see every patient message in <Link className="text-primary underline" href="/ops/messages">Messages</Link>.
+            </p>
+          )}
         </CardContent>
       </Card>
 

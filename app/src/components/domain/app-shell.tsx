@@ -33,17 +33,31 @@ import {
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { ClinicBrand, ClinicBrandMark, CLINIC_NAME_SHORT } from '@/components/domain/brand-mark';
+import { initialsFor } from '@/components/domain/avatar';
 
 type Variant = 'ops' | 'doctor' | 'patient';
+type StaffRole = 'reception' | 'doctor' | 'admin' | 'finance';
 
-type NavItem = { href: string; label: string; icon: React.ComponentType<{ className?: string }> };
+type NavItem = {
+  href: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  /** Highlight only on this exact path — for a portal's root (`/ops`), which prefixes every other page. */
+  exact?: boolean;
+  /**
+   * Roles the page lets in. Mirrors the page's own `requireStaff([...])`; a
+   * link a role can't open would only bounce them to the sign-in screen.
+   * Omitted = every role the portal admits.
+   */
+  roles?: StaffRole[];
+};
 type NavGroup = { label?: string; items: NavItem[] };
 
 const NAV: Record<Variant, NavGroup[]> = {
   ops: [
     {
       items: [
-        { href: '/ops', label: 'Overview', icon: LayoutDashboard },
+        { href: '/ops', label: 'Overview', icon: LayoutDashboard, exact: true },
         { href: '/ops/calendar', label: 'Calendar', icon: Calendar },
       ],
     },
@@ -53,16 +67,16 @@ const NAV: Record<Variant, NavGroup[]> = {
         { href: '/ops/patients', label: 'Patients', icon: Users },
         { href: '/ops/providers', label: 'Specialists', icon: Stethoscope },
         { href: '/ops/services', label: 'Services', icon: ClipboardList },
-        { href: '/ops/offerings', label: 'Offerings', icon: Link2 },
-        { href: '/ops/departments', label: 'Departments', icon: Tags },
-        { href: '/ops/branches', label: 'Branches', icon: Building2 },
+        { href: '/ops/offerings', label: 'Offerings', icon: Link2, roles: ['admin'] },
+        { href: '/ops/departments', label: 'Departments', icon: Tags, roles: ['admin'] },
+        { href: '/ops/branches', label: 'Branches', icon: Building2, roles: ['admin'] },
       ],
     },
     {
       label: 'Business',
       items: [
-        { href: '/ops/assistant', label: 'WhatsApp assistant', icon: Bot },
-        { href: '/ops/messages', label: 'Messages', icon: MessageSquare },
+        { href: '/ops/assistant', label: 'WhatsApp assistant', icon: Bot, roles: ['admin', 'reception'] },
+        { href: '/ops/messages', label: 'Messages', icon: MessageSquare, roles: ['admin', 'reception'] },
         { href: '/ops/billing', label: 'Billing', icon: Wallet },
         { href: '/ops/reports', label: 'Reports', icon: FileText },
       ],
@@ -71,9 +85,9 @@ const NAV: Record<Variant, NavGroup[]> = {
       label: 'Admin',
       items: [
         { href: '/ops/users', label: 'Users', icon: User },
-        { href: '/ops/booking-policies', label: 'Booking policies', icon: ScrollText },
-        { href: '/ops/chart-access', label: 'Chart access log', icon: ShieldCheck },
-        { href: '/ops/assignment-settings', label: 'Assignment settings', icon: Shuffle },
+        { href: '/ops/booking-policies', label: 'Booking policies', icon: ScrollText, roles: ['admin', 'reception'] },
+        { href: '/ops/chart-access', label: 'Chart access log', icon: ShieldCheck, roles: ['admin'] },
+        { href: '/ops/assignment-settings', label: 'Assignment settings', icon: Shuffle, roles: ['admin'] },
         { href: '/ops/settings', label: 'Settings', icon: Cog },
       ],
     },
@@ -81,7 +95,7 @@ const NAV: Record<Variant, NavGroup[]> = {
   doctor: [
     {
       items: [
-        { href: '/doctor', label: 'Overview', icon: LayoutDashboard },
+        { href: '/doctor', label: 'Overview', icon: LayoutDashboard, exact: true },
         { href: '/doctor/schedule', label: "Today's schedule", icon: Calendar },
         { href: '/doctor/calendar', label: 'Calendar sync', icon: CalendarSync },
         { href: '/doctor/patients', label: 'Patient charts', icon: Users },
@@ -101,7 +115,7 @@ const NAV: Record<Variant, NavGroup[]> = {
   patient: [
     {
       items: [
-        { href: '/', label: 'Home', icon: Home },
+        { href: '/', label: 'Home', icon: Home, exact: true },
         { href: '/doctors', label: 'Find a specialist', icon: Stethoscope },
       ],
     },
@@ -141,15 +155,23 @@ const PORTAL_LABEL: Record<Variant, string> = {
 export function AppShell({
   variant,
   user,
+  role,
   children,
 }: {
   variant: Variant;
   user?: { name: string; subtitle?: string };
+  /** The signed-in staff role; hides links that role can't open. */
+  role?: StaffRole;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const groups = NAV[variant];
+  const groups = NAV[variant]
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => !item.roles || !role || item.roles.includes(role)),
+    }))
+    .filter((group) => group.items.length > 0);
   const onBrand = variant === 'doctor';
   const fullBleed = FULL_BLEED_ROUTES.some((route) => route.test(pathname));
 
@@ -217,7 +239,7 @@ export function AppShell({
                     : 'bg-tint-teal text-primary',
                 )}
               >
-                {initials(user.name)}
+                {initialsFor(user.name)}
               </div>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[13px] font-medium leading-tight">{user.name}</p>
@@ -327,10 +349,9 @@ function NavLink({
   onBrand?: boolean;
   onClick?: () => void;
 }) {
-  const active =
-    item.href === '/'
-      ? pathname === '/'
-      : pathname === item.href || pathname.startsWith(item.href + '/');
+  const active = item.exact
+    ? pathname === item.href
+    : pathname === item.href || pathname.startsWith(item.href + '/');
   const Icon = item.icon;
 
   return (
@@ -355,11 +376,3 @@ function NavLink({
   );
 }
 
-function initials(name: string): string {
-  return name
-    .split(' ')
-    .filter((part) => part && !/^(Dr\.?|Mr\.?|Mrs\.?|Ms\.?|Prof\.?)$/i.test(part))
-    .slice(0, 2)
-    .map((part) => part[0]!.toUpperCase())
-    .join('');
-}

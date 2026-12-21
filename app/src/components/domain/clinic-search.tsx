@@ -121,7 +121,7 @@ export function UnifiedClinicSearch({
             window.setTimeout(() => setOpen(false), 120);
           }}
           onKeyDown={onKeyDown}
-          className="h-[46px] min-w-0 flex-1 bg-transparent text-[14px] outline-none"
+          className="h-[46px] min-w-0 flex-1 bg-transparent text-[14px] outline-none [&::-webkit-search-cancel-button]:appearance-none"
         />
         {query && (
           <button

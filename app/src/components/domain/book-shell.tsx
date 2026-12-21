@@ -15,8 +15,11 @@ export function BookShell({
   backLabel,
   title,
   description,
+  embedded,
   children,
 }: {
+  /** Inside the account layout, which already provides the page chrome. */
+  embedded?: boolean;
   backHref: string;
   backLabel?: string;
   title: string;
@@ -26,6 +29,7 @@ export function BookShell({
   return (
     <PatientShell
       variant="focused"
+      embedded={embedded}
       backHref={backHref}
       backLabel={backLabel}
       title={title}

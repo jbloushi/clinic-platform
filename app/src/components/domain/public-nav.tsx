@@ -1,10 +1,29 @@
 import Link from 'next/link';
-import { CalendarDays, LogIn, Menu, Phone, ShieldCheck } from 'lucide-react';
+import { CalendarDays, LayoutDashboard, LogIn, Menu, Phone, ShieldCheck, UserRound } from 'lucide-react';
 import { ClinicBrand, CLINIC_NAME } from './brand-mark';
 import { LanguageSwitcher } from './language-switcher';
 import { PublicNavLinks, PublicNavMenuLinks } from './public-nav-links';
 import { Button } from '@/components/ui/button';
 import { getT } from '@/lib/i18n/server';
+import { getSession } from '@/lib/auth/session';
+import type { MessageKey } from '@/lib/i18n/translate';
+
+/**
+ * Where the header's account button goes. A signed-in visitor was being offered
+ * "Sign in" on every marketing page; send them to their own area instead.
+ */
+async function accountLink(): Promise<{ href: string; label: MessageKey; icon: typeof LogIn }> {
+  const session = await getSession().catch(() => null);
+  if (session?.patient) return { href: '/account/appointments', label: 'nav.myVisits', icon: UserRound };
+  if (session?.staff) {
+    return {
+      href: session.staff.role === 'doctor' ? '/doctor' : '/ops',
+      label: 'nav.staffPortal',
+      icon: LayoutDashboard,
+    };
+  }
+  return { href: '/login', label: 'nav.signIn', icon: LogIn };
+}
 
 /**
  * Marketing header and footer for the patient site.
@@ -13,7 +32,8 @@ import { getT } from '@/lib/i18n/server';
  * modules importing each other.
  */
 export async function PublicHeader() {
-  const { t, locale } = await getT();
+  const [{ t, locale }, account] = await Promise.all([getT(), accountLink()]);
+  const AccountIcon = account.icon;
 
   return (
     <header className="sticky top-0 z-40 border-b bg-surface-soft/95 backdrop-blur">
@@ -29,9 +49,9 @@ export async function PublicHeader() {
         <div className="ms-auto flex items-center gap-2 md:ms-1">
           <LanguageSwitcher locale={locale} />
           <Button asChild size="sm" variant="outline" className="hidden rounded-control sm:inline-flex">
-            <Link href="/login">
-              <LogIn />
-              {t('nav.signIn')}
+            <Link href={account.href}>
+              <AccountIcon />
+              {t(account.label)}
             </Link>
           </Button>
           <Button asChild size="sm" className="hidden rounded-control sm:inline-flex">
@@ -59,9 +79,9 @@ export async function PublicHeader() {
                 {t('nav.bookAppointment')}
               </Link>
               <PublicNavMenuLinks />
-              <Link href="/login" className="mt-1 flex min-h-11 items-center gap-2 rounded-control border px-3 py-3 text-sm font-medium">
-                <LogIn className="h-4 w-4" />
-                {t('nav.signIn')}
+              <Link href={account.href} className="mt-1 flex min-h-11 items-center gap-2 rounded-control border px-3 py-3 text-sm font-medium">
+                <AccountIcon className="h-4 w-4" />
+                {t(account.label)}
               </Link>
             </nav>
           </details>

@@ -8,6 +8,12 @@ import { getT } from '@/lib/i18n/server';
 
 export const revalidate = 300;
 
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const [{ locale }, branch] = await Promise.all([getT(), getBranchBySlug(slug)]);
+  return branch ? { title: locale === 'ar' ? branch.nameAr : branch.nameEn } : {};
+}
+
 export default async function BranchPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const [{ t, locale }, branch] = await Promise.all([getT(), getBranchBySlug(slug)]);

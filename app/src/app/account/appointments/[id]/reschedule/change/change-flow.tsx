@@ -144,7 +144,7 @@ export function ChangeFlow({
     const url =
       doctorMode === 'auto'
         ? `/api/availability/bulk?serviceId=${serviceId}&branchId=${branchId}&from=${weekStart}&to=${toStr}`
-        : `/api/availability/practitioner?practitionerId=${targetDoctorUuid}&branchId=${branchId}&from=${weekStart}&to=${toStr}&durationMinutes=${service.durationMinutes}`;
+        : `/api/availability/practitioner?practitionerId=${targetDoctorUuid}&branchId=${branchId}&from=${weekStart}&to=${toStr}&durationMinutes=${service.durationMinutes}&serviceId=${serviceId}`;
 
     fetch(url)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error('failed'))))
@@ -323,7 +323,7 @@ export function ChangeFlow({
           type="button"
           onClick={() => shift(-7)}
           aria-label={t('book.prevWeek')}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border press-scale hover:bg-accent"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border press-scale hover:bg-muted"
         >
           <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
         </button>
@@ -344,7 +344,7 @@ export function ChangeFlow({
                 className={cn(
                   'flex flex-col items-center rounded-lg border px-2 py-2.5 text-center transition-all',
                   active && !disabled && 'border-primary bg-primary/10 text-primary shadow-sm',
-                  !active && !disabled && 'hover:border-primary/40 hover:bg-accent',
+                  !active && !disabled && 'hover:border-primary/40 hover:bg-muted',
                   disabled && 'cursor-not-allowed opacity-50',
                 )}
               >
@@ -361,7 +361,7 @@ export function ChangeFlow({
           type="button"
           onClick={() => shift(7)}
           aria-label={t('book.nextWeek')}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border press-scale hover:bg-accent"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border press-scale hover:bg-muted"
         >
           <ChevronRight className="h-4 w-4 rtl:rotate-180" />
         </button>

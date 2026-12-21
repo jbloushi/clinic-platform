@@ -14,6 +14,15 @@ import { SlotPicker } from './slot-picker';
 
 export const dynamic = 'force-dynamic';
 
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const [{ locale }, doctor] = await Promise.all([
+    getT(),
+    getDataProvider().getPractitionerById(id).catch(() => null),
+  ]);
+  return doctor ? { title: doctorFullName(doctor, locale) } : {};
+}
+
 export default async function DoctorProfilePage({
   params,
   searchParams,
