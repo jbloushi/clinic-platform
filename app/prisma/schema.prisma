@@ -77,6 +77,13 @@ enum BookingChangeType {
   PAYMENT_LINK_SENT
   /// Released by the system — unpaid past its deadline, or an abandoned hold.
   EXPIRED
+  /// A booking that needs approval was requested, approved, declined or lapsed unanswered.
+  APPROVAL_REQUESTED
+  APPROVAL_APPROVED
+  APPROVAL_DECLINED
+  APPROVAL_LAPSED
+  /// The clinic (doctor or staff) cancelled a confirmed visit and offered other times.
+  CLINIC_CANCELLED
 }
 
 /// Staff (reception/doctor/admin/finance). Doctors link to their practitioner record.
@@ -337,6 +344,8 @@ model Service {
   priceMinor          Int
   currency            String                 @default("KWD")
   active              Boolean                @default(true)
+  /// When true, a booking is a request: a doctor or reception approves it before the patient pays.
+  requiresApproval    Boolean                @default(false)
   /// When false, the service is "doctor-only": hidden from the /book/service
   /// search flow, still bookable in the doctor-first flow under specialists
   /// eligible for it. Distinct from `active` (on/off) and from
@@ -682,6 +691,9 @@ model BookingPolicy {
   refundLatePercent                 Int?
   /// Hours before the visit to send the appointment reminder; 0 = none.
   appointmentReminderHours          Int?
+  /// A request that needs approval is answered by the end of the clinic day (true) or within approvalHours.
+  approvalEndOfDay                  Boolean?
+  approvalHours                     Int?
 
   updatedBy String?
   createdAt DateTime @default(now())
@@ -799,7 +811,7 @@ model BookingHold {
   serviceId                String
   startAt                  DateTime
   endAt                    DateTime
-  status                   String   @default("held") // held | pending_payment | confirmed | cancelled | expired
+  status                   String   @default("held") // held | pending_approval | pending_payment | confirmed | cancelled | expired
   /// Non-null only while the slot is actually held. See the model comment.
   activeSlotKey            String?  @db.VarChar(255)
   appointmentId            String?  @map("openemrAppointmentId") // populated on confirm
@@ -822,6 +834,19 @@ model BookingHold {
   /// The location id the appointment was filed against, snapshotted so history stays
   /// accurate if a branch is later re-pointed at a different facility.
   facilityId               Int?     @map("openemrFacilityId")
+
+  // ---- Approval ------------------------------------------------------------
+  /// Null for a service that books straight away. Otherwise: required (not yet
+  /// requested) -> requested -> approved | declined | lapsed. Payment and
+  /// confirmation are refused until it is `approved`.
+  approvalState       String?   @db.VarChar(20)
+  approvalRequestedAt DateTime?
+  /// When an unanswered request lapses and the slot is released.
+  approvalDeadlineAt  DateTime?
+  approvalDecidedAt   DateTime?
+  /// `staff:<id>` who approved or declined it.
+  approvalDecidedBy   String?   @db.VarChar(191)
+  approvalNote        String?   @db.VarChar(300)
 
   // ---- Assignment ----------------------------------------------------------
   /// How the doctor was chosen. Null on bookings made before offerings existed.
@@ -859,6 +884,7 @@ model BookingHold {
   @@unique([activeSlotKey])
   @@index([practitionerId, startAt])
   @@index([followUpFromBookingId])
+  @@index([status, approvalDeadlineAt])
   @@index([dependentId])
   @@index([patientIdentityId])
   @@index([branchId])
@@ -943,6 +969,8 @@ model EmrPractitioner {
   photoUrl   String?
   npi        String?
   email      String?
+  /// WhatsApp number for booking alerts (international form).
+  mobile     String?
   active     Boolean  @default(true)
   facilityId Int?
   createdAt  DateTime @default(now())

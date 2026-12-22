@@ -19,6 +19,7 @@ export type FinalizeResult =
   | { ok: false; reason: 'hold_not_found' }
   | { ok: false; reason: 'hold_not_active'; status: string }
   | { ok: false; reason: 'payment_pending' }
+  | { ok: false; reason: 'approval_pending' }
   | { ok: false; reason: 'finalization_failed'; message: string };
 
 /**
@@ -37,6 +38,10 @@ export async function finalizeBooking(holdId: string): Promise<FinalizeResult> {
   }
   if (hold.status === 'cancelled' || hold.status === 'expired') {
     return { ok: false, reason: 'hold_not_active', status: hold.status };
+  }
+  // A booking that needs a doctor's or reception's yes cannot be confirmed by any route until it has one.
+  if (hold.approvalState === 'required' || hold.approvalState === 'requested') {
+    return { ok: false, reason: 'approval_pending' };
   }
 
   // Cash is pay-at-clinic: the appointment is real the moment the slot is

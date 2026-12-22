@@ -360,6 +360,9 @@ export const R = {
   askYesNo: (lang: Lang) =>
     t(lang, `رد بـ«نعم» أو «لا» 🙏 (أو اكتب «دكتور ثاني» / «يوم ثاني»)`, `Please reply "yes" or "no" 🙏 (or "another doctor" / "another day")`),
 
+  approvalTooSoon: (lang: Lang) =>
+    t(lang, `هالموعد قريب مرة وما يكفي وقت للموافقة عليه. اختر وقت ثاني لو سمحت 🙏`, `That time is too soon for the request to be approved. Please choose a later one 🙏`),
+
   technicalProblem: (lang: Lang) =>
     t(lang, `صار عندي خلل بسيط 😔 بحولك لأحد موظفينا يكمل معك.`, `I ran into a technical problem 😔 I'll pass you to a team member.`),
 

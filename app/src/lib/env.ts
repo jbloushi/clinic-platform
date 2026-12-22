@@ -82,6 +82,12 @@ const envSchema = z.object({
   CHATWOOT_TEMPLATE_PAYMENT_REMINDER: z.string().default(''),
   CHATWOOT_TEMPLATE_BOOKING_EXPIRED: z.string().default(''),
   CHATWOOT_TEMPLATE_BOOKING_CANCELLED: z.string().default(''),
+  CHATWOOT_TEMPLATE_APPROVAL_REQUESTED: z.string().default(''),
+  CHATWOOT_TEMPLATE_BOOKING_APPROVED: z.string().default(''),
+  CHATWOOT_TEMPLATE_BOOKING_DECLINED: z.string().default(''),
+  CHATWOOT_TEMPLATE_APPROVAL_LAPSED: z.string().default(''),
+  CHATWOOT_TEMPLATE_CLINIC_CANCELLED: z.string().default(''),
+  CHATWOOT_TEMPLATE_STAFF_ALERT: z.string().default(''),
   /**
    * WhatsApp booking assistant. The language model only *reads* messages
    * (intent, dates, doctor); the server validates availability and books. With

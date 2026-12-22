@@ -26,6 +26,12 @@ const TEMPLATE_ENV: Record<MessageKind, () => string> = {
   booking_expired: () => env.CHATWOOT_TEMPLATE_BOOKING_EXPIRED,
   booking_cancelled: () => env.CHATWOOT_TEMPLATE_BOOKING_CANCELLED,
   // Replies inside an open conversation (the patient just wrote to us) don't need templates.
+  approval_requested: () => env.CHATWOOT_TEMPLATE_APPROVAL_REQUESTED,
+  booking_approved: () => env.CHATWOOT_TEMPLATE_BOOKING_APPROVED,
+  booking_declined: () => env.CHATWOOT_TEMPLATE_BOOKING_DECLINED,
+  approval_lapsed: () => env.CHATWOOT_TEMPLATE_APPROVAL_LAPSED,
+  clinic_cancelled: () => env.CHATWOOT_TEMPLATE_CLINIC_CANCELLED,
+  staff_alert: () => env.CHATWOOT_TEMPLATE_STAFF_ALERT,
   handover: () => '',
   bot_reply: () => '',
   test: () => '',

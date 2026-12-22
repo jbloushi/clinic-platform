@@ -30,7 +30,7 @@ const SCOPE_LABEL: Record<OverrideScope | 'CLINIC' | 'DEFAULT', string> = {
   CLINIC: 'Clinic default',
   DEFAULT: 'Built-in default',
 };
-const GROUPS = ['Booking window', 'Payment', 'Changes & refunds', 'Reminders'] as const;
+const GROUPS = ['Booking window', 'Payment', 'Approvals', 'Changes & refunds', 'Reminders'] as const;
 
 /** Readable value for summaries: "2 hours", "On", "30 min, 90 min". */
 export function formatRule(key: PolicyField, value: unknown): string {

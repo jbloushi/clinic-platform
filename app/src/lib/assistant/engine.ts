@@ -2,11 +2,12 @@ import type { BookingHold } from '@prisma/client';
 import { prisma } from '@/lib/db';
 import { addDays, clinicHour, clinicTimeOfDay, clinicTodayKey, type DayKey } from '@/lib/clinic-time';
 import { listPractitionerOfferings } from '@/lib/data/offering-repo';
-import { createAutoAssignedBookingHold, createPractitionerSelectedBookingHold, type CreateHoldResult } from '@/lib/data/booking-hold-engine';
+import { createAutoAssignedBookingHold, createPractitionerSelectedBookingHold, releaseBookingHold, type CreateHoldResult } from '@/lib/data/booking-hold-engine';
 import { rescheduleBookingHold } from '@/lib/data/reschedule';
 import { cancellationTerms, countReschedules, policyForHold, resolvePolicy, rescheduleTerms } from '@/lib/booking/policy';
 import { confirmWithoutOnlinePayment, performCancellation } from '@/lib/booking/actions';
 import { requestPaymentOnWhatsApp } from '@/lib/payments/checkout';
+import { requestApproval } from '@/lib/booking/approval';
 import { handOverToHumans } from '@/lib/messaging/handover';
 import { sendPatientMessage } from '@/lib/messaging';
 import { isLlmConfigured } from '@/lib/llm';
@@ -851,6 +852,16 @@ async function createBooking(c: Ctx, identityId: string): Promise<void> {
 
 /** Payment link (default policy) or straight confirmation for a freshly created hold. */
 async function settleNewHold(c: Ctx, hold: BookingHold, afterReschedule = false): Promise<void> {
+  // A service that needs approval is a request: the patient is told it was received (by the
+  // request itself) and nothing is charged until someone approves it.
+  if (hold.approvalState === 'required' && hold.patientIdentityId) {
+    const asked = await requestApproval(hold.id, hold.patientIdentityId);
+    if (!asked.ok) {
+      await releaseBookingHold(hold.id, 'cancelled').catch(() => undefined);
+      return c.say(asked.reason === 'too_soon' ? R.approvalTooSoon(c.lang) : R.technicalProblem(c.lang));
+    }
+    return;
+  }
   const policy = await policyForHold(hold);
   const price = hold.servicePriceSnapshot ?? 0;
   if (policy.paymentRequired && price > 0) {

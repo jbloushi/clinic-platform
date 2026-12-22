@@ -17,6 +17,7 @@ import { TimeOffManager } from '@/components/domain/time-off-manager';
 import { listTimeOff } from '@/lib/data/time-off';
 import { clinicTodayKey } from '@/lib/clinic-time';
 import { EditDetailsForm } from './edit-details-form';
+import { getPractitionerMobile } from '@/lib/data/practitioner-contact';
 import { ServicesEditor } from './services-editor';
 import { TravelBufferEditor } from './travel-buffer-editor';
 
@@ -79,7 +80,7 @@ export default async function ProviderPage({ params }: { params: Promise<{ id: s
           <CardTitle>Details</CardTitle>
         </CardHeader>
         <CardContent>
-          <EditDetailsForm practitioner={provider} />
+          <EditDetailsForm practitioner={provider} initialMobile={(await getPractitionerMobile(id)) ?? ''} />
         </CardContent>
       </Card>
 

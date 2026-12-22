@@ -51,6 +51,8 @@ export async function confirmWithoutOnlinePayment(holdId: string) {
   const { finalizeBooking } = await import('@/lib/data/finalization');
   const hold = await prisma.bookingHold.findUnique({ where: { id: holdId } });
   if (!hold) return { ok: false as const, reason: 'hold_not_found' as const };
+  // Checked before anything is created: a request awaiting approval must not even get a payment row.
+  if (hold.approvalState === 'required' || hold.approvalState === 'requested') return { ok: false as const, reason: 'approval_pending' as const };
   const free = (hold.servicePriceSnapshot ?? 0) === 0;
   if (!free) {
     const existing = await prisma.payment.findFirst({ where: { bookingHoldId: hold.id } });

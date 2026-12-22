@@ -17,7 +17,7 @@ const ROLES = [
   { value: 'technician', label: 'Technician' },
 ];
 
-export function EditDetailsForm({ practitioner }: { practitioner: Practitioner }) {
+export function EditDetailsForm({ practitioner, initialMobile = '' }: { practitioner: Practitioner; initialMobile?: string }) {
   const router = useRouter();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -27,6 +27,7 @@ export function EditDetailsForm({ practitioner }: { practitioner: Practitioner }
   const [specialty, setSpecialty] = useState(practitioner.specialty);
   const [role, setRole] = useState(practitioner.role ?? '');
   const [npi, setNpi] = useState('');
+  const [mobile, setMobile] = useState(initialMobile);
   const [bio, setBio] = useState(practitioner.bio ?? '');
   // The stored specialty is free text from the EMR and often isn't one of the
   // presets; without it in the list the select showed (and on change saved) the
@@ -50,6 +51,7 @@ export function EditDetailsForm({ practitioner }: { practitioner: Practitioner }
           specialty,
           role: role || undefined,
           npi: npi || undefined,
+          mobile: mobile.trim(),
           bio: bio || undefined,
         }),
       });
@@ -115,6 +117,11 @@ export function EditDetailsForm({ practitioner }: { practitioner: Practitioner }
       <div className="space-y-2 sm:max-w-xs">
         <Label htmlFor="npi">NPI</Label>
         <Input id="npi" placeholder="Leave blank to keep current" value={npi} onChange={(e) => setNpi(e.target.value)} />
+      </div>
+      <div className="space-y-2 sm:max-w-xs">
+        <Label htmlFor="mobile">WhatsApp number for booking alerts</Label>
+        <Input id="mobile" type="tel" inputMode="tel" placeholder="e.g. 5000 1234" value={mobile} onChange={(e) => setMobile(e.target.value)} />
+        <p className="text-xs text-muted-foreground">Staff only. Used to tell this doctor when a booking request needs an answer. Leave blank for none.</p>
       </div>
       <div className="space-y-2">
         <Label htmlFor="bio">Bio</Label>

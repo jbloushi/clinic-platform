@@ -304,6 +304,9 @@ async function tryCreateHold(args: {
           startAt: input.startAt,
           endAt: input.endAt,
           status: 'held',
+          // A service that needs approval books as a request first. Moving a visit that was already
+          // approved (a reschedule) doesn't ask again.
+          approvalState: offering.service.requiresApproval && !input.rescheduledFromBookingId ? 'required' : null,
           activeSlotKey: slotKey(specialistId, input.startAt),
           reason: input.reason,
           holdExpiresAt: new Date(Date.now() + settings.holdDurationMinutes * 60_000),

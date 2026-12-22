@@ -1,3 +1,4 @@
+import { clinicDayKey, clinicDayRange } from '@/lib/clinic-time';
 /**
  * Booking policy — pure rules, no database. Shared by the server (enforcement)
  * and the ops UI (labels, preview), so it must stay free of server imports.
@@ -21,6 +22,9 @@ export type PolicyRules = {
   refundOnTimePercent: number;
   refundLatePercent: number;
   appointmentReminderHours: number;
+  /** Requests that need approval are answered by the end of the clinic day (true), or within `approvalHours`. */
+  approvalEndOfDay: boolean;
+  approvalHours: number;
 };
 
 export type PolicyField = keyof PolicyRules;
@@ -44,12 +48,14 @@ export const DEFAULT_POLICY: PolicyRules = {
   refundOnTimePercent: 100,
   refundLatePercent: 0,
   appointmentReminderHours: 24,
+  approvalEndOfDay: true,
+  approvalHours: 24,
 };
 
 /** Field metadata for the ops editor: one place for labels, units and limits. */
 export const POLICY_FIELDS: {
   key: PolicyField;
-  group: 'Booking window' | 'Payment' | 'Changes & refunds' | 'Reminders';
+  group: 'Booking window' | 'Payment' | 'Approvals' | 'Changes & refunds' | 'Reminders';
   label: string;
   help: string;
   kind: 'minutes' | 'hours' | 'days' | 'count' | 'percent' | 'boolean' | 'minutesList';
@@ -63,6 +69,8 @@ export const POLICY_FIELDS: {
   { key: 'paymentDeadlineMinutes', group: 'Payment', label: 'Pay within', help: 'Unpaid bookings are released after this long.', kind: 'minutes', min: 5, max: 7 * 24 * 60 },
   { key: 'paymentDeadlineBeforeVisitMinutes', group: 'Payment', label: '…and at the latest before the visit', help: 'Payment must also arrive at least this long before the visit.', kind: 'minutes', min: 0, max: 7 * 24 * 60 },
   { key: 'paymentReminderMinutes', group: 'Payment', label: 'Payment reminders', help: 'Minutes after booking to remind unpaid patients, e.g. 30, 90.', kind: 'minutesList', min: 1, max: 7 * 24 * 60 },
+  { key: 'approvalEndOfDay', group: 'Approvals', label: 'Answer requests by the end of the day', help: 'For services that need approval: a request must be answered by midnight (clinic time) on the day it was made, and never later than shortly before the visit. Turn off to use a number of hours instead.', kind: 'boolean' },
+  { key: 'approvalHours', group: 'Approvals', label: '…or answer within', help: 'Used only when the end-of-day rule above is off.', kind: 'hours', min: 1, max: 7 * 24 },
   { key: 'cancelCutoffHours', group: 'Changes & refunds', label: 'Cancel allowed until', help: 'Patients can cancel themselves up to this long before the visit.', kind: 'hours', min: 0, max: 30 * 24 },
   { key: 'rescheduleCutoffHours', group: 'Changes & refunds', label: 'Reschedule allowed until', help: 'Patients can move the visit up to this long before it.', kind: 'hours', min: 0, max: 30 * 24 },
   { key: 'maxReschedules', group: 'Changes & refunds', label: 'Reschedules per booking', help: 'How many times one booking can be moved.', kind: 'count', min: 0, max: 10 },
@@ -130,6 +138,19 @@ export function paymentDeadline(p: PolicyRules, bookedAt: Date, startAt: Date): 
   const beforeVisit = startAt.getTime() - p.paymentDeadlineBeforeVisitMinutes * 60_000;
   // A very late booking would otherwise get a deadline already in the past.
   return new Date(Math.max(Math.min(afterBooking, beforeVisit), bookedAt.getTime() + 5 * 60_000));
+}
+
+/**
+ * When an unanswered approval request lapses and its slot is released: the end of the clinic
+ * day it was made (or `approvalHours` later), but never later than the payment-before-visit
+ * margin (at least 30 minutes) before the visit, so there is still time to pay once approved.
+ * Null when there is less than 15 minutes left to answer, so the request should not be taken.
+ */
+export function approvalDeadline(p: PolicyRules, requestedAt: Date, startAt: Date): Date | null {
+  const base = p.approvalEndOfDay ? clinicDayRange(clinicDayKey(requestedAt)).end : new Date(requestedAt.getTime() + p.approvalHours * 3_600_000);
+  const latest = new Date(startAt.getTime() - Math.max(p.paymentDeadlineBeforeVisitMinutes, 30) * 60_000);
+  const deadline = new Date(Math.min(base.getTime(), latest.getTime()));
+  return deadline.getTime() - requestedAt.getTime() >= 15 * 60_000 ? deadline : null;
 }
 
 /** Reminder instants for an unpaid booking that fall before its deadline. */

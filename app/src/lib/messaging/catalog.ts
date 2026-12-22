@@ -20,6 +20,18 @@ export type MessageParams = {
   payment_reminder: { patientName: string; amount: string; link: string; deadline: string };
   booking_expired: { patientName: string; doctorName: string; when: string };
   booking_cancelled: { patientName: string; doctorName: string; when: string; refund: string };
+  /** A request that needs approval was received; nothing to pay yet. */
+  approval_requested: { patientName: string; doctorName: string; when: string; deadline: string };
+  /** Approved: pay to confirm. */
+  booking_approved: { patientName: string; doctorName: string; when: string; branchName: string; amount: string; link: string; deadline: string };
+  /** Declined; `options` lists other times and doctors (may be empty). */
+  booking_declined: { patientName: string; doctorName: string; when: string; options: string };
+  /** Nobody answered in time; the slot was released. */
+  approval_lapsed: { patientName: string; doctorName: string; when: string; options: string };
+  /** The clinic cancelled a confirmed visit; paid amounts are refunded in full. */
+  clinic_cancelled: { patientName: string; doctorName: string; when: string; refund: string; options: string };
+  /** To a doctor or the front desk: something needs them. */
+  staff_alert: { text: string };
   handover: { department: string };
   /** Free text written by the WhatsApp assistant (always a reply inside an open conversation). */
   bot_reply: { text: string };
@@ -29,6 +41,9 @@ export type MessageParams = {
 export type MessageKind = keyof MessageParams;
 
 type Rendered = { text: string; templateParams: string[] };
+
+/** WhatsApp template variables cannot contain line breaks. */
+const flat = (s: string) => s.replace(/\s*\n\s*/g, ' | ').trim() || '-';
 
 const render: { [K in MessageKind]: (p: MessageParams[K], lang: Language) => Rendered } = {
   otp: ({ code }, lang) => ({
@@ -86,6 +101,48 @@ const render: { [K in MessageKind]: (p: MessageParams[K], lang: Language) => Ren
         : `${p.patientName}, your appointment with ${p.doctorName} (${p.when}) has been cancelled.${p.refund ? `\n${p.refund}` : ''}`,
     templateParams: [p.patientName, p.doctorName, p.when, p.refund || '-'],
   }),
+
+  approval_requested: (p, lang) => ({
+    text:
+      lang === 'ar'
+        ? `هلا ${p.patientName}، وصلنا طلب موعدك مع ${p.doctorName} (${p.when}).\nما عليك دفع الحين. بنرد عليك قبل ${p.deadline}.`
+        : `Hi ${p.patientName}, we've received your request for an appointment with ${p.doctorName} (${p.when}).\nThere's nothing to pay yet. You'll hear back before ${p.deadline}.`,
+    templateParams: [p.patientName, p.doctorName, p.when, p.deadline],
+  }),
+
+  booking_approved: (p, lang) => ({
+    text:
+      lang === 'ar'
+        ? `أخبار حلوة ${p.patientName} ✅ تمت الموافقة على موعدك:\n👨‍⚕️ ${p.doctorName}\n🗓️ ${p.when}\n📍 ${p.branchName}\n💳 المبلغ: ${p.amount}\n\nادفع قبل ${p.deadline} عشان يتأكد الموعد:\n${p.link}`
+        : `Good news ${p.patientName} ✅ your appointment has been approved:\n👨‍⚕️ ${p.doctorName}\n🗓️ ${p.when}\n📍 ${p.branchName}\n💳 Amount: ${p.amount}\n\nPlease pay before ${p.deadline} to confirm it:\n${p.link}`,
+    templateParams: [p.patientName, p.doctorName, p.when, p.branchName, p.amount, p.deadline, p.link],
+  }),
+
+  booking_declined: (p, lang) => ({
+    text:
+      lang === 'ar'
+        ? `${p.patientName}، للأسف ما قدرنا نأكد طلبك مع ${p.doctorName} (${p.when}). ما انسحب منك أي مبلغ.${p.options ? `\n\nهذي مواعيد قريبة:\n${p.options}` : '\nرد علينا وبنساعدك تلقى موعد ثاني.'}`
+        : `${p.patientName}, unfortunately we couldn't confirm your request with ${p.doctorName} (${p.when}). Nothing was charged.${p.options ? `\n\nHere are some other times:\n${p.options}` : "\nReply here and we'll help you find another time."}`,
+    templateParams: [p.patientName, p.doctorName, p.when, flat(p.options)],
+  }),
+
+  approval_lapsed: (p, lang) => ({
+    text:
+      lang === 'ar'
+        ? `${p.patientName}، ما وصلنا رد على طلبك مع ${p.doctorName} (${p.when}) في الوقت، فانلغى الطلب. ما انسحب منك أي مبلغ.${p.options ? `\n\nهذي مواعيد قريبة:\n${p.options}` : '\nرد علينا وبنساعدك تلقى موعد ثاني.'}`
+        : `${p.patientName}, we weren't able to answer your request with ${p.doctorName} (${p.when}) in time, so it has been released. Nothing was charged.${p.options ? `\n\nHere are some other times:\n${p.options}` : "\nReply here and we'll help you find another time."}`,
+    templateParams: [p.patientName, p.doctorName, p.when, flat(p.options)],
+  }),
+
+  clinic_cancelled: (p, lang) => ({
+    text:
+      lang === 'ar'
+        ? `${p.patientName}، نعتذر، اضطرينا نلغي موعدك مع ${p.doctorName} (${p.when}).${p.refund ? `\n${p.refund}` : ''}${p.options ? `\n\nهذي مواعيد بديلة:\n${p.options}` : '\nرد علينا وبنرتب لك موعد ثاني.'}`
+        : `${p.patientName}, we're sorry — we had to cancel your appointment with ${p.doctorName} (${p.when}).${p.refund ? `\n${p.refund}` : ''}${p.options ? `\n\nHere are some alternatives:\n${p.options}` : "\nReply here and we'll arrange another time."}`,
+    templateParams: [p.patientName, p.doctorName, p.when, p.refund || '-', flat(p.options)],
+  }),
+
+  staff_alert: ({ text }) => ({ text, templateParams: [text] }),
 
   handover: ({ department }, lang) => ({
     text:

@@ -3,6 +3,7 @@ import { prisma } from '@/lib/db';
 import { env } from '@/lib/env';
 import { getDataProvider } from '@/lib/data';
 import { notifyBookingExpired, notifyPaymentReminder } from '@/lib/notify';
+import { lapseUnanswered } from '@/lib/booking/approval';
 import { isMessagingEnabled } from '@/lib/messaging';
 import { duePaymentReminder, policyForHold } from '@/lib/booking/policy';
 
@@ -48,6 +49,7 @@ export async function POST(req: NextRequest) {
   const dp = getDataProvider();
   let expired = 0;
   const reminded = await sendPaymentReminders(now);
+  const lapsed = await lapseUnanswered(now);
   // Safety net: a cancelled or expired booking must never keep its time blocked.
   await prisma.practitionerSlotLock.deleteMany({ where: { hold: { status: { in: ['cancelled', 'expired'] } } } });
 
@@ -91,7 +93,7 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  return NextResponse.json({ ok: true, expired, paymentReminders: reminded });
+  return NextResponse.json({ ok: true, expired, paymentReminders: reminded, approvalRequestsLapsed: lapsed });
 }
 
 /**

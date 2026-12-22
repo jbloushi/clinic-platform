@@ -179,3 +179,102 @@ export function notifyBookingCancelled(holdId: string, refundMinor: number): Pro
     }),
   );
 }
+
+// ---------------------------------------------------------------------------
+// Approvals and clinic cancellations
+// ---------------------------------------------------------------------------
+
+/** Other times and doctors to offer, as message lines. Never throws: no offers just means a shorter message. */
+async function offerLines(hold: BookingHold, lang: Language): Promise<string> {
+  try {
+    const { buildOffers, formatOffers } = await import('./booking/offers');
+    return formatOffers(await buildOffers(hold), lang, formatWhen);
+  } catch (error) {
+    console.error(`[notify] could not build offers for ${hold.id}:`, error);
+    return '';
+  }
+}
+
+export function notifyApprovalRequested(holdId: string, deadline: Date): Promise<void> {
+  return run(holdId, 'approval requested', (c) =>
+    sendPatientMessage({
+      mobile: c.mobile,
+      kind: 'approval_requested',
+      language: c.lang,
+      bookingId: holdId,
+      contactName: c.patientName,
+      params: { patientName: c.patientName, doctorName: c.doctorName, when: c.when, deadline: formatWhen(deadline, c.lang) },
+    }),
+  );
+}
+
+export function notifyBookingApproved(holdId: string, deadline: Date): Promise<void> {
+  return run(holdId, 'booking approved', (c) =>
+    sendPatientMessage({
+      mobile: c.mobile,
+      kind: 'booking_approved',
+      language: c.lang,
+      bookingId: holdId,
+      contactName: c.patientName,
+      params: {
+        patientName: c.patientName,
+        doctorName: c.doctorName,
+        when: c.when,
+        branchName: c.branchName,
+        amount: formatAmount(c.hold.servicePriceSnapshot ?? 0, c.lang),
+        link: paymentLink(holdId),
+        deadline: formatWhen(deadline, c.lang),
+      },
+    }),
+  );
+}
+
+export function notifyBookingDeclined(holdId: string): Promise<void> {
+  return run(holdId, 'booking declined', async (c) =>
+    sendPatientMessage({
+      mobile: c.mobile,
+      kind: 'booking_declined',
+      language: c.lang,
+      bookingId: holdId,
+      contactName: c.patientName,
+      params: { patientName: c.patientName, doctorName: c.doctorName, when: c.when, options: await offerLines(c.hold, c.lang) },
+    }),
+  );
+}
+
+export function notifyApprovalLapsed(holdId: string): Promise<void> {
+  return run(holdId, 'approval lapsed', async (c) =>
+    sendPatientMessage({
+      mobile: c.mobile,
+      kind: 'approval_lapsed',
+      language: c.lang,
+      bookingId: holdId,
+      contactName: c.patientName,
+      params: { patientName: c.patientName, doctorName: c.doctorName, when: c.when, options: await offerLines(c.hold, c.lang) },
+    }),
+  );
+}
+
+export function notifyClinicCancelled(holdId: string, refundMinor: number): Promise<void> {
+  return run(holdId, 'clinic cancelled', async (c) =>
+    sendPatientMessage({
+      mobile: c.mobile,
+      kind: 'clinic_cancelled',
+      language: c.lang,
+      bookingId: holdId,
+      contactName: c.patientName,
+      params: {
+        patientName: c.patientName,
+        doctorName: c.doctorName,
+        when: c.when,
+        refund:
+          refundMinor > 0
+            ? c.lang === 'ar'
+              ? `بيرجع لك المبلغ كامل (${formatAmount(refundMinor, 'ar')}) خلال ٥–٧ أيام عمل.`
+              : `The full amount (${formatAmount(refundMinor, 'en')}) will be refunded within 5–7 working days.`
+            : '',
+        options: await offerLines(c.hold, c.lang),
+      },
+    }),
+  );
+}

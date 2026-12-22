@@ -19,7 +19,7 @@ const bodySchema = z.discriminatedUnion('action', [
 ]);
 
 /** Statuses a booking can still be moved or called off from. */
-const CHANGEABLE = new Set(['held', 'pending_payment', 'confirmed']);
+const CHANGEABLE = new Set(['held', 'pending_approval', 'pending_payment', 'confirmed']);
 
 /**
  * Cancel or reschedule a booking.

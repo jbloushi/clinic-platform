@@ -21,7 +21,7 @@ const ACTIVE = ['held', 'pending_payment', 'finalization_failed'];
 
 export type BeginResult =
   | { ok: true; payment: Payment; redirectUrl?: string; deadline: Date }
-  | { ok: false; reason: 'hold_not_found' | 'hold_not_active' | 'hold_expired' | 'no_patient' };
+  | { ok: false; reason: 'hold_not_found' | 'hold_not_active' | 'hold_expired' | 'no_patient' | 'approval_required' };
 
 /** Create (or reuse) the pending card payment for a hold and set its payment deadline. */
 export async function beginCardPayment(holdId: string): Promise<BeginResult> {
@@ -29,6 +29,8 @@ export async function beginCardPayment(holdId: string): Promise<BeginResult> {
   if (!hold) return { ok: false, reason: 'hold_not_found' };
   if (!hold.patientIdentityId) return { ok: false, reason: 'no_patient' };
   if (!ACTIVE.includes(hold.status)) return { ok: false, reason: 'hold_not_active' };
+  // Nothing is charged until the request has been approved.
+  if (hold.approvalState === 'required' || hold.approvalState === 'requested') return { ok: false, reason: 'approval_required' };
   if (hold.holdExpiresAt < new Date() && hold.status !== 'finalization_failed') return { ok: false, reason: 'hold_expired' };
 
   const policy = await policyForHold(hold);
