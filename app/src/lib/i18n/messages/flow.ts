@@ -65,6 +65,8 @@ export const flow = defineMessages({
   'approval.tooSoon': { en: 'That time is too soon for a request to be answered. Please choose a later time.', ar: 'هذا الموعد قريب جداً ولا يتسع الوقت للرد على الطلب. يرجى اختيار وقت لاحق.' },
   'approval.failed': { en: 'We couldn’t send your request. Please try again.', ar: 'تعذّر إرسال طلبك. يرجى المحاولة مرة أخرى.' },
   'requested.title': { en: 'Request sent', ar: 'تم إرسال الطلب' },
+  'requested.titleApproved': { en: 'Request approved', ar: 'تمت الموافقة على الطلب' },
+  'requested.titleClosed': { en: 'Request closed', ar: 'تم إغلاق الطلب' },
   'requested.waiting': { en: 'Waiting for approval', ar: 'بانتظار الموافقة' },
   'requested.hear': { en: 'You’ll hear back by {when}. We’ll message you on WhatsApp.', ar: 'سنرد عليك قبل {when}. سنراسلك عبر واتساب.' },
   'requested.keep': { en: 'We’re holding this time for you until then. Nothing has been charged.', ar: 'نحجز لك هذا الوقت حتى ذلك الحين. لم يتم خصم أي مبلغ.' },

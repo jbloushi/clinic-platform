@@ -29,7 +29,7 @@ export default async function RequestedPage({ searchParams }: { searchParams: Pr
     state === 'requested' || state === 'approved' ? 'border-tint-gold-border bg-tint-gold text-accent-foreground' : 'border-[#EBCFCB] bg-[#F7E5E3] text-[#8A2E24]';
 
   return (
-    <BookShell backHref="/account/appointments" backLabel={t('requested.myVisits')} title={t('requested.title')}>
+    <BookShell backHref="/account/appointments" backLabel={t('requested.myVisits')} title={state === 'requested' ? t('requested.title') : state === 'approved' ? t('requested.titleApproved') : t('requested.titleClosed')}>
       <BookingSummary
         doctorName={labels.doctor}
         doctorSpecialty={labels.specialty}

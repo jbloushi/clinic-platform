@@ -3,6 +3,7 @@ import { EmptyState } from '@/components/domain/states';
 import { RequestActions } from '@/components/domain/request-actions';
 import type { PendingRequest } from '@/lib/booking/approval';
 import { formatCurrency, formatDateTime } from '@/lib/utils';
+import { deadlineToShow } from '@/lib/booking/policy-rules';
 
 /** Booking requests waiting for a yes or no, soonest deadline first. */
 export function RequestList({ requests, showDoctor }: { requests: PendingRequest[]; showDoctor: boolean }) {
@@ -38,7 +39,7 @@ export function RequestList({ requests, showDoctor }: { requests: PendingRequest
                   {r.reason && <p className="break-words rounded-md bg-muted/40 px-2.5 py-1.5 text-sm">“{r.reason}”</p>}
                   {r.deadline && (
                     <p className={`text-xs font-semibold ${urgent ? 'text-[#8A2E24]' : 'text-muted-foreground'}`}>
-                      Answer by {formatDateTime(r.deadline.toISOString())}
+                      Answer by {formatDateTime(deadlineToShow(r.deadline).toISOString())}
                       {urgent && ' — soon'}
                     </p>
                   )}

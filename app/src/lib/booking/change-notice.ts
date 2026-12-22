@@ -3,6 +3,7 @@ import { translate } from '@/lib/i18n/translate';
 import { formatInClinic } from '@/lib/clinic-time';
 import { formatTime } from '@/lib/utils';
 import { humanDuration, type ChangeOptions, type ChangeTerms } from './policy-rules';
+import { deadlineToShow } from './policy-rules';
 
 /**
  * Patient-facing wording for what can still be changed online. Pure, so every
@@ -11,7 +12,8 @@ import { humanDuration, type ChangeOptions, type ChangeTerms } from './policy-ru
  */
 
 /** "Mon, Dec 21 · 9:00 AM" in clinic time. */
-export function formatDeadline(at: Date, locale: Locale): string {
+export function formatDeadline(raw: Date, locale: Locale): string {
+  const at = deadlineToShow(raw);
   const day = formatInClinic(at, { weekday: 'short', day: 'numeric', month: 'short' }, intlLocale(locale));
   return `${day} · ${formatTime(at.toISOString(), locale)}`;
 }

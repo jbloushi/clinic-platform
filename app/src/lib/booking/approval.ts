@@ -3,7 +3,7 @@ import { prisma } from '@/lib/db';
 import { env } from '@/lib/env';
 import { getDataProvider } from '@/lib/data';
 import { getPractitionerMobile } from '@/lib/data/practitioner-contact';
-import { approvalDeadline, paymentDeadline } from '@/lib/booking/policy-rules';
+import { approvalDeadline, deadlineToShow, paymentDeadline } from '@/lib/booking/policy-rules';
 import { policyForHold } from '@/lib/booking/policy';
 import { isMessagingEnabled, sendPatientMessage } from '@/lib/messaging';
 import {
@@ -238,7 +238,7 @@ async function alertStaffOfRequest(holdId: string, deadline: Date): Promise<void
     ]);
     const base = env.APP_PUBLIC_URL.replace(/\/$/, '');
     const who = [identity?.firstName, identity?.lastName].filter(Boolean).join(' ') || 'A patient';
-    const summary = `New booking request: ${who} for ${hold.serviceNameSnapshot ?? 'an appointment'} with ${hold.practitionerNameSnapshot ?? 'a doctor'}, ${formatWhen(hold.startAt, 'en')}. Please answer by ${formatWhen(deadline, 'en')}.`;
+    const summary = `New booking request: ${who} for ${hold.serviceNameSnapshot ?? 'an appointment'} with ${hold.practitionerNameSnapshot ?? 'a doctor'}, ${formatWhen(hold.startAt, 'en')}. Please answer by ${formatWhen(deadlineToShow(deadline), 'en')}.`;
     const { normalizeMobile } = await import('@/lib/auth/mobile');
     const targets = [
       { mobile: doctorMobile, link: `${base}/doctor/requests` },

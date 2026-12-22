@@ -1,4 +1,4 @@
-import { clinicDayKey, clinicDayRange } from '@/lib/clinic-time';
+import { clinicDayKey, clinicDayRange, clinicMinutesOfDay } from '@/lib/clinic-time';
 /**
  * Booking policy — pure rules, no database. Shared by the server (enforcement)
  * and the ops UI (labels, preview), so it must stay free of server imports.
@@ -151,6 +151,15 @@ export function approvalDeadline(p: PolicyRules, requestedAt: Date, startAt: Dat
   const latest = new Date(startAt.getTime() - Math.max(p.paymentDeadlineBeforeVisitMinutes, 30) * 60_000);
   const deadline = new Date(Math.min(base.getTime(), latest.getTime()));
   return deadline.getTime() - requestedAt.getTime() >= 15 * 60_000 ? deadline : null;
+}
+
+/**
+ * How to show a deadline to people. A deadline at clinic midnight means the end of the day
+ * before, and "12:00 AM on Wednesday" reads like the start of Wednesday, so it is shown as
+ * 11:59 PM on the day that actually ends.
+ */
+export function deadlineToShow(deadline: Date): Date {
+  return clinicMinutesOfDay(deadline) === 0 ? new Date(deadline.getTime() - 60_000) : deadline;
 }
 
 /** Reminder instants for an unpaid booking that fall before its deadline. */

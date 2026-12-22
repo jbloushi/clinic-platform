@@ -95,6 +95,12 @@ templates. Register these (category **Utility**, except the login code which is
 | `CHATWOOT_TEMPLATE_PAYMENT_REMINDER` | 1 patient name · 2 amount · 3 pay-by time · 4 payment link |
 | `CHATWOOT_TEMPLATE_BOOKING_EXPIRED` | 1 patient name · 2 doctor · 3 date & time |
 | `CHATWOOT_TEMPLATE_BOOKING_CANCELLED` | 1 patient name · 2 doctor · 3 date & time · 4 refund note |
+| `CHATWOOT_TEMPLATE_APPROVAL_REQUESTED` | 1 patient name · 2 doctor · 3 date & time · 4 answer-by time |
+| `CHATWOOT_TEMPLATE_BOOKING_APPROVED` | 1 patient name · 2 doctor · 3 date & time · 4 branch · 5 amount · 6 pay-by time · 7 payment link |
+| `CHATWOOT_TEMPLATE_BOOKING_DECLINED` | 1 patient name · 2 doctor · 3 date & time · 4 other times (one line, ` | ` separated) |
+| `CHATWOOT_TEMPLATE_APPROVAL_LAPSED` | 1 patient name · 2 doctor · 3 date & time · 4 other times |
+| `CHATWOOT_TEMPLATE_CLINIC_CANCELLED` | 1 patient name · 2 doctor · 3 date & time · 4 refund note · 5 other times |
+| `CHATWOOT_TEMPLATE_STAFF_ALERT` | 1 the alert text (to a doctor or the front desk) |
 
 The plain-text wording in `app/src/lib/messaging/catalog.ts` is a good starting
 point for the template bodies (Arabic and English versions are both there).

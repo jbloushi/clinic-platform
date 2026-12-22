@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { approvalDeadline, DEFAULT_POLICY, type PolicyRules } from './policy-rules';
+import { approvalDeadline, deadlineToShow, DEFAULT_POLICY, type PolicyRules } from './policy-rules';
 
 // Kuwait is UTC+3, so 21:00 UTC on the 9th is midnight at the start of the 10th.
 const at = (iso: string) => new Date(iso);
@@ -35,5 +35,12 @@ describe('approvalDeadline', () => {
     // Visit in 80 minutes with a 60 minute margin leaves 20, which is enough; in 70 leaves 10, which is not.
     expect(approvalDeadline(policy(), at('2031-05-09T07:00:00Z'), at('2031-05-09T08:20:00Z'))).not.toBeNull();
     expect(approvalDeadline(policy(), at('2031-05-09T07:00:00Z'), at('2031-05-09T08:10:00Z'))).toBeNull();
+  });
+});
+
+describe('deadlineToShow', () => {
+  it('shows midnight as 11:59 PM of the day that ends, and leaves other times alone', () => {
+    expect(deadlineToShow(new Date('2031-05-09T21:00:00Z')).toISOString()).toBe('2031-05-09T20:59:00.000Z'); // midnight Kuwait -> 23:59 the day before
+    expect(deadlineToShow(new Date('2031-05-09T14:30:00Z')).toISOString()).toBe('2031-05-09T14:30:00.000Z');
   });
 });

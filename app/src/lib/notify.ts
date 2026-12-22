@@ -5,6 +5,7 @@ import { getDataProvider } from './data';
 import { formatInClinic } from './clinic-time';
 import { formatPrice } from './utils';
 import { isMessagingEnabled, languageFor, sendPatientMessage, type Language } from './messaging';
+import { deadlineToShow } from './booking/policy-rules';
 
 /**
  * Booking notifications. Each takes a booking id and builds the message from
@@ -203,7 +204,7 @@ export function notifyApprovalRequested(holdId: string, deadline: Date): Promise
       language: c.lang,
       bookingId: holdId,
       contactName: c.patientName,
-      params: { patientName: c.patientName, doctorName: c.doctorName, when: c.when, deadline: formatWhen(deadline, c.lang) },
+      params: { patientName: c.patientName, doctorName: c.doctorName, when: c.when, deadline: formatWhen(deadlineToShow(deadline), c.lang) },
     }),
   );
 }
