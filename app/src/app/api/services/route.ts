@@ -15,6 +15,7 @@ const bodySchema = z.object({
   currency: z.string().default('KWD'),
   showInServiceSearch: z.boolean().default(true),
   publishedOnWeb: z.boolean().default(false),
+  requiresApproval: z.boolean().default(false),
 });
 
 export async function POST(req: NextRequest) {

@@ -11,6 +11,8 @@ import { getDataProvider } from '@/lib/data';
 import { requireStaff } from '@/lib/auth/guards';
 import { formatTime } from '@/lib/utils';
 import type { Appointment } from '@/lib/data/types';
+import { RequestsBanner } from '@/components/domain/requests-banner';
+import { listPendingRequests } from '@/lib/booking/approval';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,6 +34,7 @@ export default async function DoctorDashboardPage() {
   const next = appointments.find((a) => new Date(a.start).getTime() > Date.now());
 
   const done = appointments.filter((a) => a.status === 'completed').length;
+  const waiting = practitionerId && staff.practitionerId ? (await listPendingRequests({ practitionerId })).length : 0;
 
   return (
     <div className="space-y-6">
@@ -41,6 +44,8 @@ export default async function DoctorDashboardPage() {
         title={`Good day, Dr. ${staff.firstName}`}
         description={new Date().toLocaleDateString('en-US', { timeZone: CLINIC_TIME_ZONE, weekday: 'long', month: 'long', day: 'numeric' })}
       />
+
+      <RequestsBanner count={waiting} href="/doctor/requests" />
 
       <div className="grid gap-4 sm:grid-cols-2">
         <StatCard

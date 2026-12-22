@@ -8,6 +8,7 @@ import {
   Building2,
   Calendar,
   CalendarOff,
+  ClipboardCheck,
   CalendarSync,
   ClipboardList,
   Cog,
@@ -62,6 +63,7 @@ const NAV: Record<Variant, NavGroup[]> = {
       items: [
         { href: '/ops', label: 'Overview', icon: LayoutDashboard, exact: true },
         { href: '/ops/calendar', label: 'Calendar', icon: Calendar },
+        { href: '/ops/requests', label: 'Booking requests', icon: ClipboardCheck, roles: ['reception', 'admin'] },
       ],
     },
     {
@@ -100,6 +102,7 @@ const NAV: Record<Variant, NavGroup[]> = {
       items: [
         { href: '/doctor', label: 'Overview', icon: LayoutDashboard, exact: true },
         { href: '/doctor/schedule', label: "Today's schedule", icon: Calendar },
+        { href: '/doctor/requests', label: 'Booking requests', icon: ClipboardCheck },
         { href: '/doctor/calendar', label: 'Calendar sync', icon: CalendarSync },
         { href: '/doctor/time-off', label: 'Time off', icon: CalendarOff },
         { href: '/doctor/patients', label: 'Patient charts', icon: Users },

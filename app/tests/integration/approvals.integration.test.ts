@@ -4,6 +4,7 @@ import { beginCardPayment, completePayment } from '@/lib/payments/checkout';
 import { finalizeBooking } from '@/lib/data/finalization';
 import { confirmWithoutOnlinePayment } from '@/lib/booking/actions';
 import { decideApproval, lapseUnanswered, requestApproval } from '@/lib/booking/approval';
+import { performCancellation } from '@/lib/booking/actions';
 
 /**
  * A booking for a service that needs approval is a request. Until it is approved it can
@@ -157,5 +158,43 @@ describe('a booking that needs approval', () => {
     expect((await fresh(waiting.id)).status).toBe('pending_approval');
     // A request that has lapsed can no longer be approved.
     expect(await decideApproval({ holdId: stale.id, decision: 'approve', staff: reception })).toMatchObject({ ok: false });
+  });
+});
+
+describe('a visit the clinic cancels', () => {
+  async function paidVisit(hoursAway: number) {
+    const start = new Date(Date.now() + hoursAway * 3_600_000);
+    const hold = await prisma.bookingHold.create({
+      data: {
+        patientIdentityId: ownerId,
+        practitionerId: DOCTOR,
+        serviceId: `test-approval-service-${tag}`,
+        startAt: start,
+        endAt: new Date(start.getTime() + 20 * 60_000),
+        status: 'confirmed',
+        activeSlotKey: `${DOCTOR}|${start.toISOString()}|${hoursAway}`,
+        holdExpiresAt: new Date(Date.now() + 3_600_000),
+        servicePriceSnapshot: 2500,
+      },
+    });
+    holdIds.push(hold.id);
+    const payment = await prisma.payment.create({
+      data: { bookingHoldId: hold.id, patientId: ownerId, amountMinor: 2500, currency: 'KWD', method: 'card_mock', status: 'succeeded', paidAt: new Date() },
+    });
+    return { hold, payment };
+  }
+
+  it('refunds everything even inside the cut-off, where a patient cancelling would get nothing back', async () => {
+    const patientSide = await paidVisit(3);
+    const patientRefund = await performCancellation(patientSide.hold, `patient:${ownerId}`);
+    expect(patientRefund.refundedMinor).toBe(0); // late cancellation under the default policy
+
+    const clinicSide = await paidVisit(5);
+    const result = await performCancellation(clinicSide.hold, 'staff:staff-doc', { clinicInitiated: true });
+    expect(result.refundedMinor).toBe(2500);
+    expect((await prisma.payment.findUniqueOrThrow({ where: { id: clinicSide.payment.id } })).refundedMinor).toBe(2500);
+    expect((await prisma.bookingHold.findUniqueOrThrow({ where: { id: clinicSide.hold.id } })).status).toBe('cancelled');
+    const change = await prisma.bookingChange.findFirstOrThrow({ where: { bookingId: clinicSide.hold.id, type: 'CLINIC_CANCELLED' } });
+    expect(change.changedById).toBe('staff:staff-doc');
   });
 });

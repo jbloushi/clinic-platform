@@ -131,6 +131,7 @@ export default async function ServicesPage() {
                           <Badge variant="outline">Doctor-only</Badge>
                         )}
                         {s.publishedOnWeb && <Badge variant="secondary">On website</Badge>}
+                        {s.requiresApproval && <Badge variant="outline">Needs approval</Badge>}
                       </div>
                     </TableCell>
                     <TableCell>

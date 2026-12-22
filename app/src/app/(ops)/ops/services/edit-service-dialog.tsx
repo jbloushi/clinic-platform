@@ -28,6 +28,7 @@ type ServiceRow = {
   durationMinutes: number;
   priceMinor: number;
   publishedOnWeb: boolean;
+  requiresApproval: boolean;
 };
 
 /**
@@ -56,6 +57,7 @@ export function EditServiceDialog({
     durationMinutes: String(service.durationMinutes),
     price: toMajor(service.priceMinor).toFixed(3),
     publishedOnWeb: service.publishedOnWeb,
+    requiresApproval: service.requiresApproval,
   });
   const [regenerateSlug, setRegenerateSlug] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -71,6 +73,7 @@ export function EditServiceDialog({
       durationMinutes: String(service.durationMinutes),
       price: toMajor(service.priceMinor).toFixed(3),
       publishedOnWeb: service.publishedOnWeb,
+      requiresApproval: service.requiresApproval,
     });
     setRegenerateSlug(false);
     setError(null);
@@ -93,6 +96,7 @@ export function EditServiceDialog({
           // Prices are entered in dinars and stored in fils.
           priceMinor: toMinor(form.price),
           publishedOnWeb: form.publishedOnWeb,
+          requiresApproval: form.requiresApproval,
           regenerateSlug,
         }),
       });
@@ -216,6 +220,21 @@ export function EditServiceDialog({
               className="w-full rounded-md border bg-background p-2 text-sm"
             />
           </Field>
+
+          <label className="flex items-start gap-2 rounded-md border p-3 text-sm">
+            <input
+              type="checkbox"
+              checked={form.requiresApproval}
+              onChange={(e) => setForm((f) => ({ ...f, requiresApproval: e.target.checked }))}
+              className="mt-0.5"
+            />
+            <span>
+              Needs approval before it is booked
+              <span className="block text-xs text-muted-foreground">
+                Patients send a request instead of paying straight away. The doctor or reception approves it, then the patient pays. Set how long they have to answer under Booking policies.
+              </span>
+            </span>
+          </label>
 
           <label className="flex items-start gap-2 rounded-md border p-3 text-sm">
             <input

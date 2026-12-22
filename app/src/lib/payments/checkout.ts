@@ -176,6 +176,13 @@ export async function previewCancellationRefund(hold: BookingHold): Promise<numb
   return Math.min(owed, Math.max(0, paid.amountMinor - paid.refundedMinor));
 }
 
+/** Everything that was paid online, back to the patient: used when the clinic is the one cancelling. */
+export async function refundInFull(hold: BookingHold, actor: string): Promise<number> {
+  const paid = await paidOnline(hold.id);
+  if (!paid) return 0;
+  return refundPayment(paid.id, paid.amountMinor - paid.refundedMinor, 'cancelled_by_clinic', actor);
+}
+
 /** Refund owed when a confirmed booking is cancelled, per the booking policy. */
 export async function refundForCancellation(hold: BookingHold, onTime: boolean): Promise<number> {
   const paid = await paidOnline(hold.id);

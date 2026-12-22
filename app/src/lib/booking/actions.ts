@@ -2,8 +2,8 @@ import type { BookingHold } from '@prisma/client';
 import { prisma } from '@/lib/db';
 import { getDataProvider } from '@/lib/data';
 import { cancellationTerms, policyForHold } from '@/lib/booking/policy';
-import { refundForCancellation } from '@/lib/payments/checkout';
-import { notifyBookingCancelled } from '@/lib/notify';
+import { refundForCancellation, refundInFull } from '@/lib/payments/checkout';
+import { notifyBookingCancelled, notifyClinicCancelled } from '@/lib/notify';
 import { queueCalendarSync } from '@/lib/calendar/sync';
 
 /**
@@ -14,7 +14,11 @@ import { queueCalendarSync } from '@/lib/calendar/sync';
  * exactly the same thing. Authorisation and the patient-facing policy cutoff
  * are the caller's job — this performs the cancellation it is asked for.
  */
-export async function performCancellation(booking: BookingHold, actor: string): Promise<{ refundedMinor: number }> {
+export async function performCancellation(
+  booking: BookingHold,
+  actor: string,
+  opts: { clinicInitiated?: boolean } = {},
+): Promise<{ refundedMinor: number }> {
   await prisma.$transaction([
     // The overlap locks must go too, or the cancelled time stays unbookable.
     prisma.practitionerSlotLock.deleteMany({ where: { holdId: booking.id } }),
@@ -29,17 +33,19 @@ export async function performCancellation(booking: BookingHold, actor: string): 
   await prisma.payment.updateMany({ where: { bookingHoldId: booking.id, status: 'pending' }, data: { status: 'failed' } }).catch(() => {});
 
   // In time → the on-time share; staff cancelling inside the cutoff (patients can't) → the late share.
-  const onTime = cancellationTerms(await policyForHold(booking), booking.startAt).allowed;
-  const refundedMinor = booking.status === 'confirmed' ? await refundForCancellation(booking, onTime) : 0;
+  // When the clinic is the one cancelling the patient did nothing wrong: they always get everything back.
+  const onTime = opts.clinicInitiated ? true : cancellationTerms(await policyForHold(booking), booking.startAt).allowed;
+  const refundedMinor =
+    booking.status !== 'confirmed' ? 0 : opts.clinicInitiated ? await refundInFull(booking, actor) : await refundForCancellation(booking, onTime);
   await prisma.bookingChange.create({
-    data: { bookingId: booking.id, type: 'CANCELLED', changedById: actor, newData: { refundedMinor, onTime } },
+    data: { bookingId: booking.id, type: opts.clinicInitiated ? 'CLINIC_CANCELLED' : 'CANCELLED', changedById: actor, newData: { refundedMinor, onTime } },
   });
   await prisma.auditLog
     .create({
       data: { actor, action: 'booking.cancelled', target: booking.id, metadata: JSON.stringify({ appointmentId: booking.appointmentId, refundedMinor }) },
     })
     .catch(() => undefined);
-  if (booking.status === 'confirmed') void notifyBookingCancelled(booking.id, refundedMinor);
+  if (booking.status === 'confirmed') void (opts.clinicInitiated ? notifyClinicCancelled(booking.id, refundedMinor) : notifyBookingCancelled(booking.id, refundedMinor));
   queueCalendarSync(booking.id);
   return { refundedMinor };
 }

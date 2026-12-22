@@ -10,10 +10,14 @@ import { getDataProvider } from '@/lib/data';
 import { prisma } from '@/lib/db';
 import { formatCurrency, formatTime } from '@/lib/utils';
 import type { Appointment, Practitioner } from '@/lib/data/types';
+import { RequestsBanner } from '@/components/domain/requests-banner';
+import { getSession } from '@/lib/auth/session';
 
 export const dynamic = 'force-dynamic';
 
 export default async function OpsDashboardPage() {
+  const role = (await getSession()).staff?.role;
+  const waiting = role === 'reception' || role === 'admin' ? await prisma.bookingHold.count({ where: { status: 'pending_approval', approvalState: 'requested' } }) : 0;
   const today = clinicTodayKey();
   const dp = getDataProvider();
 
@@ -41,6 +45,7 @@ export default async function OpsDashboardPage() {
 
   return (
     <div className="space-y-6">
+      <RequestsBanner count={waiting} href="/ops/requests" />
       <PageHeader
         eyebrow="Overview"
         icon={<LayoutDashboard className="h-5 w-5" />}

@@ -8,6 +8,8 @@ import { getDataProvider } from '@/lib/data';
 import { requireStaff } from '@/lib/auth/guards';
 import { formatTime } from '@/lib/utils';
 import type { Appointment, Practitioner } from '@/lib/data/types';
+import { ClinicCancelButton } from '@/components/domain/clinic-cancel-button';
+import { prisma } from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,6 +39,12 @@ export default async function DoctorSchedulePage({ searchParams }: { searchParam
     error = e?.message ?? 'Failed to load schedule';
   }
 
+  // Visits booked online can be cancelled by the clinic ("Can't make it"); walk-ins have no booking to cancel.
+  const holds = appointments.length
+    ? await prisma.bookingHold.findMany({ where: { appointmentId: { in: appointments.map((a) => a.id) }, status: 'confirmed' }, select: { id: true, appointmentId: true } })
+    : [];
+  const holdByAppointment = new Map(holds.map((h) => [h.appointmentId as string, h.id]));
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -65,8 +73,8 @@ export default async function DoctorSchedulePage({ searchParams }: { searchParam
       ) : (
         <div className="space-y-2">
           {appointments.map((a) => (
+            <div key={a.id} className="space-y-1">
             <Link
-              key={a.id}
               href={`/doctor/consult/${a.id}?patient=${encodeURIComponent(a.patientId)}`}
               className="block"
             >
@@ -84,6 +92,12 @@ export default async function DoctorSchedulePage({ searchParams }: { searchParam
                 </CardContent>
               </Card>
             </Link>
+            {holdByAppointment.get(a.id) && new Date(a.start).getTime() > Date.now() && (
+              <div className="flex justify-end">
+                <ClinicCancelButton bookingId={holdByAppointment.get(a.id)!} />
+              </div>
+            )}
+            </div>
           ))}
         </div>
       )}

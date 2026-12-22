@@ -16,6 +16,8 @@ const patchSchema = z.object({
   active: z.boolean().optional(),
   showInServiceSearch: z.boolean().optional(),
   publishedOnWeb: z.boolean().optional(),
+  /** Bookings become requests that a doctor or reception approves before the patient pays. */
+  requiresApproval: z.boolean().optional(),
   sortOrder: z.number().int().optional(),
   /// Only sent when ops deliberately renames the public URL.
   regenerateSlug: z.boolean().optional(),
