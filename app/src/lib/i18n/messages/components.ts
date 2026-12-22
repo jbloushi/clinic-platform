@@ -28,6 +28,7 @@ export const components = defineMessages({
 
   'status.draft': { en: 'Draft', ar: 'مسودة' },
   'status.held': { en: 'Held', ar: 'محجوز مؤقتاً' },
+  'status.pending_approval': { en: 'Waiting for approval', ar: 'بانتظار الموافقة' },
   'status.pending_payment': { en: 'Pending payment', ar: 'بانتظار الدفع' },
   'status.confirmed': { en: 'Confirmed', ar: 'مؤكد' },
   'status.checked_in': { en: 'Checked in', ar: 'تم الحضور' },

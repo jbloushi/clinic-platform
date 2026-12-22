@@ -21,6 +21,8 @@ export const account = defineMessages({
   'visits.noPastDesc': { en: 'Visits you have already attended will be listed here.', ar: 'ستظهر هنا الزيارات التي حضرتها.' },
   'visits.findDoctor': { en: 'Find a doctor', ar: 'ابحث عن طبيب' },
   'visits.followUp': { en: 'Book a follow-up', ar: 'احجز موعد متابعة' },
+  'visits.requestWaiting': { en: 'Waiting for approval. You’ll hear back by {when}.', ar: 'بانتظار الموافقة. سنرد عليك قبل {when}.' },
+  'visits.requestNoCharge': { en: 'Nothing is charged until it is approved.', ar: 'لن يتم خصم أي مبلغ قبل الموافقة.' },
   'visits.receipt': { en: 'View receipt', ar: 'عرض الإيصال' },
 
   'actions.payNow': { en: 'Pay {amount} · by {when}', ar: 'ادفع {amount} · قبل {when}' },

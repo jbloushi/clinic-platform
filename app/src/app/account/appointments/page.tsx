@@ -29,6 +29,7 @@ type Tab = 'upcoming' | 'past';
 function toAppointmentStatus(value: string): AppointmentStatus {
   switch (value) {
     case 'held':
+    case 'pending_approval':
     case 'pending_payment':
     case 'confirmed':
     case 'checked_in':
@@ -62,7 +63,7 @@ export default async function MyAppointmentsPage({
     where: {
       patientIdentityId: patient.id,
       ...(tab === 'upcoming'
-        ? { startAt: { gte: now }, status: { in: ['confirmed', 'held', 'pending_payment', 'checked_in'] } }
+        ? { startAt: { gte: now }, status: { in: ['confirmed', 'held', 'pending_approval', 'pending_payment', 'checked_in'] } }
         : { OR: [{ startAt: { lt: now } }, { status: { in: ['cancelled', 'expired', 'completed', 'no_show'] } }] }),
     },
     orderBy: { startAt: tab === 'upcoming' ? 'asc' : 'desc' },
@@ -191,7 +192,18 @@ export default async function MyAppointmentsPage({
                 forName={booking.dependentId ? dependents.get(booking.dependentId) : undefined}
                 serviceName={(locale === 'ar' ? serviceMap.get(booking.serviceId)?.nameAr : null) ?? serviceMap.get(booking.serviceId)?.name}
                 footer={
-                  rules ? (
+                  booking.status === 'pending_approval' ? (
+                    // A request has nothing paid yet, so cancelling it is always free and has no cut-off.
+                    <AppointmentActions
+                      bookingId={booking.id}
+                      canCancel
+                      notes={[
+                        booking.approvalDeadlineAt ? t('visits.requestWaiting', { when: formatDeadline(booking.approvalDeadlineAt, locale) }) : t('status.pending_approval'),
+                        t('visits.requestNoCharge'),
+                      ]}
+                      refundNote={t('rules.nothingPaid')}
+                    />
+                  ) : rules ? (
                     <AppointmentActions
                       bookingId={booking.id}
                       rescheduleHref={rules.options.reschedule.allowed ? `/account/appointments/${booking.id}/reschedule` : undefined}

@@ -7,6 +7,7 @@ import { CheckoutSummary } from '@/components/domain/checkout-summary';
 import { getSession } from '@/lib/auth/session';
 import { prisma } from '@/lib/db';
 import { ReviewActions } from './review-actions';
+import { ApprovalRequest } from './approval-request';
 import { changeOptions, describePolicy, policyForHold } from '@/lib/booking/policy';
 import { commitWarning } from '@/lib/booking/change-notice';
 
@@ -25,6 +26,8 @@ export default async function BookV2ReviewPage({
   const hold = await prisma.bookingHold.findUnique({ where: { id: holdId } });
   if (!hold) redirect('/book/v2');
   if (hold.status === 'confirmed') redirect(`/book/confirmed?id=${hold.id}`);
+  // A request already sent waits on its own page.
+  if (hold.status === 'pending_approval' && hold.patientIdentityId === session.patient?.id) redirect(`/book/requested?id=${hold.id}`);
   if (!hold.patientIdentityId || hold.patientIdentityId !== session.patient?.id) {
     // Identity isn't attached yet (or belongs to someone else) — send back
     // through the details step rather than exposing this hold.
@@ -61,11 +64,16 @@ export default async function BookV2ReviewPage({
         forName={dependent ? `${dependent.firstName} ${dependent.lastName}` : undefined}
         className="mb-5"
       />
-      <CheckoutSummary
-        lines={[{ label: labels.service ?? t('review.defaultLine'), amountMinor: feeMinor }]}
-        totalMinor={feeMinor}
-        className="mb-5"
-      />
+      {hold.approvalState === 'required' ? null : (
+        <CheckoutSummary
+          lines={[{ label: labels.service ?? t('review.defaultLine'), amountMinor: feeMinor }]}
+          totalMinor={feeMinor}
+          className="mb-5"
+        />
+      )}
+      {hold.approvalState === 'required' ? (
+        <ApprovalRequest holdId={hold.id} />
+      ) : (
       <ReviewActions
         holdId={hold.id}
         feeMinor={feeMinor}
@@ -74,6 +82,7 @@ export default async function BookV2ReviewPage({
         policyLines={describePolicy(policy, locale)}
         commitWarnings={commitWarning(changeOptions(policy, hold.startAt, 0), locale)}
       />
+      )}
     </BookShell>
   );
 }

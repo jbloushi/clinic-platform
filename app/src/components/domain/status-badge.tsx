@@ -42,6 +42,11 @@ const TREATMENTS: Record<AppointmentStatus, StatusTreatment> = {
     band: 'bg-tint-gold text-accent-foreground',
     icon: Clock,
   },
+  pending_approval: {
+    badge: 'bg-tint-gold text-accent-foreground border-tint-gold-border',
+    band: 'bg-tint-gold text-accent-foreground',
+    icon: Clock,
+  },
   pending_payment: {
     badge: 'bg-tint-gold text-accent-foreground border-tint-gold-border',
     band: 'bg-tint-gold text-accent-foreground',

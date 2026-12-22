@@ -7,6 +7,7 @@ export type ISODateTime = string;  // "2026-07-05T09:30:00Z"
 export type AppointmentStatus =
   | 'draft'
   | 'held'
+  | 'pending_approval'
   | 'pending_payment'
   | 'confirmed'
   | 'checked_in'
@@ -17,6 +18,7 @@ export type AppointmentStatus =
 export const APPOINTMENT_STATUS_LABEL: Record<AppointmentStatus, string> = {
   draft: 'Draft',
   held: 'Held',
+  pending_approval: 'Waiting for approval',
   pending_payment: 'Pending payment',
   confirmed: 'Confirmed',
   checked_in: 'Checked in',

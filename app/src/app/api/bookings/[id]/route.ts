@@ -61,7 +61,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   // Booking policy binds patients acting on their own booking; staff can
   // always act (and are audited below).
-  if (!staffMayChange) {
+  // A request that hasn't been approved has nothing paid on it, so the cut-off doesn't apply.
+  if (!staffMayChange && booking.status !== 'pending_approval') {
     const policy = await policyForHold(booking);
     const terms =
       parsed.data.action === 'cancel'
